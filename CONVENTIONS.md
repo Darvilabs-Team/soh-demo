@@ -1,0 +1,51 @@
+# SOH demo — build conventions
+
+Enterprise sales demo for large hospitals. **Frontend only. Every data call goes through a fake Promise API.** It must look and feel like a finished, premium, production product — no "coming soon", no lorem ipsum, no placeholder boxes, no TODOs.
+
+Client requirements: `/Users/ashokpoudel/Work/SOH/client-docs/System Requirement- SOH.docx` (read with `textutil -convert txt -stdout <file>`).
+
+## Stack
+Vite 8 · React 19 · TypeScript (strict) · Tailwind v4 · react-router-dom v7 · recharts 2 · lucide-react. Dev server: `npm run dev` (port 5190). Typecheck: `npx tsc -p .`.
+
+## Shared files — READ, never edit
+- `src/lib/data.ts` — demo dataset & types (providers, patients, appointments, consults, RPM, referrals, invoices, orders, plans, team, audit, transcript, SOAP draft, ICD/CPT).
+- `src/lib/api.ts` — the fake backend (`api.*`). In-memory and persistent for the session, with realistic latency.
+- `src/lib/hooks.tsx` — `useAsync(fn, deps)` → `{data, loading, reload, setData}`; `useAction(fn, {success})` → `[run, pending]` with toasts; `useToast()` (`success/error/info/ai`); `useBrand()`; `useSession()` → `{role}`; `ROLE_USER`.
+- `src/lib/utils.ts` — `cn, money, fmtTime, fmtDate, fmtDay, ago, initials, sleep`.
+- `src/components/ui.tsx` — Button (variants primary/secondary/outline/ghost/danger/ai/dark; `loading`, `icon`), IconButton, Card, CardHeader, Badge, StatusBadge, statusTone, AIBadge, Confidence, HumanReviewNote, Avatar, Field, Input (`icon`), Textarea, Select, Toggle, Checkbox, Tabs, Segmented, Modal, Drawer, Skeleton, SkeletonRows, Spinner, PageHeader, Stat, EmptyState, Progress, PhaseBadge, Table/Td.
+- `src/components/ConsoleShell.tsx`, `PatientShell.tsx` (exports `usePortalMember()` → `{member, members, setMember, isFamilyManager}` and `PortalHero`), `src/App.tsx` (routes already wired), `src/index.css` (theme tokens).
+
+If you need more mock data or fake calls, create **your own** file `src/lib/mock/<your-area>.ts` that exports async functions using `sleep()` from utils for latency (300–900 ms; 1.5–3 s for "AI" work). Do not touch another agent's files.
+
+## Roles (each has a distinct perspective)
+`useSession().role` is one of: `provider` (Dr. Ananya Sharma, cardiologist — default clinical user), `admin` (Anil Basnet, practice admin), `team` (Grace Thomas, nurse/front desk), `concierge` (Sunita Maharjan, care coordinator), `patient` (Rajesh K. Shrestha, u1, heart failure + RPM), `family` (Kamala Shrestha, manages husband Rajesh, daughter, father-in-law), `guest` (external specialist joining a call by link). Where a page is shared by several staff roles, adapt emphasis/actions to the role (e.g. admin sees financial columns, nurse sees intake actions).
+
+## Visual language
+- Tokens: `bg-canvas` page, `bg-surface` cards with `border-line` + `shadow-card`, `text-ink` / `text-muted`, `brand` (`bg-brand`, `text-brand`, `bg-brand-50/100/200`, `text-brand-700`) — brand is white-label and changes at runtime, so **always use brand tokens, never hard-coded teal**. AI = `ai` colour (`text-ai`, `bg-ai-50`, `.ai-gradient`, `.ai-border`). Deliberately dark chrome (sidebar, toasts, dark chips/buttons, hero panels): `bg-panel`, `bg-panel-2`, `.grain` overlay. Overlay veils: `bg-scrim/40`.
+
+### Light & dark (both themes must work)
+`ThemeProvider` (`src/lib/theme.tsx`) paints `data-theme="light" | "dark"` on `<html>`; `useTheme()` → `{theme, resolved, setTheme, toggle}`, `useIsDark()` for canvas/3D code. Choice (`light` / `dark` / `system`) persists in `localStorage['soh.theme']`, with a pre-paint script in `index.html` so a dark session never flashes white. UI: `ThemeToggle` (header), `ThemeSegment` (dropdown menus), `ThemeChoice` (settings pages) — all from `components/ui.tsx`.
+
+`src/index.css` re-declares the `--color-*` variables under `[data-theme="dark"]`, so semantic tokens and the `stone` / `emerald` / `rose` / `amber` / `sky` / `violet` ramps flip on their own. Write pages for light as usual, then respect these rules and dark comes free:
+- Card surfaces are `bg-surface`, never `bg-white`. Keep literal `bg-white` **only** for something that must stay white in both themes (a knob, a pulse dot, a white button on a coloured hero) — pair it with `text-panel`, not `text-ink`.
+- `text-ink` flips to light. For a surface that must stay dark use `bg-panel`; for a backdrop use `bg-scrim/40`. `bg-ink/5`-style low-alpha tints are hover states and should flip, so leave them.
+- Accent tints follow the `bg-X-50` + `text-X-700` + `ring-X-200` pattern (what `Badge` / `statusTone` do). Those steps are remapped for dark; `-300`/`-400`/`-500` are not.
+- No raw hex in markup. Charts use `var(--chart-grid)`, `var(--chart-axis)`, `var(--chart-cursor)`, `var(--chart-ref)`; recharts `contentStyle` needs `background: 'var(--color-surface)'` and `color: 'var(--color-ink)'`. Map illustrations use `var(--map-bg | --map-water | --map-block | --map-road | --map-pin)`. Need a new non-Tailwind colour? Add a token pair to `index.css`, don't inline it.
+- Check both themes before calling a page done.
+- Typography: Inter for UI; `font-display` (Fraunces) only for page titles (PageHeader does it) and big hero numbers/headlines. 13–15px body; `tabular-nums` for numbers.
+- Radius: cards `rounded-2xl`, inputs/buttons `rounded-xl`, modals `rounded-3xl`. Generous whitespace (p-5/p-6, gap-4/6).
+- Every page: `<PageHeader eyebrow title subtitle actions />`, then content in a responsive grid. Add `animate-fade-up` to major blocks.
+- Loading: skeletons (`Skeleton`, `SkeletonRows`) while `useAsync` loads — never a blank screen. Mutations: Button `loading` + toast on success.
+- Empty states via `EmptyState`. Status via `StatusBadge`.
+- Charts: recharts `ResponsiveContainer`, thin strokes, no heavy gridlines (`stroke="#eef0ee"` dashed horizontal only), axis text 12px `#8a949a`, custom white rounded tooltip, brand colour via `var(--brand)`, secondary series `#6d5dfc`, `#f5a524`, `#94a3b8`.
+- Icons: lucide-react, 16–18px.
+- Responsive: must work from 375px wide to 1440px. Tables scroll horizontally on mobile.
+- **AI rules (from client spec, Appendix A):** every AI output carries `AIBadge`, shows `Confidence` where relevant, and requires explicit clinician accept/modify/reject before reaching a patient (`HumanReviewNote`). Patient-facing AI tools show a clear medical disclaimer.
+- Phase 2 features (pharmacy/lab ordering, memberships) are fully built but carry a `PhaseBadge`.
+- Currency via `money()` (Rs.). Region: Nepal/India hospital context; names in data.ts.
+
+## Interactions
+Everything clickable must do something believable: open a modal/drawer, run a fake call with a spinner and a toast, navigate, or update local state. Forms validate lightly and submit through a fake promise. Use `useNavigate` to link between screens (routes are in `src/App.tsx`).
+
+## Done means
+`npx tsc -p .` passes with zero errors, and your pages render with no console errors.

@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-hosted
+dist-single
+.DS_Store
+*.local
+.vite

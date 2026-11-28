@@ -1,0 +1,261 @@
+# Requirements traceability
+
+This file maps every line of *System Requirement – SOH.docx* to the screen that demonstrates it, and to the demo role that shows it best.
+
+Role shorthand:
+- **Prov**: provider (Dr. Ananya Sharma)
+- **Adm**: practice admin
+- **Team**: nurse / front desk
+- **Conc**: concierge
+- **Pt**: patient (Rajesh)
+- **Fam**: family manager (Kamala)
+- **Guest**: guest participant
+
+Staff screens are under `/app/*`, the patient portal under `/portal/*`.
+
+## 1. Scope & user roles
+
+| Requirement | Where | Role |
+|---|---|---|
+| Patient web portal (portal-based solution) | `/portal` | Pt |
+| Provider / Admin virtual practice manager | `/app` | Prov, Adm |
+| Patient | Sign-in → Patient | Pt |
+| Family Account Manager | Sign-in → Family account manager; profile switcher; `/portal/family` | Fam |
+| Healthcare Provider | Sign-in → Healthcare provider | Prov |
+| Practice Admin | Sign-in → Practice admin | Adm |
+| Team User | Sign-in → Team user. It has its own dashboard and RBAC-limited menu, and blocked pages show *Access restricted* | Team |
+| Concierge / Support | Sign-in → Concierge | Conc |
+| Guest Participant | Sign-in → Guest, or `/join/mer-7hq2k` | Guest |
+
+## 2. Patient onboarding & registration
+
+| Requirement | Where |
+|---|---|
+| Admin-assisted registration | Patients → *Register patient* |
+| Patient self-registration | Sign-in → *Create an account* (`/register`) |
+| Terms & consent with eSignature | `/register` step 5; Register patient modal; Profile → Privacy |
+| Email & phone verification | `/register` step 2; Profile → re-verify |
+| Configurable registration settings | Organisation → Registration |
+| Family account management | `/portal/family`, member switcher, delegated-consent banner |
+| Bulk onboarding via CSV/Excel | Patients → *Bulk import* (mapping, validation, results) |
+
+## 3. Patient access & appointments
+
+| Requirement | Where |
+|---|---|
+| Provider search & detailed profiles | `/portal/find`, `/portal/providers/:id` |
+| Book in-person and video appointments | Provider profile → 4-step booking |
+| View, reschedule, cancel, join | `/portal/appointments` |
+| View organisation, services, providers | `/portal/find` → Organisation & services |
+
+## 4. Video consultations
+
+| Requirement | Where |
+|---|---|
+| Patient: join a scheduled visit | Home / Appointments → Join → `/portal/consult/:id` (device check, waiting room, call) |
+| Patient: instant consult | `/portal/care-now` (*See a doctor now*) |
+| Patient: multi-participant & assisted calls | Family member joins the call; *Invite a family member* in Care Now |
+| Provider: instant invite | Video consults → *Start instant consult* |
+| Waiting room, admit participants | Video consults (live waiting room); in-call *Waiting* button |
+| Add guests | *Invite guest*, in-call *Add guest*, guest view `/join/:code` |
+| Pause/resume, screen share, screen capture, extend call | In-call control bar (`/app/video/:id`) |
+| Notes during call; change audio/video source | In-call Notes tab; *Devices* popover |
+| Graceful handling of interruptions | Simulated "reconnecting" banner in provider and patient calls |
+
+## 5. Secure text consultations
+
+| Requirement | Where |
+|---|---|
+| Start a text consultation | `/portal/messages` → New, or provider profile → Text consult |
+| Follow up | Both sides of the thread |
+| Request response from patient | Text consults → *Request response* (patient sees a banner) |
+| Extend follow-up (optional charge) | Text consults → *Extend follow-up* |
+| Cancel consultation | Text consults → *Cancel & refund*; patient thread menu |
+
+## 6. Remote monitoring (RPM)
+
+| Requirement | Where |
+|---|---|
+| Subscribe to or be assigned care plans | `/portal/programs` (self-subscribe); Monitoring → *Assign care plan* |
+| 70+ trackers with device sync | Add-tracker library (72); Devices (Apple Health, Health Connect, Bluetooth) |
+| Personalised thresholds & alerts | Monitoring patient view → thresholds editor; triage queue |
+| Provider feedback & review notes | Monitoring patient → review notes; patient sees them in My health |
+| Monitoring reminders & renewals | `/portal/programs`; Monitoring patient → Reminders & subscription |
+| Patient-specific trackers | *Add tracker* (staff and patient) |
+
+## 7. Payments & billing
+
+| Requirement | Where |
+|---|---|
+| View & manage bills | `/portal/billing`; Billing & payments |
+| Multiple gateways & currencies | Pay flow (card, eSewa, Khalti, UPI, Fonepay; NPR/INR/USD); Billing → Gateways |
+| Credits & refund tracking | Patient billing credits and refund trackers; Billing → Credits & refunds |
+| Offline payments | Invoice → *Record offline payment*; front-desk collection queue |
+
+## 8. Health records, notes & prescriptions
+
+| Requirement | Where |
+|---|---|
+| Consultation notes, prescriptions, lab orders | `/portal/records`; patient chart tabs |
+| Update personal & health profile | Profile; Records → Health profile |
+| Upload medical reports | Records → Documents (AI extraction) |
+| Health trackers & journal | `/portal/health` |
+| Custom questionnaires | Records → Questionnaires (KCCQ, PHQ); chart → assign |
+| Standalone notes & prescriptions | Patient chart → Encounters (new note), Prescriptions (e-Rx) |
+
+## 9. Notifications
+
+| Requirement | Where |
+|---|---|
+| Email, SMS, push, in-app, WhatsApp | Organisation → Notifications (channel × event matrix, SMS gateway) |
+| Custom notifications | Organisation → Notifications → custom composer |
+| Preference management | Profile → Notifications (patient) |
+| WhatsApp support conversations | Support inbox (WhatsApp threads); patient Support → WhatsApp |
+
+## 10. Provider & team management
+
+| Requirement | Where |
+|---|---|
+| Add team users and providers | Team & providers → Invite |
+| Professional profile & listing order | Provider drawer; *Reorder directory* |
+| Services & availability by location | Provider drawer; Schedule → *Manage availability* |
+| Schedules, unavailability, permissions | Schedule; leave dates; Roles & permissions matrix |
+| Document signature settings | Team → Document signature |
+
+## 11. Organisation & services setup
+
+| Requirement | Where |
+|---|---|
+| Locations & departments | Organisation → Locations & departments |
+| Payment gateway, currency, tax | Organisation → Payments |
+| Timezone, 2FA, SMS gateway, notifications | Organisation → General / Security / Notifications |
+| Patient categories & health record settings | Organisation → Patient categories & records |
+| Appointment settings (provider-based or service-only) | Organisation → Services |
+| Video, in-person, text, RPM service configuration | Organisation → Services |
+| Discount rules & billable services | Organisation → Discount rules / Billable services |
+
+## 12. Patient administration & reports
+
+| Requirement | Where |
+|---|---|
+| Update profiles, assign categories & providers | Patients (bulk actions); chart → Settings |
+| Schedule appointments, including free ones | Schedule → New appointment → *Free appointment* |
+| Export, disable, delete patients | Patients → Export CSV / Disable; chart → Settings (typed-MRN delete) |
+| Feedback settings | Organisation → Feedback; chart → Settings |
+| Billing, video, registration and discount reports | Reports & analytics |
+
+## 13. Branding, website & interfaces
+
+| Requirement | Where |
+|---|---|
+| Custom domains & white-labelled apps | Branding → White-label (live recolour, DNS verify, app mock-up) |
+| Portal website (pages, banners, SEO, analytics) | Branding → Portal website |
+| Multi-language | Branding → Languages; patient language switcher |
+| API access with rate limits | Branding → API access |
+
+## 14. AI-assisted consultation management
+
+| Requirement | Where |
+|---|---|
+| Encounter audio recording & transcription | Video room AI Scribe; **AI Scribe studio → Ambient encounter** (in-person) |
+| AI SOAP note & document generation | *Generate note* → Review, code & sign |
+| Real-time AI Scribe during video calls | Video room → AI Scribe tab |
+| AI note templates & specialty libraries | Template picker in review; **AI Scribe studio → Templates & libraries** |
+| Text macros, voice commands, dictation | In-call Notes (`.hf` etc.); **AI Scribe studio → Macros & voice** |
+| Predictive RPM alerts & anomaly detection | Monitoring triage (AI predicted); patient anomaly callout |
+| Clinical decision support | Video room → Decision support; e-Rx interaction check |
+| AI draft replies for text consultations | Text consults → AI draft |
+| Patient-facing AI insights & coaching | Patient home and My health coaching cards |
+| Structured data extraction from reports | Patient chart → Documents; patient upload extraction |
+| Internal knowledge assistant (RAG) | Knowledge assistant (citations, source viewer) |
+| Full AI audit & explainability logging | Audit & compliance → AI events → explainability panel |
+
+## 15. ICD-10 & CPT coding
+
+| Requirement | Where |
+|---|---|
+| AI-suggested ICD-10 with confidence & source highlighting | Video room review; **Clinical coding → Coding queue** |
+| AI-suggested CPT | Same |
+| Accept, modify, reject, manual selection | Same (code search) |
+| Linking codes to SOAP notes | *Link codes to note*; coding queue drawer |
+| Export for billing & reporting | **Clinical coding → Export** (CSV / 837P / FHIR Claim) |
+| Annual code-set updates & organisation favourites | **Clinical coding → Code sets / Favourites** |
+
+## 16. Integrated pharmacy & lab ordering (Phase 2)
+
+| Requirement | Where |
+|---|---|
+| Medicine ordering from e-prescriptions | Pharmacy & labs → *New order from e-prescription*; `/portal/orders` |
+| Lab tests with home collection or clinic | *Book lab test* (staff and patient) |
+| Real-time / milestone tracking | Order drawer stepper + live delivery map |
+| Partner management | Pharmacy & labs → Partners |
+| Status notifications (app, SMS, WhatsApp) | Order drawer; patient order notification toggles |
+
+## 17. Enhanced patient AI screening
+
+| Requirement | Where |
+|---|---|
+| Symptom checker with urgency routing | `/portal/symptoms` (try "Chest pain" for emergency) |
+| Camera-based vitals | `/portal/scan` → Camera vitals (real webcam, with fallback) |
+| Skin & oral image analysis with confidence | `/portal/scan` → Skin & oral |
+| Smart Report insights | Records → Lab results → *Explain my report* |
+| Medical disclaimers | On every screening tool |
+
+## 18. National Health ID interoperability
+
+| Requirement | Where |
+|---|---|
+| Link Health ID / NID to profile | `/register` step 4; chart → *Link Health ID*; Profile → Health ID |
+| Consent-based record exchange | Health ID exchange → consent requests, *Request records* |
+| Share notes, prescriptions, reports | *Share records* (staff and patient) |
+| Full audit trail of exchanges | Health ID exchange → hash-chained audit trail |
+
+## 19. Care concierge & referrals
+
+| Requirement | Where |
+|---|---|
+| Create & track referrals | Referrals & journeys (drag-and-drop board, list) |
+| 24×7 concierge (chat, call, WhatsApp) | Support inbox (staff); `/portal/support` (patient) |
+| Care-coordination dashboard | Concierge overview; journeys strip |
+| Outcome tracking until completion | Referral drawer → outcome capture |
+
+## 20. Memberships (Phase 2)
+
+| Requirement | Where |
+|---|---|
+| Bundled membership plans | Membership plans → plan builder |
+| Automatic benefits at point of service | Booking and order discounts; "Benefits applied at point of service" card |
+| Family membership | Family Care plan; `/portal/family` |
+| Usage tracking & auto-renewal | `/portal/membership` meters; members table |
+
+## 21. Regional-language AI
+
+| Requirement | Where |
+|---|---|
+| Multi-language patient-facing AI | Symptom checker and Smart Report in English, नेपाली, हिन्दी |
+| Voice and text input/output | Voice input in the symptom checker; **Listen** (text-to-speech) on symptom checker results and Smart Report |
+| Language preference | Profile → Language; header switcher; registration |
+
+## 22. Non-functional requirements (as demonstrated)
+
+| Requirement | Where |
+|---|---|
+| HIPAA / GDPR / NHID compliance | Audit & compliance cards; sign-in trust badges |
+| Encryption at rest and in transit | Organisation → Security (read-only status) |
+| RBAC & 2FA | Sign-in 2-step verification; Roles & permissions; *Access restricted* screen, which writes to the audit log |
+| Audit trails for PHI access & AI | Audit & compliance (hash chain, PHI and AI filters) |
+| Human-in-the-loop for all AI clinical output | AI badges, confidence, accept/modify/reject, signing attestation |
+| Manual fallback if AI is unavailable | **AI Scribe studio → Reliability & governance → Simulate AI outage** |
+| Responsive design / WCAG target | Every screen checked at 390 px and 1440 px |
+| Plan-based limits, scalability | Organisation → Plan & limits; admin dashboard Plan & usage |
+
+## Appendix B: end-to-end care journey
+
+Symptom check → AI screening / consult → e-prescription + pharmacy order → lab home collection → referral → membership / RPM follow-up. This is shown on the concierge dashboard ("Patient journeys") and the Referrals journeys strip. It can be walked live with the Patient role: Symptom checker → See a doctor now → Records → Orders → Support (referral tracker) → Care programmes.
+
+## Not in scope for this demo
+
+These are listed in the doc but not shown here:
+- Native Android / iOS apps. The doc says portal-only for now; Branding includes a white-label app mock-up.
+- Real integrations: payment gateways, SMS / WhatsApp, devices, NHID / ABDM, pharmacy and lab APIs.
+- Real AI models. All AI output is scripted mock data behind the same review workflow.

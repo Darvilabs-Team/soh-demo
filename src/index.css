@@ -1,0 +1,307 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens. Light is the source of truth below; the dark palette at the
+   bottom of this file re-declares the same `--color-*` custom properties on
+   `[data-theme="dark"]`, so every Tailwind utility that reads them flips with
+   no per-component dark: variants.
+
+   Three kinds of token, because the same colour plays different roles:
+     ink     — body text. Light in dark mode.
+     panel   — deliberately dark chrome (console sidebar, toasts, dark buttons).
+               Stays dark in both themes.
+     scrim   — modal/overlay veils. Stays dark in both themes.
+   --------------------------------------------------------------------------- */
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  --color-brand: var(--brand);
+  --color-brand-600: color-mix(in oklab, var(--brand) 86%, black);
+  --color-brand-700: color-mix(in oklab, var(--brand) 72%, black);
+  --color-brand-400: color-mix(in oklab, var(--brand) 75%, white);
+  --color-brand-200: color-mix(in oklab, var(--brand) 28%, white);
+  --color-brand-100: color-mix(in oklab, var(--brand) 13%, white);
+  --color-brand-50: color-mix(in oklab, var(--brand) 6%, white);
+
+  --color-ink: #0f1f28;
+  --color-ink-2: #172f3b;
+  --color-ink-3: #214150;
+  --color-canvas: #f6f7f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #fafaf9;
+  --color-line: #e2e5e3;
+  --color-muted: #5f6c74;
+
+  --color-panel: #0f1f28;
+  --color-panel-2: #172f3b;
+  --color-panel-3: #214150;
+  --color-scrim: #0f1f28;
+
+  --color-ai: #3354b8;
+  --color-ai-50: #f2f5fc;
+  --color-ai-100: #dbe3f6;
+
+  --shadow-card: 0 1px 2px rgb(15 31 40 / 0.035);
+  --shadow-pop: 0 10px 30px -6px rgb(15 31 40 / 0.18), 0 2px 6px rgb(15 31 40 / 0.05);
+
+  --animate-fade-up: fade-up 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-ring: pulse-ring 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+
+:root {
+  --brand: #0e7c86;
+  color-scheme: light;
+
+  /* Foreground variants of brand / AI, for text and icons. */
+  --brand-fg: var(--brand);
+  --brand-fg-soft: color-mix(in oklab, var(--brand) 72%, black);
+  --ai-fg: #3354b8;
+
+  /* Chart tokens — recharts takes colours as props, so they read these. */
+  --chart-grid: #eef0ee;
+  --chart-axis: #8a949a;
+  --chart-cursor: #f5f6f4;
+  --chart-track: #eef0ee;
+  --chart-ref: #d6dbd8;
+
+  /* Illustration surfaces that are not Tailwind tokens. */
+  --map-bg: #eaf1ec;
+  --map-water: #cfe3ea;
+  --map-block: #d6e6da;
+  --map-road: #ffffff;
+  --map-pin: #ffffff;
+  --serp-link: #1a0dab;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 40%, transparent); }
+  70% { box-shadow: 0 0 0 8px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+.font-display { font-variation-settings: "SOFT" 35, "opsz" 48; letter-spacing: -0.015em; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--skeleton-a) 0px, var(--skeleton-b) 120px, var(--skeleton-a) 240px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 6px;
+}
+:root { --skeleton-a: #ecefec; --skeleton-b: #f6f7f6; }
+
+.scroll-thin::-webkit-scrollbar { width: 7px; height: 7px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 6px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.1); border-radius: 6px; }
+:root { --scrollbar: #d4d8d5; }
+
+.ai-gradient {
+  background: linear-gradient(180deg, #3859be 0%, #2c479e 100%);
+}
+.ai-border {
+  border: 1px solid var(--ai-border-c);
+  background: var(--ai-border-bg);
+}
+:root { --ai-border-c: #d7e0f2; --ai-border-bg: #fafcff; }
+.wave-bar { animation: wave 1s ease-in-out infinite; transform-origin: center; }
+
+.grain {
+  background-image: radial-gradient(circle at 14% 0%, color-mix(in oklab, var(--brand) 22%, transparent) 0, transparent 55%);
+}
+
+input[type="range"] { accent-color: var(--brand); }
+:focus-visible { outline: 2px solid var(--brand-fg); outline-offset: 2px; border-radius: 6px; }
+
+/* Theme change should not animate every surface on the page. */
+.theme-switching * { transition: none !important; }
+
+/* ===========================================================================
+   DARK PALETTE
+   =========================================================================== */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-mix: #0f1b21;
+
+  --color-canvas: #0a1216;
+  --color-surface: #0f1b21;
+  --color-surface-2: #16242b;
+  --color-line: #22343b;
+  --color-muted: #90a4ac;
+
+  /* Body text flips; `panel` / `scrim` below deliberately do not. */
+  --color-ink: #e7eef0;
+  --color-ink-2: #cdd9dd;
+  --color-ink-3: #aebfc5;
+
+  --color-panel: #1b2b33;
+  --color-panel-2: #23363f;
+  --color-panel-3: #2c454f;
+  --color-scrim: #03080a;
+
+  --brand-fg: color-mix(in oklab, var(--brand) 58%, white);
+  --brand-fg-soft: color-mix(in oklab, var(--brand) 46%, white);
+  --ai-fg: #9bb0f5;
+
+  --color-brand-600: color-mix(in oklab, var(--brand) 88%, white);
+  --color-brand-700: color-mix(in oklab, var(--brand) 46%, white);
+  --color-brand-400: color-mix(in oklab, var(--brand) 62%, white);
+  --color-brand-200: color-mix(in oklab, var(--brand) 42%, var(--surface-mix));
+  --color-brand-100: color-mix(in oklab, var(--brand) 26%, var(--surface-mix));
+  --color-brand-50: color-mix(in oklab, var(--brand) 15%, var(--surface-mix));
+
+  --color-ai-50: color-mix(in oklab, #6d8ae8 15%, var(--surface-mix));
+  --color-ai-100: color-mix(in oklab, #6d8ae8 32%, var(--surface-mix));
+
+  /* Neutral ramp: 50–400 are surfaces and borders in this codebase, so they
+     invert. The handful of `text-stone-*` uses are corrected further down. */
+  --color-stone-50: #16242b;
+  --color-stone-100: #1c2e35;
+  --color-stone-200: #23373f;
+  --color-stone-300: #2c4149;
+  --color-stone-400: #36505a;
+  --color-stone-500: #456570;
+  --color-stone-600: #527785;
+  --color-stone-700: #628b99;
+
+  /* Accent tints: -50/-100 are badge/callout fills, -200 is the hairline. */
+  --color-emerald-50: color-mix(in oklab, #34d399 13%, var(--surface-mix));
+  --color-emerald-100: color-mix(in oklab, #34d399 22%, var(--surface-mix));
+  --color-emerald-200: color-mix(in oklab, #34d399 34%, var(--surface-mix));
+  --color-rose-50: color-mix(in oklab, #fb7185 13%, var(--surface-mix));
+  --color-rose-100: color-mix(in oklab, #fb7185 22%, var(--surface-mix));
+  --color-rose-200: color-mix(in oklab, #fb7185 34%, var(--surface-mix));
+  --color-amber-50: color-mix(in oklab, #fbbf24 13%, var(--surface-mix));
+  --color-amber-100: color-mix(in oklab, #fbbf24 22%, var(--surface-mix));
+  --color-amber-200: color-mix(in oklab, #fbbf24 34%, var(--surface-mix));
+  --color-sky-50: color-mix(in oklab, #38bdf8 13%, var(--surface-mix));
+  --color-sky-100: color-mix(in oklab, #38bdf8 22%, var(--surface-mix));
+  --color-sky-200: color-mix(in oklab, #38bdf8 34%, var(--surface-mix));
+  --color-violet-50: color-mix(in oklab, #a78bfa 13%, var(--surface-mix));
+  --color-violet-100: color-mix(in oklab, #a78bfa 22%, var(--surface-mix));
+  --color-violet-200: color-mix(in oklab, #a78bfa 34%, var(--surface-mix));
+  --color-orange-50: color-mix(in oklab, #fb923c 13%, var(--surface-mix));
+  --color-orange-100: color-mix(in oklab, #fb923c 22%, var(--surface-mix));
+  --color-orange-200: color-mix(in oklab, #fb923c 34%, var(--surface-mix));
+  --color-indigo-50: color-mix(in oklab, #818cf8 13%, var(--surface-mix));
+  --color-indigo-100: color-mix(in oklab, #818cf8 22%, var(--surface-mix));
+  --color-indigo-200: color-mix(in oklab, #818cf8 34%, var(--surface-mix));
+  --color-teal-50: color-mix(in oklab, #2dd4bf 13%, var(--surface-mix));
+  --color-teal-100: color-mix(in oklab, #2dd4bf 22%, var(--surface-mix));
+  --color-teal-200: color-mix(in oklab, #2dd4bf 34%, var(--surface-mix));
+  --color-cyan-50: color-mix(in oklab, #22d3ee 13%, var(--surface-mix));
+  --color-cyan-100: color-mix(in oklab, #22d3ee 22%, var(--surface-mix));
+  --color-slate-50: #16242b;
+  --color-slate-100: #1c2e35;
+  --color-slate-200: #23373f;
+  --color-slate-800: #22343b;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.72), 0 2px 8px rgb(0 0 0 / 0.45);
+
+  --skeleton-a: #16242b;
+  --skeleton-b: #1f3139;
+  --scrollbar: #2c4149;
+  --ai-border-c: #273b64;
+  --ai-border-bg: #111c2c;
+
+  --chart-grid: #1e2f36;
+  --chart-axis: #7e949c;
+  --chart-cursor: #16242b;
+  --chart-track: #1e2f36;
+  --chart-ref: #33505a;
+  --map-bg: #0e1e26;
+  --map-water: #14323d;
+  --map-block: #172d35;
+  --map-road: #223f49;
+  --map-pin: #0f1b21;
+  --serp-link: #8ab4f8;
+}
+
+[data-theme="dark"] .ai-gradient {
+  background: linear-gradient(180deg, #4b6ed2 0%, #3a56ad 100%);
+}
+[data-theme="dark"] .grain {
+  background-image: radial-gradient(circle at 14% 0%, color-mix(in oklab, var(--brand) 34%, transparent) 0, transparent 55%);
+}
+
+/* --- Brand & AI foregrounds -------------------------------------------------
+   `--color-brand` keeps the true brand hue so `bg-brand` + `text-white`
+   buttons stay on-brand and legible. Text and icons need a lighter tint. */
+[data-theme="dark"] .text-brand,
+[data-theme="dark"] .hover\:text-brand:hover,
+[data-theme="dark"] .group:hover .group-hover\:text-brand,
+[data-theme="dark"] .fill-brand,
+[data-theme="dark"] .stroke-brand { color: var(--brand-fg); }
+[data-theme="dark"] .fill-brand { fill: var(--brand-fg); }
+[data-theme="dark"] .stroke-brand { stroke: var(--brand-fg); }
+[data-theme="dark"] .text-brand-200 { color: color-mix(in oklab, var(--brand) 52%, white); }
+[data-theme="dark"] .text-ai,
+[data-theme="dark"] .group:hover .group-hover\:text-ai { color: var(--ai-fg); }
+
+/* --- Neutral text ----------------------------------------------------------
+   The ramp above inverted for surfaces; these uses are dimmed body text. */
+[data-theme="dark"] .text-stone-300 { color: #64787f; }
+[data-theme="dark"] .text-stone-400,
+[data-theme="dark"] .hover\:text-stone-400:hover { color: #7a8d94; }
+[data-theme="dark"] .placeholder\:text-stone-400::placeholder { color: #70838a; }
+[data-theme="dark"] .text-stone-500 { color: #8b9ca3; }
+[data-theme="dark"] .text-stone-600 { color: #a3b3b9; }
+[data-theme="dark"] .text-stone-700 { color: #bdcbd0; }
+[data-theme="dark"] .decoration-stone-300 { text-decoration-color: #3a545d; }
+
+/* --- Accent text on tinted fills ------------------------------------------- */
+[data-theme="dark"] .text-emerald-600 { color: #5bdfaa; }
+[data-theme="dark"] .text-emerald-700 { color: #6ee7b7; }
+[data-theme="dark"] .text-emerald-800 { color: #a7f3d0; }
+[data-theme="dark"] .text-emerald-900 { color: #c4f5de; }
+[data-theme="dark"] .text-emerald-200 { color: #a7f3d0; }
+[data-theme="dark"] .text-rose-600,
+[data-theme="dark"] .hover\:text-rose-600:hover { color: #fb8ea0; }
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .hover\:text-rose-700:hover { color: #fda4af; }
+[data-theme="dark"] .text-rose-800 { color: #fecdd3; }
+[data-theme="dark"] .text-rose-900 { color: #ffe0e4; }
+[data-theme="dark"] .text-rose-100 { color: #ffe4e6; }
+[data-theme="dark"] .text-amber-600,
+[data-theme="dark"] .hover\:text-amber-600:hover { color: #fac63f; }
+[data-theme="dark"] .text-amber-700 { color: #fcd34d; }
+[data-theme="dark"] .text-amber-800 { color: #fde68a; }
+[data-theme="dark"] .text-amber-900 { color: #fdedb6; }
+[data-theme="dark"] .text-amber-950 { color: #fef5d6; }
+[data-theme="dark"] .text-amber-200 { color: #fde68a; }
+[data-theme="dark"] .text-sky-600 { color: #5cc9fa; }
+[data-theme="dark"] .text-sky-700 { color: #7dd3fc; }
+[data-theme="dark"] .text-sky-800 { color: #bae6fd; }
+[data-theme="dark"] .text-sky-900 { color: #d6f0fe; }
+[data-theme="dark"] .text-violet-600 { color: #b49dfb; }
+[data-theme="dark"] .text-violet-700 { color: #c4b5fd; }
+[data-theme="dark"] .text-violet-200 { color: #ddd6fe; }
+[data-theme="dark"] .text-orange-700 { color: #fdba74; }
+[data-theme="dark"] .text-indigo-600 { color: #93a0f9; }
+[data-theme="dark"] .text-indigo-700 { color: #a5b4fc; }
+[data-theme="dark"] .text-teal-600 { color: #45dcc9; }
+[data-theme="dark"] .text-teal-200 { color: #99f6e4; }

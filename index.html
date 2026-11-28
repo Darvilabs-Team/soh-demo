@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7f6" />
+    <title>Second Option Health</title>
+    <script>
+      // Paint the saved appearance before first paint, so a dark session never
+      // flashes the light canvas. Mirrors applyTheme() in src/lib/theme.tsx.
+      (function () {
+        try {
+          var s = localStorage.getItem('soh.theme')
+          var dark = s === 'dark' || ((!s || s === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var t = dark ? 'dark' : 'light'
+          document.documentElement.dataset.theme = t
+          document.documentElement.style.colorScheme = t
+          if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0a1216')
+        } catch (e) { /* first visit, private mode — fall through to light */ }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
