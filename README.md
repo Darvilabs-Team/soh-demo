@@ -16,6 +16,24 @@ npm run build:single   # dist-single/index.html — the whole demo in ONE file, 
 
 To serve on a laptop during a meeting with no internet: run `npm run build` once, then `npx vite preview --port 5190`.
 
+## Deploy
+
+Two targets are configured; both are static, so there is nothing to provision.
+
+**GitHub Pages** — `.github/workflows/pages.yml` runs on every push to `main`.
+It builds `npm run build:hosted`, which combines the relative `base: './'` with
+hash routing (`VITE_HASH_ROUTER=1`), so the demo works from a repo subpath
+without any rewrite rules. Enable it once under *Settings → Pages → Source →
+GitHub Actions*. URLs look like `/#/console/dashboard`.
+
+**Netlify** — `netlify.toml` builds `npm run build` into `dist/` and serves the
+SPA shell for every path, so this deploy gets clean URLs
+(`/console/dashboard`). Point Netlify at the repo, or run `netlify deploy
+--prod` from this directory; no environment variables are needed.
+
+For a meeting with no internet, `npm run build:single` still produces a single
+`dist-single/index.html` that opens by double-click.
+
 ## Sign in
 
 The sign-in page lists every role in the requirements doc, plus the three business tiers: the technology vendor, Second Option Health (which runs the platform as a SaaS for many hospitals, with one shared call centre) and hospital management. Pick a card, press **Continue**, then **Demo: auto-fill code** on the 2-step verification screen. To change role later, use the avatar menu (top right), or sign out.
