@@ -308,7 +308,7 @@ function ImageScan() {
                   <style>{`@keyframes soh-scanline{0%{top:0}100%{top:100%}}`}</style>
                   <div className="absolute inset-0 bg-ai/10" />
                   <div className="absolute inset-x-0 h-16 -translate-y-1/2 bg-gradient-to-b from-transparent via-ai/40 to-transparent" style={{ animation: 'soh-scanline 1.4s ease-in-out infinite alternate' }} />
-                  <div className="absolute inset-x-0 h-0.5 bg-surface shadow-[0_0_12px_#a78bfa]" style={{ animation: 'soh-scanline 1.4s ease-in-out infinite alternate' }} />
+                  <div className="absolute inset-x-0 h-0.5 bg-white shadow-[0_0_12px_#a78bfa]" style={{ animation: 'soh-scanline 1.4s ease-in-out infinite alternate' }} />
                   <div className="absolute bottom-3 left-3 h-8 px-3 rounded-full bg-black/60 text-white text-[12.5px] font-medium flex items-center gap-2 backdrop-blur"><span className="size-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />Analysing image…</div>
                 </>
               )}

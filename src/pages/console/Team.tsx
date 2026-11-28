@@ -562,7 +562,7 @@ function SignatureTab() {
       <Card>
         <CardHeader icon={<PenLine />} title="Your signature" subtitle="Applied to signed documents with a tamper-evident certificate (PAdES-B)." action={<Segmented value={mode} onChange={setMode} options={[{ id: 'typed', label: 'Type' }, { id: 'drawn', label: 'Draw' }, { id: 'uploaded', label: 'Upload' }]} />} />
         <div className="px-5 pb-5">
-          <div className="relative rounded-2xl border border-line bg-[repeating-linear-gradient(0deg,transparent,transparent_31px,#f1f2f0_32px)] h-48 overflow-hidden">
+          <div className="relative rounded-2xl border border-line bg-[repeating-linear-gradient(0deg,transparent,transparent_31px,var(--color-line)_32px)] h-48 overflow-hidden">
             {mode === 'typed' && (
               <div className="absolute inset-0 grid place-items-center px-6">
                 <input value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })} className="w-full text-center bg-transparent outline-none text-[42px] text-ink" style={{ fontFamily: '"Brush Script MT", "Segoe Script", "Snell Roundhand", cursive' }} />

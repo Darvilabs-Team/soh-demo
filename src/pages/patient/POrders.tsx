@@ -301,7 +301,7 @@ function DeliveryMap() {
         <g><circle cx="40" cy="150" r="10" fill="var(--map-pin)" stroke="var(--brand)" strokeWidth="3" /></g>
         <g transform="translate(470,50)"><circle r="14" fill="var(--brand)" opacity="0.18"><animate attributeName="r" values="10;20;10" dur="2s" repeatCount="indefinite" /></circle><circle r="8" fill="var(--brand)" /></g>
         <g>
-          <circle r="11" fill="#0b1d26"><animateMotion dur="14s" repeatCount="indefinite" keyPoints="0;0.62;0.62" keyTimes="0;0.7;1" calcMode="linear" path={route} /></circle>
+          <circle r="11" fill="var(--color-ink)"><animateMotion dur="14s" repeatCount="indefinite" keyPoints="0;0.62;0.62" keyTimes="0;0.7;1" calcMode="linear" path={route} /></circle>
         </g>
       </svg>
       <div className="absolute left-3 top-3 bg-surface/95 backdrop-blur rounded-xl shadow-card px-3 py-2 flex items-center gap-2.5">

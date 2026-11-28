@@ -226,7 +226,7 @@ function Conversation({ c, onUpdate, onBack, onContext }: { c: TextConsult; onUp
       </div>
 
       {/* thread */}
-      <div ref={thread} className="flex-1 min-h-0 overflow-y-auto scroll-thin px-4 sm:px-6 py-5 space-y-4 bg-[linear-gradient(180deg,var(--color-surface-2),#ffffff)]">
+      <div ref={thread} className="flex-1 min-h-0 overflow-y-auto scroll-thin px-4 sm:px-6 py-5 space-y-4 bg-[linear-gradient(180deg,var(--color-surface-2),var(--color-surface))]">
         <div className="text-center"><span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted px-2.5 py-1 rounded-full bg-surface border border-line"><ShieldCheck className="size-3.5 text-emerald-600" /> Messages are encrypted and part of the medical record</span></div>
         {c.messages.map((m, i) => (
           <div key={i}>

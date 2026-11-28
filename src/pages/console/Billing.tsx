@@ -556,10 +556,10 @@ function PaymentLinkModal({ open, inv, onClose }: { open: boolean; inv: Invoice;
         <Segmented value={ch} onChange={(v) => { setCh(v); setTo('') }} options={[{ id: 'whatsapp', label: <><MessageCircle className="size-3.5" />WhatsApp</> }, { id: 'sms', label: <><Smartphone className="size-3.5" />SMS</> }, { id: 'email', label: <><Mail className="size-3.5" />Email</> }]} />
         <Field label={ch === 'email' ? 'Email address' : 'Mobile number'}><Input value={dest} onChange={(e) => setTo(e.target.value)} /></Field>
         <div className="rounded-2xl bg-stone-100 p-4">
-          <div className={cn('max-w-[320px] rounded-2xl rounded-tl-md p-3 text-[13px] leading-relaxed shadow-xs', ch === 'whatsapp' ? 'bg-[#dcf8c6]' : 'bg-surface')}>
+          <div className={cn('max-w-[320px] rounded-2xl rounded-tl-md p-3 text-[13px] leading-relaxed shadow-xs', ch === 'whatsapp' ? 'bg-[var(--wa-out)] text-[var(--wa-ink)]' : 'bg-surface')}>
             Namaste {patientName(inv.patientId).split(' ')[0]}, your invoice {inv.id} of <b>{money(balanceOf(inv))}</b> from {ORG.short} is ready. Pay securely with eSewa, Khalti, card or UPI:
             <div className="text-sky-700 underline mt-1">pay.meridian.health/i/{inv.id.slice(-5)}…</div>
-            <div className="text-[11px] text-muted text-right mt-1">Link valid for 72 hours</div>
+            <div className={cn('text-[11px] text-right mt-1', ch === 'whatsapp' ? 'text-[var(--wa-meta-out)]' : 'text-muted')}>Link valid for 72 hours</div>
           </div>
         </div>
         {sent && (

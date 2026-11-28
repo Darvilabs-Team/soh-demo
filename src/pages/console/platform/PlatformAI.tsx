@@ -95,7 +95,7 @@ export default function PlatformAI() {
                     <XAxis dataKey="w" {...AXIS} />
                     <YAxis {...AXIS} unit="%" domain={[0, 1.2]} />
                     <Tooltip content={chartTip((v) => `${v}%`)} />
-                    <ReferenceLine y={1} stroke={C3} strokeDasharray="4 4" label={{ value: 'Gate 1.0%', fontSize: 11, fill: '#b45309', position: 'insideTopRight' }} />
+                    <ReferenceLine y={1} stroke={C3} strokeDasharray="4 4" label={{ value: 'Gate 1.0%', fontSize: 11, fill: 'var(--chart-label-warn)', position: 'insideTopRight' }} />
                     <Line type="monotone" dataKey="rate" name="Hallucination" stroke={C2} strokeWidth={2} dot={{ r: 2.5 }} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -265,7 +265,7 @@ function DriftTab({ drift }: { drift: typeof P.DRIFT }) {
                 <YAxis {...AXIS} domain={[0, 0.25]} />
                 <Tooltip content={chartTip()} />
                 <ReferenceLine y={0.1} stroke={C4} strokeDasharray="4 4" />
-                <ReferenceLine y={0.2} stroke={C3} strokeDasharray="4 4" label={{ value: 'Alert', fontSize: 11, fill: '#b45309', position: 'insideTopRight' }} />
+                <ReferenceLine y={0.2} stroke={C3} strokeDasharray="4 4" label={{ value: 'Alert', fontSize: 11, fill: 'var(--chart-label-warn)', position: 'insideTopRight' }} />
                 <Line type="monotone" dataKey="psi" name="PSI" stroke="var(--brand)" strokeWidth={2} dot={{ r: 2.5 }} />
               </LineChart>
             </ResponsiveContainer>

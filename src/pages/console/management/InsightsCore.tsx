@@ -137,17 +137,17 @@ export function FinanceTab({ f }: { f: Filters }) {
       </div>
 
       <SectionCard title="Net revenue forecast to fiscal year-end" subtitle={`Projected FY 2083/84: ${crore(d.fyForecast)} vs budget ${crore(d.fyBudget)} · 80% confidence band`} icon={<LineIcon />} action={<Badge tone={d.fyForecast >= d.fyBudget ? 'success' : 'warning'}>{d.fyForecast >= d.fyBudget ? 'On track' : 'Below budget'}</Badge>}>
-        <Legend className="px-5" items={[['Actual', 'var(--brand)'], ['Forecast', '#6d5dfc'], ['80% band', '#e6e2ff']]} />
+        <Legend className="px-5" items={[['Actual', 'var(--brand)'], ['Forecast', '#6d5dfc'], ['80% band', 'var(--chart-band)']]} />
         <ChartBox h={280}>
           <ComposedChart data={d.forecast} margin={{ left: 0, right: 12, top: 8 }}>
             {gridEl}
             <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} interval="preserveStartEnd" />
             <YAxis tick={axis} axisLine={false} tickLine={false} tickFormatter={short} width={48} domain={['auto', 'auto']} />
             <Tooltip content={<ChartTip fmt={moneyTip} />} />
-            <Area dataKey="band" name="Band" stroke="none" fill="#e6e2ff" fillOpacity={0.8} isAnimationActive={false} />
+            <Area dataKey="band" name="Band" stroke="none" fill="var(--chart-band)" fillOpacity={0.8} isAnimationActive={false} />
             <Line dataKey="actual" name="Actual" stroke="var(--brand)" strokeWidth={2} dot={false} connectNulls={false} />
             <Line dataKey="forecast" name="Forecast" stroke="#6d5dfc" strokeWidth={2} strokeDasharray="5 4" dot={false} />
-            <ReferenceLine x="Nov" stroke="#c7cdc9" strokeDasharray="3 3" label={{ value: 'Today', fontSize: 11, fill: 'var(--chart-axis)', position: 'insideTopRight' }} />
+            <ReferenceLine x="Nov" stroke="var(--chart-ref)" strokeDasharray="3 3" label={{ value: 'Today', fontSize: 11, fill: 'var(--chart-axis)', position: 'insideTopRight' }} />
           </ComposedChart>
         </ChartBox>
       </SectionCard>
@@ -207,7 +207,7 @@ export function OperationsTab({ f }: { f: Filters }) {
               <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} />
               <YAxis tick={axis} axisLine={false} tickLine={false} domain={[0, 100]} width={36} />
               <Tooltip content={<ChartTip fmt={(v, n) => (n === 'Consults' ? num(v) : `${v}%`)} />} cursor={{ fill: 'var(--chart-cursor)' }} />
-              <ReferenceLine y={85} stroke="#f5a524" strokeDasharray="4 4" label={{ value: 'Target 85%', fontSize: 11, fill: '#b7791f', position: 'insideTopLeft' }} />
+              <ReferenceLine y={85} stroke="#f5a524" strokeDasharray="4 4" label={{ value: 'Target 85%', fontSize: 11, fill: 'var(--chart-label-warn)', position: 'insideTopLeft' }} />
               <Bar dataKey="util" name="Utilisation" radius={[5, 5, 0, 0]} barSize={40}>{d.byLoc.map((l) => <Cell key={l.id} fill={l.util >= 85 ? 'var(--brand)' : '#f5a524'} />)}</Bar>
             </BarChart>
           </ChartBox>

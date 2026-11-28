@@ -111,7 +111,7 @@ export default function Interop() {
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="4 4" />
                   <XAxis dataKey="w" tick={{ fontSize: 12, fill: 'var(--chart-axis)' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: 'var(--chart-axis)' }} axisLine={false} tickLine={false} width={44} />
-                  <Tooltip content={<VolTip />} cursor={{ stroke: '#cbd5d1', strokeDasharray: '3 3' }} />
+                  <Tooltip content={<VolTip />} cursor={{ stroke: 'var(--chart-ref)', strokeDasharray: '3 3' }} />
                   <Area type="monotone" dataKey="inbound" stroke="var(--brand)" strokeWidth={2} fill="url(#inb)" />
                   <Area type="monotone" dataKey="outbound" stroke="#6d5dfc" strokeWidth={2} fill="url(#outb)" />
                 </AreaChart>

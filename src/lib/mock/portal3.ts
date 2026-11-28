@@ -286,7 +286,7 @@ export function ListenButton({ text, lang, tone = 'light', className }: { text: 
       'inline-flex items-center gap-2 h-9 pl-2 pr-3.5 rounded-full text-[13px] font-medium transition cursor-pointer select-none active:scale-[0.97]',
       speaking ? 'bg-brand text-white shadow-sm shadow-brand/30 animate-pulse-ring'
         : tone === 'dark' ? 'bg-white/12 text-white ring-1 ring-inset ring-white/25 hover:bg-white/20'
-        : 'bg-white text-ink ring-1 ring-inset ring-line hover:ring-brand-200 hover:bg-brand-50/50 shadow-xs',
+        : 'bg-surface text-ink ring-1 ring-inset ring-line hover:ring-brand-200 hover:bg-brand-50/50 shadow-xs',
       className,
     ),
   },
@@ -346,6 +346,6 @@ export function AiLangSwitch({ value, onChange, className }: { value: SpeechLang
   return h('div', { role: 'radiogroup', 'aria-label': 'AI language', className: cn('inline-flex rounded-full bg-stone-100 p-0.5', className) },
     ...opts.map(([id, label]) => h('button', {
       key: id, type: 'button', role: 'radio', 'aria-checked': value === id, 'aria-label': LANG_NAME[id], onClick: () => onChange(id),
-      className: cn('h-7 min-w-8 px-2 rounded-full text-[12px] font-semibold transition cursor-pointer', value === id ? 'bg-white text-ink shadow-xs' : 'text-muted hover:text-ink'),
+      className: cn('h-7 min-w-8 px-2 rounded-full text-[12px] font-semibold transition cursor-pointer', value === id ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink'),
     }, label)))
 }

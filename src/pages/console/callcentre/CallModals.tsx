@@ -222,8 +222,8 @@ export function MessageModal({ open, onClose, hospitalId, phone, kind, caller, o
           </div>
           {kind === 'payment' && <Field label={`Amount (${h.currency})`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></Field>}
           {kind === 'report' && <p className="text-[12.5px] text-muted flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-emerald-600" /> Two identifiers must be verified. The message never contains results.</p>}
-          <div className={cn('rounded-2xl p-3', channel === 'WhatsApp' ? 'bg-[#e9f7ef]' : 'bg-stone-100')}>
-            <div className={cn('max-w-[92%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[13.5px] leading-relaxed bg-surface shadow-xs')}>{text}</div>
+          <div className={cn('rounded-2xl p-3', channel === 'WhatsApp' ? 'bg-[var(--wa-canvas)]' : 'bg-stone-100')}>
+            <div className={cn('max-w-[92%] rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-xs', channel === 'WhatsApp' ? 'bg-[var(--wa-in)] text-[var(--wa-ink)]' : 'bg-surface')}>{text}</div>
             <div className="text-[11px] text-muted mt-1.5">{channel === 'WhatsApp' ? `Approved template · ${h.short} business number` : `Sender ID ${h.short.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8)}`}</div>
           </div>
         </div>

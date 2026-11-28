@@ -73,6 +73,31 @@
   --map-block: #d6e6da;
   --map-road: #ffffff;
   --map-pin: #ffffff;
+  /* What a tint is mixed into. Light mixes toward white, dark toward the panel,
+     so inline color-mix() fills flip with the theme like the token ramps do. */
+  --surface-mix: #ffffff;
+
+  --chart-label-warn: #b7791f;
+  --chart-band: #e6e2ff;
+  --chart-series-muted: #c7d2cf;
+  --chart-series-dim: #334155;
+
+  /* WhatsApp replica — the demo mirrors WhatsApp's own palette, so dark mode
+     uses WhatsApp's dark palette rather than flipping our own tokens. */
+  --wa-canvas: #efeae2;
+  --wa-dots: rgb(0 0 0 / 0.035);
+  --wa-in: #ffffff;
+  --wa-out: #d9fdd3;
+  --wa-ink: #111b21;
+  --wa-meta: #667781;
+  --wa-meta-out: #5c7a67;
+  --wa-tick: #53bdeb;
+  --wa-note-bg: #fff5c4;
+  --wa-note-ink: #54656f;
+  --wa-system-bg: rgb(255 255 255 / 0.8);
+  --wa-chip-bg: #e7f8ee;
+  --wa-chip-ink: #128c4a;
+  --wa-chip-ring: #bfe9cf;
   --serp-link: #1a0dab;
 }
 
@@ -238,8 +263,31 @@ input[type="range"] { accent-color: var(--brand); }
   --map-block: #172d35;
   --map-road: #223f49;
   --map-pin: #0f1b21;
+  --chart-label-warn: #e8b55a;
+  --chart-band: #2f2a52;
+  --chart-series-muted: #5b7d82;
+  --chart-series-dim: #7c8ba1;
+  --wa-canvas: #0b141a;
+  --wa-dots: rgb(255 255 255 / 0.03);
+  --wa-in: #202c33;
+  --wa-out: #005c4b;
+  --wa-ink: #e9edef;
+  --wa-meta: #8696a0;
+  --wa-meta-out: #b6d0c8;
+  --wa-tick: #53bdeb;
+  --wa-note-bg: #182229;
+  --wa-note-ink: #8696a0;
+  --wa-system-bg: rgb(32 44 51 / 0.85);
+  --wa-chip-bg: #102a1e;
+  --wa-chip-ink: #5ddf9a;
+  --wa-chip-ring: #1d4a35;
   --serp-link: #8ab4f8;
 }
+
+/* recharts paints built-in <Legend> labels in the series colour inline, which is
+   readable on white but not on the dark canvas. Keep the swatch coloured, make
+   the label ink. */
+[data-theme="dark"] .recharts-legend-item-text { color: var(--color-ink) !important; }
 
 [data-theme="dark"] .ai-gradient {
   background: linear-gradient(180deg, #4b6ed2 0%, #3a56ad 100%);
@@ -266,7 +314,7 @@ input[type="range"] { accent-color: var(--brand); }
    The ramp above inverted for surfaces; these uses are dimmed body text. */
 [data-theme="dark"] .text-stone-300 { color: #64787f; }
 [data-theme="dark"] .text-stone-400,
-[data-theme="dark"] .hover\:text-stone-400:hover { color: #7a8d94; }
+[data-theme="dark"] .hover\:text-stone-400:hover { color: #879aa1; }
 [data-theme="dark"] .placeholder\:text-stone-400::placeholder { color: #70838a; }
 [data-theme="dark"] .text-stone-500 { color: #8b9ca3; }
 [data-theme="dark"] .text-stone-600 { color: #a3b3b9; }
@@ -305,3 +353,20 @@ input[type="range"] { accent-color: var(--brand); }
 [data-theme="dark"] .text-indigo-700 { color: #a5b4fc; }
 [data-theme="dark"] .text-teal-600 { color: #45dcc9; }
 [data-theme="dark"] .text-teal-200 { color: #99f6e4; }
+
+/* Tailwind compiles `text-rose-800/70` to its own class, which the plain
+   `.text-rose-800` override above does not match — remap each opacity
+   variant the app actually uses. */
+[data-theme="dark"] .text-amber-200\/90 { color: color-mix(in oklab, #fde68a 90%, transparent); }
+[data-theme="dark"] .text-amber-800\/80 { color: color-mix(in oklab, #fde68a 80%, transparent); }
+[data-theme="dark"] .text-amber-900\/80 { color: color-mix(in oklab, #fdedb6 80%, transparent); }
+[data-theme="dark"] .text-amber-900\/90 { color: color-mix(in oklab, #fdedb6 90%, transparent); }
+[data-theme="dark"] .text-emerald-200\/90 { color: color-mix(in oklab, #a7f3d0 90%, transparent); }
+[data-theme="dark"] .text-emerald-400\/85 { color: color-mix(in oklab, #6ee7b7 85%, transparent); }
+[data-theme="dark"] .text-emerald-800\/80 { color: color-mix(in oklab, #a7f3d0 80%, transparent); }
+[data-theme="dark"] .text-emerald-900\/70 { color: color-mix(in oklab, #c4f5de 70%, transparent); }
+[data-theme="dark"] .text-rose-500\/80 { color: color-mix(in oklab, #fb8ea0 80%, transparent); }
+[data-theme="dark"] .text-rose-800\/70 { color: color-mix(in oklab, #fecdd3 70%, transparent); }
+[data-theme="dark"] .text-rose-800\/90 { color: color-mix(in oklab, #fecdd3 90%, transparent); }
+[data-theme="dark"] .text-rose-900\/80 { color: color-mix(in oklab, #ffe0e4 80%, transparent); }
+

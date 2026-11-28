@@ -21,7 +21,7 @@ const patientOf = (id: string) => PATIENTS.find((p) => p.id === id) ?? PATIENTS[
 const WA = '#25d366'
 
 const CH: Record<Channel, { label: string; icon: ReactNode; cls: string }> = {
-  whatsapp: { label: 'WhatsApp', icon: <MessageCircle />, cls: 'bg-[#e7f8ee] text-[#128c4a] ring-[#bfe9cf]' },
+  whatsapp: { label: 'WhatsApp', icon: <MessageCircle />, cls: 'bg-[var(--wa-chip-bg)] text-[var(--wa-chip-ink)] ring-[var(--wa-chip-ring)]' },
   chat: { label: 'In-app chat', icon: <MessagesSquare />, cls: 'bg-brand-50 text-brand-700 ring-brand-200' },
   callback: { label: 'Call-back', icon: <PhoneIncoming />, cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
   call: { label: 'Call', icon: <Phone />, cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
@@ -251,8 +251,8 @@ function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportTh
         </div>
       </header>
 
-      <div className={cn('flex-1 overflow-y-auto scroll-thin px-4 sm:px-6 py-5 space-y-3', wa ? 'bg-[#efeae2]' : 'bg-surface')} style={wa ? { backgroundImage: 'radial-gradient(rgb(0 0 0 / 0.035) 1px, transparent 1px)', backgroundSize: '14px 14px' } : undefined}>
-        {wa && <div className="mx-auto w-fit text-[11.5px] text-[#54656f] bg-[#fff5c4] rounded-lg px-3 py-1.5 shadow-xs text-center max-w-sm">🔒 Messages are end-to-end encrypted. Business account verified · Meridian Care</div>}
+      <div className={cn('flex-1 overflow-y-auto scroll-thin px-4 sm:px-6 py-5 space-y-3', wa ? 'bg-[var(--wa-canvas)]' : 'bg-surface')} style={wa ? { backgroundImage: 'radial-gradient(var(--wa-dots) 1px, transparent 1px)', backgroundSize: '14px 14px' } : undefined}>
+        {wa && <div className="mx-auto w-fit text-[11.5px] text-[var(--wa-note-ink)] bg-[var(--wa-note-bg)] rounded-lg px-3 py-1.5 shadow-xs text-center max-w-sm">🔒 Messages are end-to-end encrypted. Business account verified · Meridian Care</div>}
         {call && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <span className="size-10 rounded-xl bg-amber-100 text-amber-700 grid place-items-center"><PhoneCall className="size-5" /></span>
@@ -264,19 +264,19 @@ function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportTh
           </div>
         )}
         {t.messages.map((m, i) => {
-          if (m.from === 'system') return <div key={i} className="flex justify-center"><span className={cn('text-[11.5px] px-3 py-1 rounded-lg max-w-[85%] text-center', wa ? 'bg-white/80 text-[#54656f] shadow-xs' : 'bg-stone-100 text-muted')}>{m.text} · {fmtTime(m.at)}</span></div>
+          if (m.from === 'system') return <div key={i} className="flex justify-center"><span className={cn('text-[11.5px] px-3 py-1 rounded-lg max-w-[85%] text-center', wa ? 'bg-[var(--wa-system-bg)] text-[var(--wa-note-ink)] shadow-xs' : 'bg-stone-100 text-muted')}>{m.text} · {fmtTime(m.at)}</span></div>
           const mine = m.from === 'agent'
           const bot = m.from === 'bot'
           return (
             <div key={i} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
               <div className={cn('max-w-[78%] px-3.5 py-2 text-[13.5px] leading-relaxed shadow-xs',
-                wa ? (mine ? 'bg-[#d9fdd3] text-[#111b21] rounded-2xl rounded-tr-md' : 'bg-white text-[#111b21] rounded-2xl rounded-tl-md')
+                wa ? (mine ? 'bg-[var(--wa-out)] text-[var(--wa-ink)] rounded-2xl rounded-tr-md' : 'bg-[var(--wa-in)] text-[var(--wa-ink)] rounded-2xl rounded-tl-md')
                   : mine ? 'bg-brand text-white rounded-2xl rounded-br-md' : bot ? 'bg-ai-50 text-ink rounded-2xl rounded-bl-md ring-1 ring-ai-100' : 'bg-stone-100 text-ink rounded-2xl rounded-bl-md')}>
                 {bot && <div className="text-[11px] font-semibold text-ai mb-0.5 inline-flex items-center gap-1"><Bot className="size-3" /> Meridian assistant</div>}
                 <div className="whitespace-pre-wrap">{m.text}</div>
-                <div className={cn('mt-0.5 flex items-center justify-end gap-1 text-[10.5px]', wa ? 'text-[#667781]' : mine ? 'text-white/70' : 'text-muted')}>
+                <div className={cn('mt-0.5 flex items-center justify-end gap-1 text-[10.5px]', wa ? (mine ? 'text-[var(--wa-meta-out)]' : 'text-[var(--wa-meta)]') : mine ? 'text-white/70' : 'text-muted')}>
                   {fmtTime(m.at)}
-                  {mine && (m.status === 'read' ? <CheckCheck className={cn('size-3.5', wa ? 'text-[#53bdeb]' : 'text-white')} /> : m.status === 'delivered' ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
+                  {mine && (m.status === 'read' ? <CheckCheck className={cn('size-3.5', wa ? 'text-[var(--wa-tick)]' : 'text-white')} /> : m.status === 'delivered' ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
                 </div>
               </div>
             </div>
@@ -318,7 +318,7 @@ function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportTh
 
       {/* composer */}
       <div className="p-3 sm:p-4">
-        <div className={cn('rounded-2xl border bg-surface transition focus-within:ring-4', wa ? 'border-[#bfe9cf] focus-within:ring-[#25d366]/10' : 'border-line focus-within:border-brand focus-within:ring-brand/10')}>
+        <div className={cn('rounded-2xl border bg-surface transition focus-within:ring-4', wa ? 'border-[var(--wa-chip-ring)] focus-within:ring-[#25d366]/10' : 'border-line focus-within:border-brand focus-within:ring-brand/10')}>
           {fromAi && <div className="px-3.5 pt-2.5 text-[11.5px] text-ai font-medium inline-flex items-center gap-1"><Sparkles className="size-3" /> AI draft inserted — review and edit before sending</div>}
           <textarea
             value={draft}

@@ -190,7 +190,7 @@ function MainChart({ data, thr, sel, setSel }: { data?: typeof RPM.u1; thr: Reco
             <YAxis domain={domain} tick={{ fontSize: 12, fill: 'var(--chart-axis)' }} axisLine={false} tickLine={false} width={48} tickFormatter={(v: number) => (sel === 'steps' ? `${Math.round(v / 1000)}k` : String(Math.round(v * 10) / 10))} />
             <ReferenceArea y1={min} y2={max} fill="var(--brand)" fillOpacity={0.06} stroke="var(--brand)" strokeOpacity={0.25} strokeDasharray="4 4" ifOverflow="extendDomain" />
             {firstAnom && <ReferenceArea x1={firstAnom} x2={t.data[t.data.length - 1].date} fill="#e5484d" fillOpacity={0.05} />}
-            <Tooltip content={<ChartTip unit={t.unit} k={sel} />} cursor={{ stroke: '#cbd5d1', strokeDasharray: '3 3' }} />
+            <Tooltip content={<ChartTip unit={t.unit} k={sel} />} cursor={{ stroke: 'var(--chart-ref)', strokeDasharray: '3 3' }} />
             <Area
               type="monotone" dataKey="value" stroke="var(--brand)" strokeWidth={2} fill="url(#rpmFill)" isAnimationActive
               dot={(props: { cx?: number; cy?: number; index?: number; payload?: { value: number } }) => {
@@ -200,11 +200,11 @@ function MainChart({ data, thr, sel, setSel }: { data?: typeof RPM.u1; thr: Reco
                 return (
                   <g key={props.index}>
                     <circle cx={props.cx} cy={props.cy} r={8} fill="#e5484d" fillOpacity={0.15} />
-                    <circle cx={props.cx} cy={props.cy} r={4} fill="#e5484d" stroke="#fff" strokeWidth={1.5} />
+                    <circle cx={props.cx} cy={props.cy} r={4} fill="#e5484d" stroke="var(--color-surface)" strokeWidth={1.5} />
                   </g>
                 )
               }}
-              activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2, fill: 'var(--brand)' }}
+              activeDot={{ r: 5, stroke: 'var(--color-surface)', strokeWidth: 2, fill: 'var(--brand)' }}
             />
           </AreaChart>
         </ResponsiveContainer>

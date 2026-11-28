@@ -31,7 +31,11 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 - `text-ink` flips to light. For a surface that must stay dark use `bg-panel`; for a backdrop use `bg-scrim/40`. `bg-ink/5`-style low-alpha tints are hover states and should flip, so leave them.
 - Accent tints follow the `bg-X-50` + `text-X-700` + `ring-X-200` pattern (what `Badge` / `statusTone` do). Those steps are remapped for dark; `-300`/`-400`/`-500` are not.
 - No raw hex in markup. Charts use `var(--chart-grid)`, `var(--chart-axis)`, `var(--chart-cursor)`, `var(--chart-ref)`; recharts `contentStyle` needs `background: 'var(--color-surface)'` and `color: 'var(--color-ink)'`. Map illustrations use `var(--map-bg | --map-water | --map-block | --map-road | --map-pin)`. Need a new non-Tailwind colour? Add a token pair to `index.css`, don't inline it.
-- Check both themes before calling a page done.
+- Opacity modifiers compile to their own class: `[data-theme="dark"] .text-rose-800` does **not** match `text-rose-800/70`. If you need a faded accent, add the variant to the override block in `index.css` too.
+- Inline `color-mix(…)` fills must mix into `var(--surface-mix)` (white in light, panel in dark), never a literal `white` — otherwise the fill stays pale while the text on it flips.
+- recharts' built-in `<Legend>` colours its labels with the series colour inline; `index.css` forces them back to `--color-ink` in dark. Prefer the local `Legend` helper (swatch + muted text).
+- The WhatsApp/SMS replicas use their own `--wa-*` tokens (canvas, in/out bubble, ink, meta, ticks) so dark mode shows WhatsApp's real dark palette. Don't hard-code `#d9fdd3` & friends.
+- Check both themes before calling a page done. To sweep programmatically, walk the DOM computing WCAG contrast — resolve colours through a 1px canvas (computed `color-mix()` reads back as `oklab()`), and remember a load-time pass misses tab, modal and drawer states.
 - Typography: Inter for UI; `font-display` (Fraunces) only for page titles (PageHeader does it) and big hero numbers/headlines. 13–15px body; `tabular-nums` for numbers.
 - Radius: cards `rounded-2xl`, inputs/buttons `rounded-xl`, modals `rounded-3xl`. Generous whitespace (p-5/p-6, gap-4/6).
 - Every page: `<PageHeader eyebrow title subtitle actions />`, then content in a responsive grid. Add `animate-fade-up` to major blocks.

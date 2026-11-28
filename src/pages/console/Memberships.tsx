@@ -32,7 +32,7 @@ function ChartTip({ active, payload, label }: TipProps) {
 }
 const axis = { fontSize: 12, fill: 'var(--chart-axis)' }
 const periodLabel = (p: string) => (p === 'month' ? '/ month' : p === 'year' ? '/ year' : p === 'quarter' ? '/ quarter' : 'per programme')
-const COLORS = ['#0e7c86', '#e5484d', '#f5a524', '#6d5dfc', '#d6409f', '#0b5cad', '#15803d', '#334155']
+const COLORS = ['#0e7c86', '#e5484d', '#f5a524', '#6d5dfc', '#d6409f', '#0b5cad', '#15803d', 'var(--chart-series-dim)']
 
 function benefitPerks(b: PlanBenefits): string[] {
   const out: string[] = []

@@ -40,7 +40,7 @@ export function ExperienceTab({ f }: { f: Filters }) {
               <XAxis dataKey="month" tick={axis} axisLine={false} tickLine={false} />
               <YAxis tick={axis} axisLine={false} tickLine={false} width={32} domain={[50, 85]} />
               <Tooltip content={<ChartTip />} />
-              <ReferenceLine y={d.npsTrend[0].target} stroke="#f5a524" strokeDasharray="4 4" label={{ value: 'Target', fontSize: 11, fill: '#b7791f', position: 'insideTopLeft' }} />
+              <ReferenceLine y={d.npsTrend[0].target} stroke="#f5a524" strokeDasharray="4 4" label={{ value: 'Target', fontSize: 11, fill: 'var(--chart-label-warn)', position: 'insideTopLeft' }} />
               <Line dataKey="nps" name="NPS" stroke="var(--brand)" strokeWidth={2} dot={{ r: 2.5 }} />
             </LineChart>
           </ChartBox>
@@ -255,7 +255,7 @@ export function GrowthTab({ f }: { f: Filters }) {
 
       <div className="grid lg:grid-cols-[1.2fr_1fr] gap-4">
         <SectionCard title="New vs returning patients" subtitle="Consulting patients per month" icon={<UserPlus />}>
-          <Legend className="px-5" items={[['New', 'var(--brand)'], ['Returning', '#c7d2cf']]} />
+          <Legend className="px-5" items={[['New', 'var(--brand)'], ['Returning', 'var(--chart-series-muted)']]} />
           <ChartBox h={250}>
             <BarChart data={d.newVsReturning} margin={{ left: 0, right: 12, top: 8 }}>
               {gridEl}
@@ -263,7 +263,7 @@ export function GrowthTab({ f }: { f: Filters }) {
               <YAxis tick={axis} axisLine={false} tickLine={false} width={40} tickFormatter={short} />
               <Tooltip content={<ChartTip />} cursor={{ fill: 'var(--chart-cursor)' }} />
               <Bar dataKey="new" name="New" stackId="p" fill="var(--brand)" barSize={20} />
-              <Bar dataKey="returning" name="Returning" stackId="p" fill="#c7d2cf" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="returning" name="Returning" stackId="p" fill="var(--chart-series-muted)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ChartBox>
         </SectionCard>
@@ -272,7 +272,7 @@ export function GrowthTab({ f }: { f: Filters }) {
             {d.catchment.map((c) => {
               const t = c.patients / maxP
               return (
-                <button key={c.d} type="button" onClick={() => drill.open('district', `${c.d}|${c.patients}`)} className="text-left rounded-xl p-2.5 border border-line hover:border-brand-200 cursor-pointer transition min-w-0" style={{ background: `color-mix(in oklab, var(--brand) ${Math.round(4 + t * 30)}%, white)` }}>
+                <button key={c.d} type="button" onClick={() => drill.open('district', `${c.d}|${c.patients}`)} className="text-left rounded-xl p-2.5 border border-line hover:border-brand-200 cursor-pointer transition min-w-0" style={{ background: `color-mix(in oklab, var(--brand) ${Math.round(4 + t * 30)}%, var(--surface-mix))` }}>
                   <div className="text-[12px] font-medium truncate">{c.d}</div>
                   <div className="text-[11px] text-muted truncate">{c.p === '—' ? (c.d.startsWith('Outside') ? 'UK, Gulf, Australia' : 'All other') : `${c.p} Province`}</div>
                   <div className="mt-1 flex items-baseline justify-between gap-1"><span className="text-[15px] font-semibold tabular-nums">{num(c.patients)}</span><span className="text-[11px] text-emerald-700 tabular-nums">+{c.growth}%</span></div>

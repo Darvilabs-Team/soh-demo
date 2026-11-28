@@ -270,7 +270,7 @@ export function ReportsTab() {
             {HEATMAP.map((d) => (
               <div key={d.day} className="grid grid-cols-[44px_repeat(15,minmax(0,1fr))] gap-1 mb-1">
                 <span className="text-[12px] text-muted self-center">{d.day}</span>
-                {d.hours.map((x) => <span key={x.hr} title={`${d.day} ${x.hr}:00 · ${x.v} calls`} className="h-7 rounded-md" style={{ background: `color-mix(in oklab, var(--brand) ${Math.round((x.v / maxHeat) * 90) + 6}%, white)` }} />)}
+                {d.hours.map((x) => <span key={x.hr} title={`${d.day} ${x.hr}:00 · ${x.v} calls`} className="h-7 rounded-md" style={{ background: `color-mix(in oklab, var(--brand) ${Math.round((x.v / maxHeat) * 90) + 6}%, var(--surface-mix))` }} />)}
               </div>
             ))}
             <div className="mt-2 text-[12px] text-muted">Peak 10:00–11:00 Sun–Thu. Staffing plan adds 3 agents 09:30–12:00.</div>

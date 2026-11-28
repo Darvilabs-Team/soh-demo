@@ -156,7 +156,7 @@ export function WorkPanels({ loading, queues, skills, callbacks, chats, setChats
                 {chats.map((c) => (
                   <button key={c.id} type="button" onClick={() => { setOpen(c); setChats((x) => x.map((y) => (y.id === c.id ? { ...y, unread: 0 } : y))) }} className="w-full text-left px-4 py-3 hover:bg-stone-50 cursor-pointer">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 min-w-0"><span className={cn('size-6 rounded-md grid place-items-center [&>svg]:size-3.5', c.channel === 'whatsapp' ? 'bg-[#e7f8ee] text-[#128c4a]' : 'bg-sky-50 text-sky-700')}>{c.channel === 'whatsapp' ? <MessageCircle /> : <MessagesSquare />}</span><HospitalTag id={c.hospitalId} /></span>
+                      <span className="inline-flex items-center gap-2 min-w-0"><span className={cn('size-6 rounded-md grid place-items-center [&>svg]:size-3.5', c.channel === 'whatsapp' ? 'bg-[var(--wa-chip-bg)] text-[var(--wa-chip-ink)]' : 'bg-sky-50 text-sky-700')}>{c.channel === 'whatsapp' ? <MessageCircle /> : <MessagesSquare />}</span><HospitalTag id={c.hospitalId} /></span>
                       <span className="text-[11px] text-muted">{ago(c.messages[c.messages.length - 1].at)}</span>
                     </div>
                     <div className="mt-1 flex items-center gap-2"><span className="text-[13px] font-medium">{maskName(c.name)}</span>{c.unread > 0 && <span className="ml-auto text-[11px] font-semibold bg-brand text-white rounded-full px-1.5 tabular-nums">{c.unread}</span>}</div>
@@ -203,6 +203,7 @@ function ChatDrawer({ chat, onClose, onSend }: { chat: Chat | null; onClose: () 
   const [local, setLocal] = useState<Chat['messages']>([])
   const toast = useToast()
   const h = chat ? hospitalById(chat.hospitalId) : undefined
+  const wa = chat?.channel === 'whatsapp'
   const msgs = chat ? [...chat.messages, ...local] : []
   const quick = chat ? [
     `Namaste from ${h?.short}! I can help with that. May I have the patient's full name and date of birth?`,
@@ -225,13 +226,16 @@ function ChatDrawer({ chat, onClose, onSend }: { chat: Chat | null; onClose: () 
         <div className="flex gap-2"><Input className="flex-1" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(text) }} placeholder={`Reply as ${h?.short}…`} /><Button loading={busy} onClick={() => send(text)} icon={<Send className="size-4" />}>Send</Button></div>
       </div>}>
       {chat && (
-        <div className={cn('rounded-2xl p-3 space-y-2 min-h-full', chat.channel === 'whatsapp' ? 'bg-[#efeae2]' : 'bg-stone-50')}>
+        <div className={cn('rounded-2xl p-3 space-y-2 min-h-full', chat.channel === 'whatsapp' ? 'bg-[var(--wa-canvas)]' : 'bg-stone-50')}>
           <div className="text-center"><span className="text-[11px] bg-surface/80 rounded-md px-2 py-0.5 text-muted">Conversation with {h?.name} · SLA {chat.slaMins} min</span></div>
           {msgs.map((m, i) => (
             <div key={i} className={cn('flex', m.from === 'patient' ? 'justify-start' : 'justify-end')}>
-              <div className={cn('max-w-[82%] rounded-2xl px-3 py-2 text-[13.5px] shadow-xs', m.from === 'patient' ? 'bg-surface rounded-tl-md' : m.from === 'bot' ? 'bg-sky-50 rounded-tr-md' : 'bg-[#d9fdd3] rounded-tr-md')}>
+              <div className={cn('max-w-[82%] rounded-2xl px-3 py-2 text-[13.5px] shadow-xs',
+                m.from === 'patient' ? cn('rounded-tl-md', wa ? 'bg-[var(--wa-in)] text-[var(--wa-ink)]' : 'bg-surface')
+                  : m.from === 'bot' ? 'bg-sky-50 rounded-tr-md'
+                    : 'bg-[var(--wa-out)] text-[var(--wa-ink)] rounded-tr-md')}>
                 {m.from === 'bot' && <div className="text-[10.5px] font-semibold text-sky-700 mb-0.5">Auto-reply</div>}
-                {m.text}<div className="text-[10.5px] text-muted text-right mt-0.5">{fmtTime(m.at)}</div>
+                {m.text}<div className={cn('text-[10.5px] text-right mt-0.5', m.from === 'patient' ? (wa ? 'text-[var(--wa-meta)]' : 'text-muted') : 'text-[var(--wa-meta-out)]')}>{fmtTime(m.at)}</div>
               </div>
             </div>
           ))}
