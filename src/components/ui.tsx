@@ -324,7 +324,7 @@ export function Modal({ open, onClose, title, subtitle, children, footer, size =
               <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4.5" /></IconButton>
             </div>
             <div className="px-6 pb-5 overflow-y-auto scroll-thin">{children}</div>
-            {footer && <div className="px-6 py-3.5 border-t border-line flex items-center justify-end gap-2 bg-stone-50/60 rounded-b-2xl">{footer}</div>}
+            {footer && <div className="px-6 py-3.5 border-t border-line flex flex-wrap items-center justify-end gap-2 bg-stone-50/60 rounded-b-2xl">{footer}</div>}
           </motion.div>
         </div>
       )}
@@ -348,7 +348,12 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
             ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1}
             variants={drawerVariants} initial="initial" animate="animate" exit="exit"
             className="absolute right-0 top-0 h-full w-full bg-surface shadow-pop flex flex-col outline-none"
-            style={{ maxWidth: width }}
+            /* Never the full width of the screen. On a phone a 640px drawer is
+               simply the whole page, with no scrim left to tap and no sense of
+               being an overlay at all - the close button becomes the only way
+               out. Holding back 3rem keeps that affordance at every size
+               without needing a breakpoint. */
+            style={{ maxWidth: `min(${width}px, calc(100vw - 3rem))` }}
           >
             <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-line">
               <div>
@@ -366,7 +371,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
             >
               {children}
             </motion.div>
-            {footer && <div className="px-6 py-4 border-t border-line flex items-center justify-end gap-2">{footer}</div>}
+            {footer && <div className="px-6 py-4 border-t border-line flex flex-wrap items-center justify-end gap-2">{footer}</div>}
           </motion.aside>
         </div>
       )}

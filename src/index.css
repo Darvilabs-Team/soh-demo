@@ -435,3 +435,25 @@ input[type="range"] { accent-color: var(--brand); }
 [data-theme="dark"] .text-rose-800\/90 { color: color-mix(in oklab, #fecdd3 90%, transparent); }
 [data-theme="dark"] .text-rose-900\/80 { color: color-mix(in oklab, #ffe0e4 80%, transparent); }
 
+/* ---------------------------------------------------------------------------
+   Dialog overflow
+   ---------------------------------------------------------------------------
+   Grid items are `min-width: auto` by default, which means their *content*
+   sets a floor on how narrow they can get. One wide child - a day strip, a
+   table, a long unbroken id - then pushes the item past its track, and because
+   the dialog body scrolls, the whole panel slides sideways. That is why a
+   dialog that is right on a desktop comes apart between the sm breakpoint and
+   about 900px: the shell has already switched to its narrow layout while the
+   content inside is still sized for two columns.
+
+   Letting the items shrink hands the overflow back to whichever child actually
+   owns it, so a strip that is meant to scroll scrolls itself and everything
+   else wraps. Scoped to dialogs rather than applied globally, since page
+   layouts have their own escape hatches.
+   --------------------------------------------------------------------------- */
+[role="dialog"] .grid > * { min-width: 0; }
+
+/* Same reasoning one level up: a flex row inside a dialog should wrap or
+   truncate rather than widen the panel. Items that must keep their size say so
+   with `shrink-0`, which still wins over this. */
+[role="dialog"] .flex > * { min-width: 0; }
