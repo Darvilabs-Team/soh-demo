@@ -9,6 +9,7 @@ import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtDay, fmtTime } from '../../lib/utils'
+import { webcamFeedFor } from '../../lib/media'
 import { findAppointment, networkTest, rateCall, submitIntake } from '../../lib/mock/portal1'
 
 type Phase = 'prejoin' | 'waiting' | 'call' | 'ended'
@@ -107,16 +108,30 @@ function PreJoin({ doctor, specialty, when, mic, cam, setMic, setCam, onJoin, on
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6 items-start">
         <div className="space-y-4 animate-fade-up">
           <div className="relative aspect-video rounded-3xl overflow-hidden bg-panel grain">
-            {cam ? (
-              <div className="absolute inset-0 grid place-items-center">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.10),transparent_60%)]" />
-                <div className="relative flex flex-col items-center">
-                  <Avatar name={member.relation === 'Self' || !isFamilyManager ? member.name : 'Kamala Shrestha'} size={120} className="ring-4 ring-white/10" />
-                  <div className="mt-4 text-white/70 text-[13px] flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />Camera preview · FaceTime HD Camera</div>
+            {cam ? (() => {
+              const selfPerson = member.relation === 'Self' || !isFamilyManager ? member.name : 'Kamala Shrestha'
+              const camFeed = webcamFeedFor(selfPerson)
+              return camFeed ? (
+                <div className="absolute inset-0">
+                  <img src={camFeed} alt={selfPerson} className="size-full object-cover object-top" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
+                  <div className="absolute bottom-16 inset-x-0 flex justify-center">
+                    <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur text-white/90 text-[12px] flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />Camera preview · FaceTime HD Camera
+                    </span>
+                  </div>
                 </div>
-                <div className="absolute inset-[12%] border-2 border-white/10 rounded-[40%] pointer-events-none" />
-              </div>
-            ) : (
+              ) : (
+                <div className="absolute inset-0 grid place-items-center">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.10),transparent_60%)]" />
+                  <div className="relative flex flex-col items-center">
+                    <Avatar name={selfPerson} size={120} className="ring-4 ring-white/10" />
+                    <div className="mt-4 text-white/70 text-[13px] flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />Camera preview · FaceTime HD Camera</div>
+                  </div>
+                  <div className="absolute inset-[12%] border-2 border-white/10 rounded-[40%] pointer-events-none" />
+                </div>
+              )
+            })() : (
               <div className="absolute inset-0 grid place-items-center text-white/60"><div className="text-center"><CameraOff className="size-10 mx-auto" /><div className="mt-2 text-sm">Camera is off</div></div></div>
             )}
             <div className="absolute top-4 left-4 h-8 px-3 rounded-full bg-black/40 backdrop-blur text-white text-[12px] font-medium flex items-center gap-1.5"><Lock className="size-3.5" />End-to-end encrypted</div>
@@ -325,35 +340,60 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
       <div className="flex-1 flex min-h-0">
         {/* stage */}
         <div className="relative flex-1 m-2 md:m-4 mt-0 md:mt-0 rounded-3xl overflow-hidden bg-gradient-to-br from-[#12303d] via-[#0d2530] to-[#0a1a22]">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.08),transparent_55%)]" />
-          <div className={cn('absolute inset-0 grid place-items-center transition', net === 'reconnecting' && 'blur-sm opacity-60')}>
-            <div className="text-center">
-              <div className="relative inline-block">
-                <span className="absolute -inset-3 rounded-full border-2 border-emerald-400/60 animate-pulse" />
-                <Avatar name={doctor} size={160} className="ring-8 ring-white/5" />
-              </div>
-              <div className="mt-5 flex items-center justify-center gap-1 h-5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="wave-bar w-1 h-full rounded-full bg-emerald-300" style={{ animationDelay: `${i * 0.12}s` }} />)}</div>
+          {webcamFeedFor(doctor) ? (
+            <div className={cn('absolute inset-0 transition duration-500', net === 'reconnecting' && 'blur-md opacity-65')}>
+              <img src={webcamFeedFor(doctor)} alt={doctor} className="size-full object-cover object-top" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
             </div>
+          ) : (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(255,255,255,0.08),transparent_55%)]" />
+              <div className={cn('absolute inset-0 grid place-items-center transition', net === 'reconnecting' && 'blur-sm opacity-60')}>
+                <div className="text-center">
+                  <div className="relative inline-block">
+                    <span className="absolute -inset-3 rounded-full border-2 border-emerald-400/60 animate-pulse" />
+                    <Avatar name={doctor} size={160} className="ring-8 ring-white/5" />
+                  </div>
+                  <div className="mt-5 flex items-center justify-center gap-1 h-5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="wave-bar w-1 h-full rounded-full bg-emerald-300" style={{ animationDelay: `${i * 0.12}s` }} />)}</div>
+                </div>
+              </div>
+            </>
+          )}
+          <div className="absolute left-4 bottom-4 h-8 px-3 rounded-lg bg-black/45 backdrop-blur text-[12.5px] font-medium flex items-center gap-2">
+            <Mic className="size-3.5 text-emerald-300" />
+            <span>{doctor}</span>
+            <span className="flex items-center gap-0.5 h-3">{[0, 1, 2].map((i) => <span key={i} className="wave-bar w-0.5 h-full rounded-full bg-emerald-300" style={{ animationDelay: `${i * 0.14}s` }} />)}</span>
           </div>
-          <div className="absolute left-4 bottom-4 h-8 px-3 rounded-lg bg-black/40 backdrop-blur text-[12.5px] font-medium flex items-center gap-1.5"><Mic className="size-3.5 text-emerald-300" />{doctor}</div>
 
           {/* live captions */}
           <div className="absolute inset-x-0 bottom-20 md:bottom-24 flex justify-center px-4">
-            <div key={caption} className="max-w-2xl rounded-2xl bg-black/55 backdrop-blur px-4 py-2.5 text-[14px] md:text-[15px] leading-snug text-center animate-fade-up">
-              <span className="text-[10.5px] uppercase tracking-wider text-white/50 mr-2">Live captions</span>{caption}
+            <div key={caption} className="max-w-2xl rounded-2xl bg-black/60 backdrop-blur px-4 py-2.5 text-[14px] md:text-[15px] leading-snug text-center animate-fade-up">
+              <span className="text-[10.5px] uppercase tracking-wider text-white/55 mr-2">Live captions</span>{caption}
             </div>
           </div>
 
           {/* self view + carer */}
           <div className="absolute right-3 top-3 md:right-5 md:top-5 flex flex-col gap-2.5">
-            <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#1b4252] ring-1 ring-white/15 shadow-pop relative grid place-items-center">
-              {cam ? <Avatar name={selfName} size={56} /> : <CameraOff className="size-6 text-white/50" />}
-              <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/40 rounded-md px-1.5 py-0.5 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-300" />}{assisted ? `You & ${member.name.split(' ')[0]}` : 'You'}{!front && ' · rear'}</span>
+            <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#1b4252] ring-1 ring-white/20 shadow-pop relative grid place-items-center">
+              {cam ? (
+                webcamFeedFor(selfName) ? (
+                  <img src={webcamFeedFor(selfName)} alt={selfName} className="size-full object-cover object-top" />
+                ) : (
+                  <Avatar name={selfName} size={56} />
+                )
+              ) : (
+                <CameraOff className="size-6 text-white/50" />
+              )}
+              <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/50 backdrop-blur rounded-md px-1.5 py-0.5 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-300" />}{assisted ? `You & ${member.name.split(' ')[0]}` : 'You'}{!front && ' · rear'}</span>
             </div>
             {family && !assisted && (
-              <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#2a2550] ring-2 ring-ai/70 shadow-pop relative grid place-items-center animate-fade-up">
-                <Avatar name="Kamala Shrestha" size={48} />
-                <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/40 rounded-md px-1.5 py-0.5">Kamala · spouse</span>
+              <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#1e293b] ring-2 ring-emerald-400/70 shadow-pop relative grid place-items-center animate-fade-up">
+                {webcamFeedFor('Kamala Shrestha') ? (
+                  <img src={webcamFeedFor('Kamala Shrestha')} alt="Kamala Shrestha" className="size-full object-cover object-top" />
+                ) : (
+                  <Avatar name="Kamala Shrestha" size={48} />
+                )}
+                <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/50 backdrop-blur rounded-md px-1.5 py-0.5">Kamala · spouse</span>
               </div>
             )}
           </div>
@@ -364,11 +404,11 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
             <div className="flex items-center justify-between px-4 h-14 border-b border-white/10"><span className="font-semibold text-[14px]">Visit chat</span><button aria-label="Close chat" onClick={() => setChat(false)} className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"><X className="size-4" /></button></div>
             <div className="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-2.5">
               {msgs.map((m, i) => m.from === 'sys'
-                ? <div key={i} className="text-center text-[11.5px] text-white/40">{m.text}</div>
+                ? <div key={i} className="text-center text-[11.5px] text-white/60">{m.text}</div>
                 : <div key={i} className={cn('max-w-[85%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-snug animate-fade-up', m.from === 'me' ? 'ml-auto bg-brand text-white rounded-br-md' : 'bg-white/10 rounded-bl-md')}>{m.text}</div>)}
             </div>
             <div className="p-3 border-t border-white/10 flex gap-2">
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Type a message…" className="flex-1 h-10 px-3 rounded-xl bg-white/10 text-sm placeholder:text-white/40 outline-none focus:ring-2 focus:ring-brand" />
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Type a message…" className="flex-1 h-10 px-3 rounded-xl bg-white/10 text-sm placeholder:text-white/60 outline-none focus:ring-2 focus:ring-brand" />
               <button aria-label="Send" onClick={send} className="size-10 rounded-xl bg-brand grid place-items-center cursor-pointer"><Send className="size-4" /></button>
             </div>
           </aside>

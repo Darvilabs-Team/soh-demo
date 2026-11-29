@@ -1,15 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Activity, Baby, Bone, Brain, Building2, Clock, Droplet, FlaskConical, Globe, Heart, MapPin, MessageSquareText, Phone, Search, ShieldCheck,
-  SlidersHorizontal, Smile, Sparkles, Star, Stethoscope, Video, X,
+  Activity, Baby, Bone, Brain, Building2, CalendarCheck, Clock, Droplet, FlaskConical, Globe, Heart, MapPin, MessageSquareText, Phone, Search, ShieldCheck,
+  SlidersHorizontal, Smile, Star, Stethoscope, Video, X,
 } from 'lucide-react'
-import { Avatar, Badge, Button, Card, Drawer, EmptyState, Input, PageHeader, Select, Skeleton, Toggle } from '../../components/ui'
+import { AIBadge, Avatar, Badge, Button, Card, Drawer, EmptyState, Input, PageHeader, Select, Skeleton, Toggle } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import { useAsync } from '../../lib/hooks'
 import { cn, fmtDay, fmtTime, money } from '../../lib/utils'
-import { DEPARTMENTS, type Mode, type Provider } from '../../lib/data'
+import { at, DEPARTMENTS, type Mode, type Provider } from '../../lib/data'
 import { organisation } from '../../lib/mock/portal1'
 
 const MODE_META: Record<Mode, { label: string; icon: ReactNode }> = {
@@ -79,7 +79,11 @@ export default function PFindCare() {
 
   return (
     <div>
-      <PageHeader eyebrow="Find care" title={member.relation === 'Self' ? 'Find the right clinician' : `Find care for ${member.name.split(' ')[0]}`} subtitle="Book video, in-clinic or text consultations with Meridian specialists across 3 campuses — most patients are seen within 24 hours." />
+      <PageHeader
+        eyebrow="Find doctors & book"
+        title={member.relation === 'Self' ? 'Search doctors & book directly' : `Find a doctor for ${member.name.split(' ')[0]}`}
+        subtitle="Compare Meridian specialists, review credentials and verified patient feedback, and book video, in-clinic, or text consultations directly — no reception or call-centre call required."
+      />
 
       <Card className="p-4 md:p-5 animate-fade-up">
         <div className="flex flex-col md:flex-row gap-3">
@@ -128,15 +132,33 @@ export default function PFindCare() {
             <Card><EmptyState icon={<Stethoscope />} title="No clinicians match those filters" body="Try a different specialty or remove a filter. Our care concierge can also find a specialist for you." action={<div className="flex justify-center gap-2"><Button variant="secondary" onClick={clearAll}>Clear filters</Button><Button onClick={() => nav('/portal/support')}>Ask concierge</Button></div>} /></Card>
           ) : (
             <div className="grid md:grid-cols-2 gap-4">
-              {list.map((p, i) => <ProviderCard key={p.id} p={p} i={i} onView={() => nav(`/portal/providers/${p.id}`)} />)}
+              {list.map((p, i) => (
+                <ProviderCard
+                  key={p.id}
+                  p={p}
+                  i={i}
+                  activeMode={mode || undefined}
+                  onView={() => nav(`/portal/providers/${p.id}${mode ? `?mode=${mode}` : ''}`)}
+                  onBook={(dayOffset, slotTime) => {
+                    const q = new URLSearchParams({ book: '1' })
+                    if (mode) q.set('mode', mode)
+                    if (dayOffset !== undefined) q.set('day', String(dayOffset))
+                    if (slotTime) q.set('slot', slotTime)
+                    nav(`/portal/providers/${p.id}?${q.toString()}`)
+                  }}
+                />
+              ))}
             </div>
           )}
 
-          <div className="mt-5 rounded-2xl ai-border p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-            <span className="size-10 rounded-xl ai-gradient text-white grid place-items-center shrink-0"><Sparkles className="size-5" /></span>
-            <div className="flex-1"><div className="font-semibold text-[14px]">Not sure who to see?</div><div className="text-[13px] text-muted">Answer a few questions and our AI symptom checker will suggest the right specialty and urgency.</div></div>
-            <Button variant="ai" onClick={() => nav('/portal/symptoms')}>Check symptoms</Button>
-          </div>
+          <Card className="mt-5 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className="size-9 rounded-lg bg-stone-100 text-ink/75 grid place-items-center shrink-0"><Stethoscope className="size-4.5" /></span>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-[14px] flex items-center gap-2">Not sure which specialist to book? <AIBadge>Triage</AIBadge></div>
+              <div className="text-[13px] text-muted">Answer a few clinical intake questions to route to the right department and urgency level.</div>
+            </div>
+            <Button variant="secondary" onClick={() => nav('/portal/symptoms')}>Check symptoms</Button>
+          </Card>
         </div>
       </div>
 
@@ -209,19 +231,34 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
   return <div><div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">{label}</div>{children}</div>
 }
 
-function ProviderCard({ p, i, onView }: { p: Provider; i: number; onView: () => void }) {
-  const day = fmtDay(p.nextSlot)
+const SLOT_BASE = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00']
+function quickSlotsFor(p: Provider): { dayOffset: number; dayLabel: string; times: string[] } {
+  const nowHHMM = new Date().toTimeString().slice(0, 5)
+  const rawDay = Math.min(13, Math.max(0, Math.round((new Date(new Date(p.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000)))
+  for (let d = rawDay; d <= Math.min(13, rawDay + 2); d++) {
+    const open = SLOT_BASE.filter((t, idx) => (idx * 7 + d * 3) % 5 !== 0 && (d > 0 || t > nowHHMM))
+    if (open.length > 0) {
+      return { dayOffset: d, dayLabel: fmtDay(at(d, '12:00')), times: open.slice(0, 3) }
+    }
+  }
+  return { dayOffset: 1, dayLabel: 'Tomorrow', times: ['09:30', '10:00', '11:00'] }
+}
+
+function ProviderCard({ p, i, activeMode, onView, onBook }: { p: Provider; i: number; activeMode?: Mode; onView: () => void; onBook: (dayOffset?: number, slotTime?: string) => void }) {
+  const qs = quickSlotsFor(p)
   return (
     <Card className="p-5 flex flex-col hover:shadow-pop transition animate-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
       <div className="flex items-start gap-4">
-        <Avatar name={p.name} size={60} online={p.online} />
+        <button type="button" onClick={onView} className="shrink-0 cursor-pointer" aria-label={`View ${p.name}'s profile`}>
+          <Avatar name={p.name} size={60} online={p.online} />
+        </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-semibold text-[16px] truncate">{p.name}</h3>
+              <button type="button" onClick={onView} className="font-semibold text-[16px] truncate hover:text-brand transition cursor-pointer text-left block max-w-full">{p.name}</button>
               <div className="text-[12.5px] text-muted">{p.title}</div>
             </div>
-            {p.online && <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 whitespace-nowrap"><span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />Online now</span>}
+            {p.online && <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 whitespace-nowrap"><span className="size-1.5 rounded-full bg-emerald-500" />Online now</span>}
           </div>
           <div className="text-[13.5px] text-brand-700 font-medium mt-1">{p.specialty}</div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
@@ -231,23 +268,43 @@ function ProviderCard({ p, i, onView }: { p: Provider; i: number; onView: () => 
           </div>
         </div>
       </div>
-      <div className="mt-4 flex items-center gap-2 text-[12.5px] text-muted"><MapPin className="size-3.5" />{p.location}</div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {p.modes.map((m) => <span key={m} className="inline-flex items-center gap-1 h-6 px-2 rounded-md bg-stone-100 text-[12px] text-ink/75">{MODE_META[m].icon}{MODE_META[m].label}</span>)}
+      <div className="mt-3.5 flex items-center justify-between gap-2 text-[12.5px] text-muted">
+        <span className="inline-flex items-center gap-1.5 truncate"><MapPin className="size-3.5 shrink-0" />{p.location}</span>
+        <div className="flex items-center gap-1 shrink-0">
+          {p.modes.map((m) => <span key={m} className={cn('inline-flex items-center gap-1 h-6 px-2 rounded-md text-[11.5px]', activeMode === m ? 'bg-brand-50 text-brand-700 font-medium' : 'bg-stone-100 text-ink/75')}>{MODE_META[m].icon}{MODE_META[m].label}</span>)}
+        </div>
       </div>
+
+      {/* Quick slot strip */}
+      <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
+        <div className="flex items-center justify-between text-[11.5px] mb-1.5">
+          <span className="text-muted">Open slots · <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b></span>
+          <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">All times →</button>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {qs.times.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => onBook(qs.dayOffset, t)}
+              className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
+            >
+              {fmtTime(at(0, t))}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex-1" />
-      <div className="mt-4 pt-4 border-t border-line flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="text-[11.5px] text-muted">Next available</div>
-          <div className={cn('text-[13.5px] font-semibold', day === 'Today' && 'text-emerald-600')}>{day}, {fmtTime(p.nextSlot)}</div>
+      <div className="mt-4 pt-3.5 border-t border-line flex items-center gap-2">
+        <div className="mr-auto">
+          <div className="text-[11px] text-muted">Consult fee</div>
+          <div className="text-[14px] font-semibold tabular-nums">{money(p.fee)}</div>
         </div>
-        <div className="text-right">
-          <div className="text-[11.5px] text-muted">Fee</div>
-          <div className="text-[13.5px] font-semibold tabular-nums">{money(p.fee)}</div>
-        </div>
-        <Button onClick={onView}>View profile</Button>
+        <Button size="sm" variant="secondary" onClick={onView}>View profile</Button>
+        <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>Book slot</Button>
       </div>
-      <div className="mt-2.5 text-[11.5px] text-muted flex items-center gap-1"><ShieldCheck className="size-3.5 text-emerald-600" />Membership discounts applied at checkout</div>
+      <div className="mt-2.5 text-[11.5px] text-muted flex items-center gap-1"><ShieldCheck className="size-3.5 text-emerald-600" />Membership discounts applied automatically at checkout</div>
     </Card>
   )
 }

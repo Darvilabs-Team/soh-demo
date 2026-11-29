@@ -25,7 +25,7 @@ const LANGS = LANG_LABELS
 // Interface labels for the portal chrome. Languages without a full pack fall back to English.
 const UI: Record<string, Record<string, string>> = {
   'नेपाली': {
-    Home: 'गृहपृष्ठ', 'Find care': 'डाक्टर खोज्नुहोस्', Appointments: 'अपोइन्टमेन्ट', Records: 'रेकर्ड', 'My health': 'मेरो स्वास्थ्य',
+    Home: 'गृहपृष्ठ', 'Find care': 'डाक्टर खोज्नुहोस्', 'Find doctors': 'डाक्टर खोज्नुहोस्', Appointments: 'अपोइन्टमेन्ट', Records: 'रेकर्ड', 'My health': 'मेरो स्वास्थ्य',
     'Daily log': 'दैनिक लग', Devices: 'डिभाइसहरू', Messages: 'सन्देश', Billing: 'बिल', Services: 'सेवा र उपकरण',
     'See a doctor now': 'तुरुन्त डाक्टर भेट्नुहोस्', 'Symptom checker': 'लक्षण जाँच', 'Health scan': 'स्वास्थ्य स्क्यान',
     '3D body map': '3D शरीर नक्सा', 'Pharmacy & lab orders': 'फार्मेसी र ल्याब', 'Care programmes': 'हेरचाह कार्यक्रम',
@@ -37,7 +37,7 @@ const UI: Record<string, Record<string, string>> = {
     'Book visit': 'भेट बुक गर्नुहोस्', 'Text a doctor': 'डाक्टरलाई सन्देश', 'Upload report': 'रिपोर्ट अपलोड',
   },
   'हिन्दी': {
-    Home: 'होम', 'Find care': 'डॉक्टर खोजें', Appointments: 'अपॉइंटमेंट', Records: 'रिकॉर्ड', 'My health': 'मेरा स्वास्थ्य',
+    Home: 'होम', 'Find care': 'डॉक्टर खोजें', 'Find doctors': 'डॉक्टर खोजें', Appointments: 'अपॉइंटमेंट', Records: 'रिकॉर्ड', 'My health': 'मेरा स्वास्थ्य',
     'Daily log': 'दैनिक लॉग', Devices: 'डिवाइस', Messages: 'संदेश', Billing: 'बिल', Services: 'सेवाएँ व टूल्स',
     'See a doctor now': 'अभी डॉक्टर से मिलें', 'Symptom checker': 'लक्षण जाँच', 'Health scan': 'हेल्थ स्कैन',
     '3D body map': '3D बॉडी मैप', 'Pharmacy & lab orders': 'फ़ार्मेसी और लैब', 'Care programmes': 'केयर प्रोग्राम',
@@ -56,16 +56,16 @@ export function useT() {
 
 const NAV = [
   { to: '/portal', label: 'Home', icon: <Home /> },
+  { to: '/portal/find', label: 'Find doctors', icon: <Stethoscope /> },
   { to: '/portal/appointments', label: 'Appointments', icon: <CalendarDays /> },
   { to: '/portal/health', label: 'My health', icon: <Activity /> },
   { to: '/portal/log', label: 'Daily log', icon: <BookHeart /> },
-  { to: '/portal/devices', label: 'Devices', icon: <Watch /> },
   { to: '/portal/records', label: 'Records', icon: <FileHeart /> },
   { to: '/portal/billing', label: 'Billing', icon: <CreditCard /> },
 ]
 const MORE = [
-  { to: '/portal/find', label: 'Find care' },
   { to: '/portal/care-now', label: 'See a doctor now' },
+  { to: '/portal/devices', label: 'Connected devices' },
   { to: '/portal/body-map', label: '3D body map' },
   { to: '/portal/symptoms', label: 'Symptom checker' },
   { to: '/portal/scan', label: 'Health scan' },
@@ -117,7 +117,7 @@ export function PatientShell() {
             </NavLink>
             <nav className="hidden lg:flex items-center gap-0.5 ml-3">
               {NAV.map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.to === '/portal'} className={({ isActive }) => cn('h-8.5 px-2.5 rounded-md text-[13px] font-medium whitespace-nowrap inline-flex items-center transition', isActive ? 'bg-stone-100 text-ink font-semibold' : 'text-ink/65 hover:text-ink hover:bg-stone-50')}>{t(n.label)}</NavLink>
+                <NavLink key={n.to} to={n.to} end={n.to === '/portal'} className={({ isActive }) => cn('h-8.5 px-2.5 rounded-md text-[13px] font-medium whitespace-nowrap inline-flex items-center transition', (isActive || (n.to === '/portal/find' && loc.pathname.startsWith('/portal/providers'))) ? 'bg-stone-100 text-ink font-semibold' : 'text-ink/65 hover:text-ink hover:bg-stone-50')}>{t(n.label)}</NavLink>
               ))}
               <div className="relative">
                 <button

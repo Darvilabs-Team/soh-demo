@@ -122,7 +122,19 @@ export default function Login() {
           <p className="mt-4 text-[15.5px] text-white/65 leading-relaxed">
             Scheduled and walk-in consultations, remote physiological monitoring, structured clinical documentation, and multi-hospital operations in one unified record.
           </p>
-          <div className="mt-9 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
+          <div className="mt-7 flex items-center gap-3.5 rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3">
+            <div className="flex -space-x-2.5 shrink-0">
+              {['Dr. Ananya Sharma', 'Dr. Vikram Rao', 'Grace Thomas', 'Sunita Maharjan'].map((n) => (
+                <Avatar key={n} name={n} size={34} className="ring-2 ring-panel" />
+              ))}
+            </div>
+            <div className="min-w-0 text-[12.5px]">
+              <div className="font-medium text-white/90">On-call clinical & coordination team</div>
+              <div className="text-white/50 truncate">Cardiology, Internal Medicine, OPD Nursing & 24×7 Care Desk</div>
+            </div>
+          </div>
+
+          <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
             {[
               ['14 hospitals', 'Multi-tenant network'],
               ['99.98%', '30-day availability'],
@@ -136,7 +148,7 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="relative flex flex-wrap items-center gap-5 text-[12px] text-white/45">
+        <div className="relative flex flex-wrap items-center gap-5 text-[12px] text-white/60">
           {['HIPAA', 'GDPR', 'National Health ID', 'WCAG 2.1 AA', 'ISO 27001'].map((c) => (
             <span key={c} className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-emerald-400/85" />{c}</span>
           ))}

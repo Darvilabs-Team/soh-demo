@@ -13,6 +13,7 @@ import { api } from '../../lib/api'
 import { PATIENTS, RPM, TRANSCRIPT, type Appointment, type Patient } from '../../lib/data'
 import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtTime, gradFor } from '../../lib/utils'
+import { webcamFeedFor } from '../../lib/media'
 import * as M from '../../lib/mock/clinical'
 
 type Stage = 'connecting' | 'call' | 'generating' | 'review' | 'signed'
@@ -191,9 +192,9 @@ export default function VideoRoom() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-[14.5px] truncate">{patient.name}</span>
-            <span className="hidden md:inline text-[12.5px] text-white/45 truncate">· {appt?.reason ?? 'Video consultation'}</span>
+            <span className="hidden md:inline text-[12.5px] text-white/60 truncate">· {appt?.reason ?? 'Video consultation'}</span>
           </div>
-          <div className="flex items-center gap-2 text-[11.5px] text-white/45">
+          <div className="flex items-center gap-2 text-[11.5px] text-white/60">
             <Lock className="size-3" /> E2E encrypted · {room?.quality ?? 'HD'} · room {room?.room}
           </div>
         </div>
@@ -202,7 +203,7 @@ export default function VideoRoom() {
         <div className={cn('flex items-center gap-2 h-9 px-3 rounded-xl bg-white/[0.06] tabular-nums', remaining < 120 && 'bg-amber-500/20 text-amber-200')}>
           <Timer className="size-4 text-white/50" />
           <span className="text-[14px] font-semibold">{mmss(elapsed)}</span>
-          <span className="hidden sm:inline text-[12px] text-white/45">/ {mmss(allotted)}</span>
+          <span className="hidden sm:inline text-[12px] text-white/60">/ {mmss(allotted)}</span>
         </div>
         <button onClick={() => setPanelOpen(true)} className="lg:hidden relative size-9 grid place-items-center rounded-xl bg-white/[0.06] cursor-pointer" aria-label="Open clinical panel">
           <PanelRight className="size-4" />
@@ -245,8 +246,8 @@ export default function VideoRoom() {
               <NetBars n={reconnecting ? 1 : 4} />
             </div>
             {current && listening && !sharing && (
-              <div className="absolute left-1/2 -translate-x-1/2 bottom-16 w-[min(640px,calc(100%-2rem))] text-center pointer-events-none">
-                <span key={lineIdx} className="inline-block px-3 py-1.5 rounded-lg bg-black/55 backdrop-blur text-white text-[13.5px] leading-snug animate-fade-up">
+              <div className="absolute left-4 right-4 sm:right-56 bottom-16 text-center pointer-events-none">
+                <span key={lineIdx} className="inline-block max-w-[600px] px-3 py-1.5 rounded-lg bg-black/55 backdrop-blur text-white text-[13.5px] leading-snug animate-fade-up">
                   <span className="text-white/55 mr-1.5">{current.who === 'Dr. Sharma' ? 'You' : first}:</span>{current.text}
                 </span>
               </div>
@@ -260,15 +261,19 @@ export default function VideoRoom() {
               ))}
             </div>
             {/* self view */}
-            <div className={cn('absolute right-3 bottom-3 w-32 sm:w-48 aspect-video rounded-2xl overflow-hidden ring-2 shadow-pop transition', doctorSpeaking ? 'ring-brand' : 'ring-white/15')}>
+            <div className={cn('absolute right-3 bottom-3 w-32 sm:w-48 aspect-video rounded-2xl overflow-hidden ring-2 shadow-pop transition', doctorSpeaking ? 'ring-brand' : 'ring-white/20')}>
               {cam ? (
-                <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--brand) 60%, #12303d) 0, #0b1d26 80%)' }}>
-                  <div className="absolute inset-0 grid place-items-center"><Avatar name="Dr. Ananya Sharma" size={44} /></div>
-                </div>
+                webcamFeedFor('Dr. Ananya Sharma') ? (
+                  <img src={webcamFeedFor('Dr. Ananya Sharma')} alt="Dr. Ananya Sharma" className="size-full object-cover object-top" />
+                ) : (
+                  <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--brand) 60%, #12303d) 0, #0b1d26 80%)' }}>
+                    <div className="absolute inset-0 grid place-items-center"><Avatar name="Dr. Ananya Sharma" size={44} /></div>
+                  </div>
+                )
               ) : (
                 <div className="absolute inset-0 bg-panel grid place-items-center text-white/50"><CameraOff className="size-5" /></div>
               )}
-              <span className="absolute left-2 bottom-1.5 text-[11px] text-white/85 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-400" />} You</span>
+              <span className="absolute left-2 bottom-1.5 px-1.5 py-0.5 rounded bg-black/45 backdrop-blur text-[11px] text-white/90 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-400" />} You</span>
             </div>
           </div>
 
@@ -337,21 +342,31 @@ function NetBars({ n }: { n: number }) {
 }
 
 function PatientTile({ name, speaking, degraded }: { name: string; speaking: boolean; degraded: boolean }) {
+  const feed = webcamFeedFor(name)
   return (
     <div className={cn('absolute inset-0 transition duration-700', degraded && 'saturate-50')}>
-      <div className="absolute -inset-20 opacity-60 blur-3xl" style={{ background: gradFor(name) }} />
-      <div className="absolute inset-0 bg-gradient-to-b from-scrim/30 via-scrim/40 to-scrim/80" />
-      <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(rgb(255 255 255) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
-      <div className={cn('absolute inset-0 grid place-items-center transition', degraded && 'blur-[3px]')}>
-        <div className="relative">
-          {speaking && <>
-            <span className="absolute -inset-3 rounded-full ring-2 ring-white/25 animate-ping" style={{ animationDuration: '1.6s' }} />
-            <span className="absolute -inset-1.5 rounded-full ring-4 ring-brand-400/70" />
-          </>}
-          <Avatar name={name} size={128} className="ring-4 ring-white/10 shadow-2xl" />
+      {feed ? (
+        <div className={cn('absolute inset-0 transition', degraded && 'blur-[4px]')}>
+          <img src={feed} alt={name} className="size-full object-cover object-top" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
         </div>
-      </div>
-      {degraded && <div className="absolute left-4 top-4 text-[12px] text-white/70 bg-black/30 px-2 py-1 rounded-md">Low bandwidth · switched to audio-first</div>}
+      ) : (
+        <>
+          <div className="absolute -inset-20 opacity-60 blur-3xl" style={{ background: gradFor(name) }} />
+          <div className="absolute inset-0 bg-gradient-to-b from-scrim/30 via-scrim/40 to-scrim/80" />
+          <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(rgb(255 255 255) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+          <div className={cn('absolute inset-0 grid place-items-center transition', degraded && 'blur-[3px]')}>
+            <div className="relative">
+              {speaking && <>
+                <span className="absolute -inset-3 rounded-full ring-2 ring-white/25 animate-ping" style={{ animationDuration: '1.6s' }} />
+                <span className="absolute -inset-1.5 rounded-full ring-4 ring-brand-400/70" />
+              </>}
+              <Avatar name={name} size={128} className="ring-4 ring-white/10 shadow-2xl" />
+            </div>
+          </div>
+        </>
+      )}
+      {degraded && <div className="absolute left-4 top-4 text-[12px] text-white/85 bg-black/45 backdrop-blur px-2.5 py-1 rounded-md">Low bandwidth · switched to audio-first</div>}
     </div>
   )
 }
@@ -382,12 +397,22 @@ function SharedScreen() {
 }
 
 function SmallTile({ name, role, speaking, onRemove }: { name: string; role: string; speaking?: boolean; onRemove?: () => void }) {
+  const feed = webcamFeedFor(name)
   return (
     <div className={cn('group relative aspect-video rounded-xl overflow-hidden ring-1 shadow-pop animate-fade-up', speaking ? 'ring-2 ring-brand-400' : 'ring-white/15')}>
-      <div className="absolute inset-0 opacity-70" style={{ background: gradFor(name) }} />
-      <div className="absolute inset-0 bg-scrim/45" />
-      <div className="absolute inset-0 grid place-items-center"><Avatar name={name} size={34} /></div>
-      <span className="absolute left-2 bottom-1.5 right-2 text-[10.5px] text-white truncate"><span className="font-semibold">{name}</span> <span className="text-white/60">· {role}</span></span>
+      {feed ? (
+        <>
+          <img src={feed} alt={name} className="size-full object-cover object-top" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+        </>
+      ) : (
+        <>
+          <div className="absolute inset-0 opacity-70" style={{ background: gradFor(name) }} />
+          <div className="absolute inset-0 bg-scrim/45" />
+          <div className="absolute inset-0 grid place-items-center"><Avatar name={name} size={34} /></div>
+        </>
+      )}
+      <span className="absolute left-2 bottom-1.5 right-2 text-[10.5px] text-white truncate"><span className="font-semibold">{name}</span> <span className="text-white/70">· {role}</span></span>
       {onRemove && <button onClick={onRemove} className="absolute right-1 top-1 size-6 rounded-md bg-black/40 text-white/80 grid place-items-center opacity-0 group-hover:opacity-100 transition cursor-pointer" aria-label={`Remove ${name}`}><X className="size-3.5" /></button>}
     </div>
   )
@@ -429,7 +454,7 @@ function DevicesPopover({ value, onChange, onClose }: { value: { camera: string;
       <div className="space-y-3.5">
         {groups.map((g) => (
           <div key={g.k}>
-            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/45 font-semibold mb-1.5">{g.icon} {g.label}</div>
+            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/60 font-semibold mb-1.5">{g.icon} {g.label}</div>
             {M.DEVICES[g.k].map((d) => (
               <button key={d} onClick={() => value[g.k] !== d && onChange(g.k, d)} className={cn('w-full flex items-center gap-2 h-8 px-2.5 rounded-lg text-[13px] text-left cursor-pointer', value[g.k] === d ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/[0.05]')}>
                 <span className="flex-1 truncate">{d}</span>{value[g.k] === d && <Check className="size-3.5 text-emerald-400" />}
@@ -826,13 +851,13 @@ function DocTopBar({ stage, patient, appt, elapsed, onBack }: { stage: Stage; pa
         <div className="h-6 w-px bg-white/10" />
         <Avatar name={patient.name} size={32} />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-[14px] truncate">{patient.name} <span className="font-normal text-white/45">· {patient.mrn}</span></div>
-          <div className="text-[11.5px] text-white/45 truncate">{appt?.reason ?? 'Video consultation'} · call {mmss(elapsed)}</div>
+          <div className="font-semibold text-[14px] truncate">{patient.name} <span className="font-normal text-white/60">· {patient.mrn}</span></div>
+          <div className="text-[11.5px] text-white/60 truncate">{appt?.reason ?? 'Video consultation'} · call {mmss(elapsed)}</div>
         </div>
         <ol className="hidden md:flex items-center gap-1">
           {steps.map((s, i) => (
             <li key={s.id} className="flex items-center gap-1">
-              <span className={cn('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium', i < idx ? 'text-emerald-300' : i === idx ? 'bg-white/10 text-white' : 'text-white/40')}>
+              <span className={cn('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium', i < idx ? 'text-emerald-300' : i === idx ? 'bg-white/10 text-white' : 'text-white/60')}>
                 {i < idx ? <CheckCircle2 className="size-3.5" /> : <span className="size-4 rounded-full ring-1 ring-current grid place-items-center text-[10px]">{i + 1}</span>}{s.label}
               </span>
               {i < steps.length - 1 && <ChevronRight className="size-3.5 text-white/25" />}
@@ -1125,7 +1150,7 @@ function CodeCard({ kind, title, items, focus, setFocus, favs, setFavs, onStatus
             <div key={c.code} onClick={() => setFocus(isFocus ? null : c.was ?? c.code)}
               className={cn('rounded-xl border p-3 transition cursor-pointer', c.status === 'rejected' ? 'border-line bg-stone-50 opacity-70' : isFocus || focus === c.was ? 'border-ai/40 bg-ai-50/40' : 'border-line hover:border-stone-300', (c.status === 'accepted' || c.status === 'modified') && 'border-emerald-200')}>
               <div className="flex items-start gap-2.5">
-                <span className={cn('font-mono text-[12.5px] font-semibold px-1.5 py-0.5 rounded-md shrink-0', c.status === 'rejected' ? 'bg-stone-200 text-stone-500 line-through' : 'bg-panel text-white')}>{c.code}</span>
+                <span className={cn('font-mono text-[12.5px] font-semibold px-1.5 py-0.5 rounded-md shrink-0', c.status === 'rejected' ? 'bg-stone-200 text-stone-600 line-through' : 'bg-panel text-white')}>{c.code}</span>
                 <div className="flex-1 min-w-0">
                   <div className={cn('text-[13.5px] font-medium leading-snug', c.status === 'rejected' && 'line-through text-muted')}>{c.label}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">

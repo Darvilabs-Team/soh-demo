@@ -234,7 +234,11 @@ function HeroAppt({ next, provider, loading, onJoin, onBook, onAll }: { next?: A
     <div>
       <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-white/55">
         <span>Next appointment</span>
-        <button onClick={onAll} className="normal-case tracking-normal font-medium text-brand-200 hover:text-white inline-flex items-center gap-1 cursor-pointer">All visits <ChevronRight className="size-3.5" /></button>
+        <div className="flex items-center gap-3 normal-case tracking-normal font-medium">
+          <button onClick={onBook} className="text-white/75 hover:text-white inline-flex items-center gap-1 cursor-pointer">+ Book visit</button>
+          <span className="text-white/25">·</span>
+          <button onClick={onAll} className="text-brand-200 hover:text-white inline-flex items-center gap-1 cursor-pointer">All visits <ChevronRight className="size-3.5" /></button>
+        </div>
       </div>
       <div className="flex items-center gap-3 mt-4">
         <Avatar name={provider?.name ?? 'Dr'} size={48} online={provider?.online} />
@@ -336,9 +340,9 @@ function CareNowSidebarCard({ member }: { member: Member }) {
 
 // ---------------------------------------------------------------------------
 const ACTIONS: { label: string; sub: string; icon: ReactNode; to: string; phase?: boolean }[] = [
-  { label: 'Book visit', sub: 'Video or in-clinic', icon: <CalendarDays />, to: '/portal/find' },
+  { label: 'Find doctors', sub: 'Profiles & book slots', icon: <Stethoscope />, to: '/portal/find' },
   { label: 'Text a doctor', sub: 'Reply in ~2 hrs', icon: <MessageCircle />, to: '/portal/messages' },
-  { label: 'Symptom checker', sub: 'Clinical triage', icon: <Stethoscope />, to: '/portal/symptoms' },
+  { label: 'Symptom checker', sub: 'Clinical triage', icon: <Activity />, to: '/portal/symptoms' },
   { label: 'Upload report', sub: 'Structured lab import', icon: <Upload />, to: '/portal/records' },
   { label: 'Order medicines', sub: 'From e-prescription', icon: <Pill />, to: '/portal/orders', phase: true },
   { label: 'Book lab test', sub: 'Home collection', icon: <FlaskConical />, to: '/portal/orders', phase: true },
@@ -671,7 +675,7 @@ function CareTeam({ provMap, appts }: { provMap: Record<string, Provider>; appts
   if (!ids.length) return null
   return (
     <Card className="animate-fade-up">
-      <CardHeader icon={<Stethoscope />} title="Care team" subtitle="Clinicians you've seen recently" />
+      <CardHeader icon={<Stethoscope />} title="Care team" subtitle="Clinicians you've seen recently" action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/find')}>All doctors <ArrowRight className="size-3.5" /></Button>} />
       <div className="px-3 pb-3">
         {ids.map((id) => {
           const p = provMap[id]

@@ -5,6 +5,7 @@ import { Avatar, Badge, Button, Checkbox, Field, Input, Progress, Select, ThemeT
 import { BrandMark } from '../components/ConsoleShell'
 import { useBrand, useSession } from '../lib/hooks'
 import { cn, sleep } from '../lib/utils'
+import { webcamFeedFor } from '../lib/media'
 
 type Stage = 'invite' | 'check' | 'waiting' | 'call' | 'ended'
 
@@ -56,17 +57,27 @@ export default function GuestJoin() {
         </div>
         <div className="flex-1 min-h-0 flex">
           <div className="flex-1 p-4 grid gap-3 md:grid-cols-2 auto-rows-fr">
-            {[{ n: 'Dr. Ananya Sharma', r: 'Host · Cardiology', speaking: true }, { n: 'Rajesh Kumar Shrestha', r: 'Patient' }, { n: name, r: 'Guest · You', self: true }].map((p) => (
-              <div key={p.n} className={cn('relative rounded-2xl overflow-hidden bg-gradient-to-br from-panel-2 to-panel-3 grid place-items-center min-h-40', p.speaking && 'ring-2 ring-brand')}>
-                <Avatar name={p.n} size={84} className={cn(p.speaking && 'animate-pulse-ring')} />
-                {p.self && !cam && <span className="absolute top-3 right-3"><CameraOff className="size-4 text-white/60" /></span>}
-                <div className="absolute left-3 bottom-3 flex items-center gap-2 px-2.5 h-7 rounded-lg bg-black/40 backdrop-blur text-[12.5px]">
-                  {p.self && !mic ? <MicOff className="size-3.5 text-rose-400" /> : <Mic className="size-3.5" />}
-                  <span className="font-medium">{p.n}</span><span className="text-white/50">· {p.r}</span>
+            {[{ n: 'Dr. Ananya Sharma', r: 'Host · Cardiology', speaking: true }, { n: 'Rajesh Kumar Shrestha', r: 'Patient' }, { n: name, r: 'Guest · You', self: true }].map((p) => {
+              const feed = (!p.self || cam) ? webcamFeedFor(p.n) : undefined
+              return (
+                <div key={p.n} className={cn('relative rounded-2xl overflow-hidden bg-gradient-to-br from-panel-2 to-panel-3 grid place-items-center min-h-40', p.speaking && 'ring-2 ring-brand')}>
+                  {feed ? (
+                    <>
+                      <img src={feed} alt={p.n} className="absolute inset-0 size-full object-cover object-top" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/15" />
+                    </>
+                  ) : (
+                    <Avatar name={p.n} size={84} className={cn(p.speaking && 'animate-pulse-ring')} />
+                  )}
+                  {p.self && !cam && <span className="absolute top-3 right-3"><CameraOff className="size-4 text-white/60" /></span>}
+                  <div className="absolute left-3 bottom-3 flex items-center gap-2 px-2.5 h-7 rounded-lg bg-black/50 backdrop-blur text-[12.5px]">
+                    {p.self && !mic ? <MicOff className="size-3.5 text-rose-400" /> : <Mic className="size-3.5" />}
+                    <span className="font-medium">{p.n}</span><span className="text-white/65">· {p.r}</span>
+                  </div>
+                  <Signal className="absolute right-3 bottom-3 size-4 text-emerald-400" />
                 </div>
-                <Signal className="absolute right-3 bottom-3 size-4 text-emerald-400" />
-              </div>
-            ))}
+              )
+            })}
             <div className="rounded-2xl border border-dashed border-white/15 grid place-items-center text-center p-6">
               <div><ShieldCheck className="size-7 text-emerald-400 mx-auto" /><p className="text-[13px] text-white/60 mt-2 max-w-xs">You can see only what the host has shared. No access to the full chart. Every action is logged.</p></div>
             </div>
@@ -74,15 +85,15 @@ export default function GuestJoin() {
           {chatOpen && (
             <aside className="hidden lg:flex w-[360px] flex-col border-l border-white/10 bg-white/[0.02]">
               <div className="p-4 border-b border-white/10">
-                <div className="text-[11px] uppercase tracking-wider text-white/40 font-semibold mb-2">Shared with you</div>
+                <div className="text-[11px] uppercase tracking-wider text-white/60 font-semibold mb-2">Shared with you</div>
                 {['Referral summary — ICD evaluation', 'Echocardiogram (EF 35%)', 'Medication list', 'RPM trend — 30 days'].map((d) => (
-                  <div key={d} className="flex items-center gap-2.5 py-2 text-[13px]"><FileText className="size-4 text-brand-200" />{d}<span className="flex-1" /><span className="text-[11px] text-white/40">view only</span></div>
+                  <div key={d} className="flex items-center gap-2.5 py-2 text-[13px]"><FileText className="size-4 text-brand-200" />{d}<span className="flex-1" /><span className="text-[11px] text-white/60">view only</span></div>
                 ))}
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {msgs.map((m, i) => (
                   <div key={i} className={cn('max-w-[85%]', m.who === name && 'ml-auto')}>
-                    <div className="text-[11px] text-white/40 mb-1">{m.who}</div>
+                    <div className="text-[11px] text-white/60 mb-1">{m.who}</div>
                     <div className={cn('rounded-2xl px-3.5 py-2.5 text-[13.5px]', m.who === name ? 'bg-brand text-white' : 'bg-white/[0.07]')}>{m.text}</div>
                   </div>
                 ))}

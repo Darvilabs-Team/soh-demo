@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, Award, BadgeCheck, Banknote, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, CreditCard, FileUp,
-  Globe, GraduationCap, MapPin, MessageSquareText, Paperclip, Plus, ShieldCheck, Smartphone, Sparkles, Star, Trash2, Users, Video, Wallet,
+  Globe, GraduationCap, MapPin, MessageSquareText, Paperclip, Plus, ShieldCheck, Smartphone, Star, Trash2, Users, Video, Wallet,
 } from 'lucide-react'
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, Select, Skeleton, SkeletonRows, Textarea } from '../../components/ui'
 import { usePortalMember, type Member } from '../../components/PatientShell'
@@ -30,9 +30,16 @@ const STEPS = ['Visit type', 'Date & time', 'Details', 'Review & pay']
 export default function PProvider() {
   const { id = 'p1' } = useParams()
   const nav = useNavigate()
+  const [params] = useSearchParams()
   const { data: p, loading } = useAsync(() => api.provider(id), [id])
   const reviews = useAsync(() => providerReviews(id), [id])
   const bookRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!loading && p && (params.get('book') === '1' || params.get('slot')) && window.innerWidth < 1024) {
+      setTimeout(() => bookRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    }
+  }, [loading, p, params])
 
   if (loading || !p)
     return (
@@ -45,7 +52,7 @@ export default function PProvider() {
   const breakdown = ratingBreakdown(p.rating)
   return (
     <div>
-      <button onClick={() => nav('/portal/find')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink cursor-pointer"><ArrowLeft className="size-4" />Back to find care</button>
+      <button onClick={() => nav('/portal/find')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink cursor-pointer"><ArrowLeft className="size-4" />Back to find doctors</button>
       <div className="grid lg:grid-cols-[1fr_420px] gap-6 items-start">
         <div className="space-y-6 min-w-0">
           {/* Hero */}
@@ -183,12 +190,25 @@ function ProviderMap() {
 // ---------------------------------------------------------------------------
 function BookingCard({ p }: { p: Provider }) {
   const nav = useNavigate()
+  const [params] = useSearchParams()
   const toast = useToast()
   const { member, members } = usePortalMember()
-  const [step, setStep] = useState(0)
-  const [mode, setMode] = useState<Mode>(p.modes[0])
-  const [day, setDay] = useState(() => Math.min(13, Math.max(0, Math.round((new Date(new Date(p.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000))))
-  const [slot, setSlot] = useState<string>('')
+  const nowHHMM = new Date().toTimeString().slice(0, 5)
+  const initialMode = useMemo<Mode>(() => {
+    const m = params.get('mode') as Mode | null
+    return m && p.modes.includes(m) ? m : p.modes[0]
+  }, [params, p.modes])
+  const initialDay = useMemo(() => {
+    const qDay = params.get('day')
+    if (qDay !== null && !Number.isNaN(Number(qDay))) return Math.min(13, Math.max(0, Number(qDay)))
+    const raw = Math.min(13, Math.max(0, Math.round((new Date(new Date(p.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000)))
+    return raw === 0 && nowHHMM >= '17:00' ? 1 : raw
+  }, [params, p.nextSlot, nowHHMM])
+
+  const [step, setStep] = useState(() => (params.get('book') === '1' || params.get('slot') ? 1 : 0))
+  const [mode, setMode] = useState<Mode>(initialMode)
+  const [day, setDay] = useState(initialDay)
+  const [slot, setSlot] = useState<string>(() => params.get('slot') ?? '')
   const [extra, setExtra] = useState<Member[]>([])
   const [forId, setForId] = useState(member.id)
   const [reason, setReason] = useState('')
@@ -207,7 +227,6 @@ function BookingCard({ p }: { p: Provider }) {
   const who = people.find((m) => m.id === forId) ?? member
   const slots = useAsync(() => api.slots(p.id, day), [p.id, day])
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ i, iso: at(i, '12:00') })), [])
-  const nowHHMM = new Date().toTimeString().slice(0, 5)
 
   const base = mode === 'text' ? Math.round(p.fee * 0.5) : p.fee
   const benefit = membershipBenefit(who.id)
@@ -241,9 +260,16 @@ function BookingCard({ p }: { p: Provider }) {
   return (
     <Card className="overflow-hidden animate-fade-up">
       <div className="px-5 pt-5 pb-4 border-b border-line">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold text-[16px]">Book an appointment</h2>
-          <span className="text-[12px] text-muted">Step {step + 1} of 4</span>
+          <div className="flex items-center gap-2">
+            {step > 0 && (
+              <button type="button" onClick={() => setStep(0)} className="text-[11.5px] font-medium text-brand bg-brand-50 px-2 py-0.5 rounded-md hover:bg-brand-100 transition cursor-pointer">
+                {MODE_INFO[mode].label.split(' ')[0]} · Change
+              </button>
+            )}
+            <span className="text-[12px] text-muted">Step {step + 1} of 4</span>
+          </div>
         </div>
         <div className="mt-3 grid grid-cols-4 gap-1.5">
           {STEPS.map((s, i) => (
@@ -292,7 +318,7 @@ function BookingCard({ p }: { p: Provider }) {
                   const sel = d.i === day
                   return (
                     <button key={d.i} onClick={() => { setDay(d.i); setSlot('') }} className={cn('snap-start shrink-0 w-14 py-2 rounded-xl border text-center transition cursor-pointer', sel ? 'bg-panel border-panel text-white shadow-pop' : 'border-line hover:border-stone-300')}>
-                      <div className={cn('text-[11px] font-medium', sel ? 'text-white/70' : 'text-muted')}>{d.i === 0 ? 'Today' : dt.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
+                      <div className={cn('text-[11px] font-medium', sel ? 'text-white' : 'text-muted')}>{d.i === 0 ? 'Today' : dt.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
                       <div className="text-[17px] font-semibold tabular-nums">{dt.getDate()}</div>
                       <div className={cn('mx-auto mt-0.5 size-1 rounded-full', dt.getDay() === 6 ? 'bg-transparent' : sel ? 'bg-brand-200' : 'bg-brand')} />
                     </button>
@@ -314,7 +340,7 @@ function BookingCard({ p }: { p: Provider }) {
                               const past = day === 0 && x.time <= nowHHMM
                               const ok = x.available && !past
                               return (
-                                <button key={x.time} disabled={!ok} onClick={() => setSlot(x.time)} className={cn('h-10 rounded-xl text-[13px] font-medium tabular-nums border transition cursor-pointer', slot === x.time ? 'bg-brand text-white border-brand shadow-sm scale-[1.03]' : ok ? 'border-line hover:border-brand hover:text-brand' : 'border-transparent bg-stone-50 text-stone-300 line-through cursor-not-allowed')}>
+                                <button key={x.time} disabled={!ok} onClick={() => setSlot(x.time)} className={cn('h-10 rounded-xl text-[13px] font-medium tabular-nums border transition cursor-pointer', slot === x.time ? 'bg-brand text-white border-brand shadow-sm scale-[1.03]' : ok ? 'border-line hover:border-brand hover:text-brand' : 'border-transparent bg-stone-50 text-stone-500 line-through cursor-not-allowed')}>
                                   {fmtTime(at(0, x.time))}
                                 </button>
                               )
@@ -388,7 +414,7 @@ function BookingCard({ p }: { p: Provider }) {
                 <Row label="Consultation fee" value={money(base)} />
                 {discount > 0 && (
                   <div className="flex items-center justify-between text-emerald-700 animate-fade-up">
-                    <span className="inline-flex items-center gap-1.5"><Sparkles className="size-3.5" />{benefit.plan} benefit ({benefit.pct}%)</span>
+                    <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5" />{benefit.plan} benefit ({benefit.pct}%)</span>
                     <span className="tabular-nums font-medium">− {money(discount)}</span>
                   </div>
                 )}
@@ -399,7 +425,7 @@ function BookingCard({ p }: { p: Provider }) {
                 <div className="space-y-1.5">
                   {PAY.filter((m) => m.id !== 'clinic' || mode === 'in-person').map((m) => (
                     <button key={m.id} onClick={() => setPay(m.id)} className={cn('w-full flex items-center gap-3 h-12 px-3 rounded-xl border-2 text-left transition cursor-pointer', pay === m.id ? 'border-brand bg-brand-50/50' : 'border-line hover:border-stone-300')}>
-                      <span className={cn('size-8 rounded-lg grid place-items-center', pay === m.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{m.icon}</span>
+                      <span className={cn('size-8 rounded-lg grid place-items-center', pay === m.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{m.icon}</span>
                       <span className="flex-1"><span className="block text-[13.5px] font-medium leading-tight">{m.label}</span><span className="block text-[11.5px] text-muted">{m.sub}</span></span>
                       <span className={cn('size-4 rounded-full border-2', pay === m.id ? 'border-brand bg-brand ring-2 ring-inset ring-white' : 'border-stone-300')} />
                     </button>
@@ -456,19 +482,13 @@ function AddDependent({ open, onClose, onAdded }: { open: boolean; onClose: () =
 }
 
 // ---------------------------------------------------------------------------
-const CONFETTI_COLORS = ['var(--brand)', '#6d5dfc', '#f5a524', '#34d399', '#e5484d', '#22b8cf']
 function Success({ p, mode, who, total, done, startIso, payAtClinic, onAgain, onNav }: { p: Provider; mode: Mode; who: Member; total: number; done: { appt?: Appointment; consultId?: string }; startIso: string; payAtClinic: boolean; onAgain: () => void; onNav: (to: string) => void }) {
-  const pieces = useMemo(() => Array.from({ length: 28 }, (_, i) => ({ left: Math.random() * 100, delay: Math.random() * 0.6, dur: 1.6 + Math.random() * 1.2, rot: Math.random() * 360, color: CONFETTI_COLORS[i % CONFETTI_COLORS.length], w: 5 + Math.random() * 5, round: i % 3 === 0 })), [])
   const text = mode === 'text'
   return (
     <Card className="relative overflow-hidden animate-fade-up">
-      <style>{`@keyframes soh-confetti{0%{transform:translateY(-20px) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(420px) rotate(540deg);opacity:0}}@keyframes soh-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}`}</style>
-      <div className="pointer-events-none absolute inset-0">
-        {pieces.map((c, i) => <span key={i} className="absolute top-0" style={{ left: `${c.left}%`, width: c.w, height: c.round ? c.w : c.w * 1.8, background: c.color, borderRadius: c.round ? 999 : 2, transform: `rotate(${c.rot}deg)`, animation: `soh-confetti ${c.dur}s ${c.delay}s cubic-bezier(.2,.6,.4,1) both` }} />)}
-      </div>
       <div className="relative p-6 text-center">
-        <div className="mx-auto size-16 rounded-full bg-emerald-500 text-white grid place-items-center shadow-lg shadow-emerald-500/30" style={{ animation: 'soh-pop .6s cubic-bezier(.2,.7,.2,1) both' }}><Check className="size-8" strokeWidth={3} /></div>
-        <h2 className="font-display text-[26px] font-semibold mt-4">{text ? 'Consultation started' : 'You’re booked!'}</h2>
+        <div className="mx-auto size-14 rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 grid place-items-center"><Check className="size-7" strokeWidth={2.5} /></div>
+        <h2 className="font-display text-[25px] font-semibold mt-4">{text ? 'Consultation started' : 'Appointment confirmed'}</h2>
         <p className="text-[14px] text-muted mt-1">{text ? `${p.name} will reply within about 2 hours.` : `${MODE_INFO[mode].label} with ${p.name}`}</p>
 
         <div className="mt-5 rounded-2xl bg-stone-50 border border-line/70 p-4 text-left space-y-2.5 text-[13.5px]">

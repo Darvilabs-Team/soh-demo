@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttr
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Check, CheckCircle2, Info, Loader2, MonitorSmartphone, Moon, Sparkles, Sun, X } from 'lucide-react'
 import { cn, gradFor, initials } from '../lib/utils'
+import { avatarPhotoFor } from '../lib/media'
 import { useToastState } from '../lib/hooks'
 import { useTheme, type Theme } from '../lib/theme'
 
@@ -37,7 +38,7 @@ export function Button({ variant = 'primary', size = 'md', loading, icon, classN
 }
 export function IconButton({ className, children, label, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button aria-label={label} title={label} className={cn('inline-flex items-center justify-center size-8.5 rounded-lg text-ink/60 hover:text-ink hover:bg-ink/5 transition cursor-pointer', className)} {...rest}>
+    <button aria-label={label} title={label} className={cn('inline-flex items-center justify-center size-8.5 rounded-lg text-ink/70 hover:text-ink hover:bg-ink/5 transition cursor-pointer', className)} {...rest}>
       {children}
     </button>
   )
@@ -124,9 +125,22 @@ export function HumanReviewNote({ className }: { className?: string }) {
 
 // ---------------- Avatar ----------------
 export function Avatar({ name, size = 36, ring, online, className }: { name: string; size?: number; ring?: boolean; online?: boolean; className?: string }) {
+  const photo = avatarPhotoFor(name)
   return (
-    <span className={cn('relative inline-grid place-items-center shrink-0 rounded-full text-white font-semibold', ring && 'ring-2 ring-surface', className)} style={{ width: size, height: size, background: gradFor(name), fontSize: size * 0.36 }}>
-      {initials(name)}
+    <span
+      className={cn(
+        'relative inline-grid place-items-center shrink-0 rounded-full text-white font-semibold select-none',
+        photo && 'bg-stone-200 ring-1 ring-inset ring-black/10',
+        ring && 'ring-2 ring-surface',
+        className,
+      )}
+      style={{ width: size, height: size, background: photo ? undefined : gradFor(name), fontSize: size * 0.36 }}
+    >
+      {photo ? (
+        <img src={photo} alt={name} loading="lazy" className="size-full rounded-full object-cover" />
+      ) : (
+        initials(name)
+      )}
       {online !== undefined && <span className={cn('absolute bottom-0 right-0 rounded-full ring-2 ring-surface', online ? 'bg-emerald-500' : 'bg-stone-300')} style={{ width: size * 0.28, height: size * 0.28 }} />}
     </span>
   )
