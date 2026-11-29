@@ -81,10 +81,10 @@ export default function Interop() {
             <div className="mt-4 font-display text-[24px] leading-tight font-semibold">NHID / ABDM gateway</div>
             <div className="text-[13px] text-white/60 mt-1">{d?.gateway.env ?? 'Production'}</div>
             <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 text-[13px]">
-              <div><dt className="text-white/45 text-[12px]">Last sync</dt><dd className="font-medium mt-0.5">{d ? ago(d.gateway.lastSync) : '—'}</dd></div>
-              <div><dt className="text-white/45 text-[12px]">Uptime · 30d</dt><dd className="font-medium mt-0.5 tabular-nums">{d?.gateway.uptime ?? '—'}</dd></div>
-              <div><dt className="text-white/45 text-[12px]">HIP ID</dt><dd className="font-mono text-[12px] mt-0.5">{d?.gateway.hipId ?? '—'}</dd></div>
-              <div><dt className="text-white/45 text-[12px]">HIU ID</dt><dd className="font-mono text-[12px] mt-0.5">{d?.gateway.hiuId ?? '—'}</dd></div>
+              <div><dt className="text-white/60 text-[12px]">Last sync</dt><dd className="font-medium mt-0.5">{d ? ago(d.gateway.lastSync) : '—'}</dd></div>
+              <div><dt className="text-white/60 text-[12px]">Uptime · 30d</dt><dd className="font-medium mt-0.5 tabular-nums">{d?.gateway.uptime ?? '—'}</dd></div>
+              <div><dt className="text-white/60 text-[12px]">HIP ID</dt><dd className="font-mono text-[12px] mt-0.5">{d?.gateway.hipId ?? '—'}</dd></div>
+              <div><dt className="text-white/60 text-[12px]">HIU ID</dt><dd className="font-mono text-[12px] mt-0.5">{d?.gateway.hiuId ?? '—'}</dd></div>
             </dl>
             <div className="mt-5 rounded-xl bg-white/[0.06] ring-1 ring-white/10 p-3 flex items-center gap-3">
               <KeyRound className="size-4 text-emerald-300 shrink-0" />
@@ -180,7 +180,7 @@ export default function Interop() {
                     </div>
                     <span className="text-[12px] text-muted whitespace-nowrap tabular-nums">{fmtDate(l.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                   </div>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-stone-50 ring-1 ring-inset ring-line px-2 py-0.5 font-mono text-[11px] text-ink/60" title={l.hash}>
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md bg-stone-50 ring-1 ring-inset ring-line px-2 py-0.5 font-mono text-[11px] text-ink/70" title={l.hash}>
                     <Link2 className="size-3" /> sha256:{l.hash.slice(0, 10)}…{l.hash.slice(-6)}
                   </div>
                 </li>

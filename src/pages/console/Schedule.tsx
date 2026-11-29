@@ -111,9 +111,9 @@ export default function Schedule() {
       <Card className="p-3 mb-4 flex flex-col xl:flex-row xl:items-center gap-3 animate-fade-up">
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-xl border border-line bg-surface">
-            <button aria-label="Previous" onClick={() => setDate((d) => addDays(d, -step))} className="size-9 grid place-items-center text-ink/60 hover:text-ink cursor-pointer"><ChevronLeft className="size-4" /></button>
+            <button aria-label="Previous" onClick={() => setDate((d) => addDays(d, -step))} className="size-9 grid place-items-center text-ink/70 hover:text-ink cursor-pointer"><ChevronLeft className="size-4" /></button>
             <button onClick={() => setDate(startOfDay(new Date()))} className="h-9 px-3 text-[13px] font-medium border-x border-line hover:bg-stone-50 cursor-pointer">Today</button>
-            <button aria-label="Next" onClick={() => setDate((d) => addDays(d, step))} className="size-9 grid place-items-center text-ink/60 hover:text-ink cursor-pointer"><ChevronRight className="size-4" /></button>
+            <button aria-label="Next" onClick={() => setDate((d) => addDays(d, step))} className="size-9 grid place-items-center text-ink/70 hover:text-ink cursor-pointer"><ChevronRight className="size-4" /></button>
           </div>
           <div className="min-w-0">
             <div className="text-[15px] font-semibold tracking-tight truncate">{rangeLabel}</div>
@@ -618,7 +618,7 @@ function SlotGrid({ slots, loading, value, onChange }: { slots: { time: string; 
             {g.s.map((s) => (
               <button key={s.time} disabled={!s.available} onClick={() => onChange(s.time)}
                 className={cn('h-9 rounded-xl border text-[13px] font-medium tabular-nums transition cursor-pointer disabled:cursor-not-allowed',
-                  !s.available ? 'border-transparent bg-stone-100 text-stone-400 line-through' : value === s.time ? 'border-brand bg-brand text-white shadow-sm' : 'border-line hover:border-brand hover:text-brand')}>
+                  !s.available ? 'border-transparent bg-stone-100 text-stone-600 line-through' : value === s.time ? 'border-brand bg-brand text-white shadow-sm' : 'border-line hover:border-brand hover:text-brand')}>
                 {s.time}
               </button>
             ))}

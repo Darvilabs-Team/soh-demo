@@ -86,10 +86,10 @@ export default function PlatformHome() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 content-start">
-              <HeroTile label="Hospitals hosted" value={<>{f.counts.live}<span className="text-white/40 text-base"> live</span></>} sub={<><span className="text-sky-300">{f.counts.pilot} pilot</span> · <span className="text-amber-300">{f.counts.onboarding} onboarding</span> · <span className="text-rose-300">{f.counts.suspended} suspended</span></>} />
-              <HeroTile label="API p95 · error rate" value={<>{f.p95}<span className="text-white/40 text-base"> ms</span></>} sub={<>{f.errorRate}% 5xx · target &lt; {f.p95Target} ms</>} />
-              <HeroTile label={`${OPERATOR.short} agreement · tenants`} value={<>{ag.hosted}<span className="text-white/40 text-base"> / {ag.tenantCap}</span></>} sub={<>{ag.ref} · renews {fmtDate(ag.renewal, { month: 'short', year: 'numeric' })}</>} />
-              <HeroTile label="Licensed seats vs cap" value={<>{P.num(f.seats.purchased)}<span className="text-white/40 text-base"> / {P.num(ag.seatCap)}</span></>} sub={<>{P.num(f.seats.used)} in use · SLA {ag.sla.split(',')[0]}</>} />
+              <HeroTile label="Hospitals hosted" value={<>{f.counts.live}<span className="text-white/60 text-base"> live</span></>} sub={<><span className="text-sky-300">{f.counts.pilot} pilot</span> · <span className="text-amber-300">{f.counts.onboarding} onboarding</span> · <span className="text-rose-300">{f.counts.suspended} suspended</span></>} />
+              <HeroTile label="API p95 · error rate" value={<>{f.p95}<span className="text-white/60 text-base"> ms</span></>} sub={<>{f.errorRate}% 5xx · target &lt; {f.p95Target} ms</>} />
+              <HeroTile label={`${OPERATOR.short} agreement · tenants`} value={<>{ag.hosted}<span className="text-white/60 text-base"> / {ag.tenantCap}</span></>} sub={<>{ag.ref} · renews {fmtDate(ag.renewal, { month: 'short', year: 'numeric' })}</>} />
+              <HeroTile label="Licensed seats vs cap" value={<>{P.num(f.seats.purchased)}<span className="text-white/60 text-base"> / {P.num(ag.seatCap)}</span></>} sub={<>{P.num(f.seats.used)} in use · SLA {ag.sla.split(',')[0]}</>} />
             </div>
           </div>
         </div>

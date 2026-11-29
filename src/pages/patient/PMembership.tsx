@@ -7,7 +7,7 @@ import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import { PLANS } from '../../lib/data'
 import { useAsync, useToast } from '../../lib/hooks'
-import { cn, fmtDate, money } from '../../lib/utils'
+import { cn, deepTone, fmtDate, money } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 
 type Plan = (typeof PLANS)[number]
@@ -95,7 +95,7 @@ export default function PMembership() {
 
 function MemberCard({ plan, color, number, since, renews }: { plan: string; color: string; number: string; since: string; renews: string }) {
   return (
-    <div className="relative rounded-3xl p-6 md:p-7 text-white overflow-hidden shadow-pop animate-fade-up min-h-[230px] md:min-h-[270px] w-full flex flex-col" style={{ background: `linear-gradient(135deg, #0b1d26 0%, ${color} 140%)` }}>
+    <div className="relative rounded-3xl p-6 md:p-7 text-white overflow-hidden shadow-pop animate-fade-up min-h-[230px] md:min-h-[270px] w-full flex flex-col" style={{ background: `linear-gradient(135deg, #0b1d26 0%, ${deepTone(color)} 140%)` }}>
       <div className="absolute -right-16 -top-20 size-72 rounded-full opacity-30 blur-2xl" style={{ background: color }} />
       <div className="absolute right-6 bottom-6 opacity-10"><HeartPulse className="size-40" /></div>
       <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_40%,rgba(255,255,255,0.12)_50%,transparent_60%)]" />
@@ -134,7 +134,7 @@ function Checkout({ plan, from, onClose, onDone }: { plan: Plan; from?: Plan; on
       footer={stage === 'review' ? <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button icon={<ShieldCheck className="size-4" />} onClick={go}>Pay {money(due)} & switch</Button></> : stage === 'done' ? <Button onClick={onClose}>Done</Button> : undefined}>
       {stage === 'review' && (
         <div className="space-y-4">
-          <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg,#0b1d26, ${plan.color})` }}>
+          <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg,#0b1d26, ${deepTone(plan.color)})` }}>
             <div className="text-[12px] uppercase tracking-wider text-white/60">New plan</div>
             <div className="font-display text-2xl">{plan.name}</div>
             <div className="text-[13px] text-white/75">{money(plan.price)} / {plan.period}{plan.period !== 'month' ? ` · ≈ ${money(monthly)}/month` : ''}</div>

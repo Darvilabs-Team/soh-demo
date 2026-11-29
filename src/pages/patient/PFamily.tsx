@@ -130,7 +130,7 @@ function MemberCard({ m, i, active, perm, onSwitch, onPerms, manager }: { m: Row
       {!isSelf && perm && (
         <div className="mt-4 flex flex-wrap gap-1.5">
           {([['view', 'Records', <Eye key="e" className="size-3" />], ['book', 'Book', <CalendarDays key="c" className="size-3" />], ['pay', 'Pay', <CreditCard key="p" className="size-3" />], ['message', 'Message', <MessageCircle key="m" className="size-3" />]] as const).map(([k, l, ic]) => (
-            <span key={k} className={cn('inline-flex items-center gap-1 h-6 px-2 rounded-md text-[11.5px] font-medium', perm[k] ? 'bg-brand-50 text-brand-700' : 'bg-stone-100 text-stone-400 line-through')}>{ic}{l}</span>
+            <span key={k} className={cn('inline-flex items-center gap-1 h-6 px-2 rounded-md text-[11.5px] font-medium', perm[k] ? 'bg-brand-50 text-brand-700' : 'bg-stone-100 text-stone-600 line-through')}>{ic}{l}</span>
           ))}
         </div>
       )}

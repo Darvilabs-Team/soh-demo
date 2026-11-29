@@ -127,7 +127,7 @@ export function CodePanel({ kind, codes, onCodes, soap, focus, setFocus, linked 
             <div key={key} onClick={() => setFocus(isFocus ? null : key)}
               className={cn('rounded-xl border p-3 transition cursor-pointer', c.status === 'rejected' ? 'border-line bg-stone-50 opacity-70' : isFocus ? 'border-ai/40 bg-ai-50/40' : isAccepted(c) ? 'border-emerald-200 hover:border-emerald-300' : 'border-line hover:border-stone-300')}>
               <div className="flex items-start gap-2.5">
-                <span className={cn('font-mono text-[12.5px] font-semibold px-1.5 py-0.5 rounded-md shrink-0', c.status === 'rejected' ? 'bg-stone-200 text-stone-500 line-through' : 'bg-panel text-white')}>{c.code}</span>
+                <span className={cn('font-mono text-[12.5px] font-semibold px-1.5 py-0.5 rounded-md shrink-0', c.status === 'rejected' ? 'bg-stone-200 text-stone-600 line-through' : 'bg-panel text-white')}>{c.code}</span>
                 <div className="flex-1 min-w-0">
                   <div className={cn('text-[13.5px] font-medium leading-snug', c.status === 'rejected' && 'line-through text-muted')}>{c.label}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -203,7 +203,7 @@ export function LinkSummary({ codes, soap }: { codes: CodeSuggestion[]; soap: Re
       </span>
       {SECS.map((s) => {
         const n = acc.filter((c) => c.section === s && isLinkedToNote(c, soap)).length
-        return <span key={s} className={cn('px-1.5 h-5 inline-flex items-center rounded-md font-mono text-[11px]', n ? 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200' : 'bg-stone-100 text-stone-500')}>{s} {n}</span>
+        return <span key={s} className={cn('px-1.5 h-5 inline-flex items-center rounded-md font-mono text-[11px]', n ? 'bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200' : 'bg-stone-100 text-stone-600')}>{s} {n}</span>
       })}
     </div>
   )
@@ -550,7 +550,7 @@ function ExportTab({ onExported }: { onExported: () => void }) {
             <div className="space-y-2">
               {FORMATS.map((f) => (
                 <button key={f.id} onClick={() => setFormat(f.id)} className={cn('w-full flex items-center gap-3 p-3 rounded-xl border text-left transition cursor-pointer', format === f.id ? 'border-brand bg-brand-50/50 ring-4 ring-brand/10' : 'border-line hover:border-stone-300')}>
-                  <span className={cn('size-8 rounded-lg grid place-items-center', format === f.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{f.icon}</span>
+                  <span className={cn('size-8 rounded-lg grid place-items-center', format === f.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{f.icon}</span>
                   <span className="flex-1 min-w-0"><span className="block text-[13.5px] font-medium">{f.label}</span><span className="block text-[12px] text-muted">{f.sub}</span></span>
                   {format === f.id && <CheckCircle2 className="size-4 text-brand" />}
                 </button>

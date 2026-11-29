@@ -215,7 +215,7 @@ export default function PDevices() {
                           </span>
                         </div>
                         <div className="text-[12px] text-muted mt-0.5">
-                          {d.brand} · {d.lastSync} · <span className="text-ink/60">{d.syncMode}</span>
+                          {d.brand} · {d.lastSync} · <span className="text-ink/70">{d.syncMode}</span>
                         </div>
                       </div>
                     </div>

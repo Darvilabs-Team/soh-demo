@@ -32,7 +32,7 @@ export function Actor({ e }: { e: AuditX }) {
     <div className="flex items-center gap-2.5 min-w-[180px]">
       {sys ? <span className="size-7 shrink-0 rounded-full ai-gradient grid place-items-center text-white"><Bot className="size-3.5" /></span>
         : e.org ? <span className={cn('size-7 shrink-0 rounded-full grid place-items-center', e.org === 'vendor' ? 'bg-violet-50 text-violet-700' : 'bg-sky-50 text-sky-700')}><Building2 className="size-3.5" /></span>
-          : <span className="size-7 shrink-0 rounded-full bg-stone-100 grid place-items-center text-ink/60"><UserRound className="size-3.5" /></span>}
+          : <span className="size-7 shrink-0 rounded-full bg-stone-100 grid place-items-center text-ink/70"><UserRound className="size-3.5" /></span>}
       <div className="min-w-0">
         <div className="text-[13px] font-medium whitespace-nowrap">{e.actor}</div>
         <div className="text-[11.5px] text-muted whitespace-nowrap">{e.role}{e.dept ? ` · ${e.dept}` : ''}{e.org && <span className={cn('ml-1.5 font-medium', e.org === 'vendor' ? 'text-violet-700' : 'text-sky-700')}>{e.org === 'vendor' ? 'Vendor' : 'Operator'}</span>}</div>

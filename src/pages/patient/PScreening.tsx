@@ -125,7 +125,7 @@ function VitalsScan() {
               {(!stream || state === 'idle' || state === 'done') && (
                 <div className="absolute inset-0 grid place-items-center">
                   <style>{`@keyframes soh-sweep{0%{transform:translateY(-120%)}100%{transform:translateY(120%)}}`}</style>
-                  {state === 'done' ? <Check className="size-16 text-emerald-300" strokeWidth={2.5} /> : <ScanFace className={cn('size-24 text-white/25', state === 'scanning' && 'text-white/40')} strokeWidth={1.2} />}
+                  {state === 'done' ? <Check className="size-16 text-emerald-300" strokeWidth={2.5} /> : <ScanFace className={cn('size-24 text-white/25', state === 'scanning' && 'text-white/60')} strokeWidth={1.2} />}
                   {fallback && state === 'scanning' && <div className="absolute inset-0 bg-gradient-to-b from-transparent via-brand/30 to-transparent" style={{ animation: 'soh-sweep 2.2s ease-in-out infinite' }} />}
                 </div>
               )}

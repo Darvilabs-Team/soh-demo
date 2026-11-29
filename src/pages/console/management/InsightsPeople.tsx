@@ -161,7 +161,7 @@ export function WorkforceTab({ f }: { f: Filters }) {
               <div key={l} className="rounded-2xl bg-white/[0.07] ring-1 ring-white/10 p-3.5 min-w-0">
                 <div className="text-[11.5px] text-white/50">{l}</div>
                 <div className="text-xl font-semibold tabular-nums mt-1">{v}</div>
-                <div className="text-[11px] text-white/45 mt-0.5">{s}</div>
+                <div className="text-[11px] text-white/60 mt-0.5">{s}</div>
               </div>
             ))}
           </div>

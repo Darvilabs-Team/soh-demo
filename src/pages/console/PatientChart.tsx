@@ -993,7 +993,7 @@ function BookModal({ open, onClose, p, onBooked }: { open: boolean; onClose: () 
         </div>
         <div className="grid grid-cols-4 gap-2">
           {slots.loading ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-9 rounded-xl" />) : (slots.data ?? []).map((s) => (
-            <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums cursor-pointer disabled:cursor-not-allowed', !s.available ? 'bg-stone-100 border-transparent text-stone-400 line-through' : slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand')}>{s.time}</button>
+            <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums cursor-pointer disabled:cursor-not-allowed', !s.available ? 'bg-stone-100 border-transparent text-stone-600 line-through' : slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand')}>{s.time}</button>
           ))}
         </div>
         <Toggle checked={free} onChange={setFree} label="Free appointment" description="Waive the fee for this visit" />

@@ -91,7 +91,7 @@ export default function VideoLobby() {
           <span className="size-10 rounded-xl bg-amber-100 text-amber-700 grid place-items-center shrink-0"><ClipboardCheck className="size-5" /></span>
           <div className="flex-1">
             <div className="font-semibold text-[14.5px] text-amber-900">Pre-call intake · {needVitals} {needVitals === 1 ? 'patient needs' : 'patients need'} vitals</div>
-            <div className="text-[13px] text-amber-800/80">Record vitals and confirm device checks, then hand off — Dr. Sharma sees your intake in the call side panel.</div>
+            <div className="text-[13px] text-amber-800">Record vitals and confirm device checks, then hand off — Dr. Sharma sees your intake in the call side panel.</div>
           </div>
           {waiting.find((w) => !w.vitalsRecorded) && (
             <Button variant="dark" icon={<Stethoscope className="size-4" />} onClick={() => setVitalsFor(waiting.find((w) => !w.vitalsRecorded)!)}>Start next intake</Button>

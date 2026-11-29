@@ -434,7 +434,7 @@ function DocsTab({ docs }: { docs: Doc[] }) {
         {uploads.map((u) => (
           <Card key={u.id} className={cn('p-4 animate-fade-up', u.stage === 'extracting' && 'ai-border')}>
             <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-stone-100 grid place-items-center"><FileText className="size-5 text-ink/60" /></div>
+              <div className="size-10 rounded-xl bg-stone-100 grid place-items-center"><FileText className="size-5 text-ink/70" /></div>
               <div className="flex-1 min-w-0"><div className="font-medium text-sm truncate">{u.name}</div><div className="text-[12px] text-muted">{u.size}</div></div>
               {u.stage === 'done' ? <Badge tone="success">Ready</Badge> : u.stage === 'extracting' ? <AIBadge>Extracting</AIBadge> : <span className="text-[12px] tabular-nums text-muted">{Math.round(u.progress)}%</span>}
             </div>
@@ -471,7 +471,7 @@ function DocsTab({ docs }: { docs: Doc[] }) {
               <div className="size-9 rounded-lg bg-brand-50 text-brand grid place-items-center text-[10px] font-bold uppercase">{d.name.split('.').pop()}</div>
               <div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{d.name}</div><div className="text-[12px] text-muted">{fmtDate(d.date)} · {d.size} · {d.source}</div></div>
               {d.extracted && <Badge tone="ai" className="hidden sm:inline-flex">Values read</Badge>}
-              <button className="p-2 rounded-lg hover:bg-ink/5 text-ink/60 cursor-pointer" aria-label="Download" onClick={() => toast.success(`Downloading ${d.name}`)}><Download className="size-4" /></button>
+              <button className="p-2 rounded-lg hover:bg-ink/5 text-ink/70 cursor-pointer" aria-label="Download" onClick={() => toast.success(`Downloading ${d.name}`)}><Download className="size-4" /></button>
             </div>
           ))}
         </div>

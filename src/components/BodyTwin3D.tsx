@@ -15,7 +15,7 @@ import {
   type SystemicPathway,
 } from '../lib/mock/bodyTwin'
 import { useBrand } from '../lib/hooks'
-import { cn } from '../lib/utils'
+import { cn, onTone } from '../lib/utils'
 
 export type LayerMode = 'twin' | 'organs' | 'heatmap'
 
@@ -886,10 +886,7 @@ export function BodyTwin3D({
         <span className="flex-1 truncate font-medium">{SHORT_NAME[oid]}</span>
         <span
           className="tabular-nums font-bold px-1.5 py-0.5 rounded text-[10.5px]"
-          style={{
-            background: isSel || os.score >= 55 ? col : 'rgba(255,255,255,0.10)',
-            color: '#fff',
-          }}
+          style={isSel || os.score >= 55 ? onTone(col) : { background: 'rgba(255,255,255,0.10)', color: '#fff' }}
         >
           {os.score}
         </span>
@@ -1048,7 +1045,7 @@ export function BodyTwin3D({
       )}
 
       {/* Attribution micro-caption */}
-      <div className="pointer-events-none absolute bottom-2 right-3.5 z-10 text-[10px] text-white/30">
+      <div className="pointer-events-none absolute bottom-2 right-3.5 z-10 text-[10px] text-white/60">
         {isSingleView && selected
           ? `${ORGANS[selected].name} · Isolated 3D Inspection · Drag to orbit 360°`
           : 'NIH Visible Human 3D Reference Atlas · Click any organ to isolate'}

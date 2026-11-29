@@ -9,7 +9,7 @@ import {
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
-import { cn, fmtDate, fmtDay, money } from '../../lib/utils'
+import { cn, deepTone, fmtDate, fmtDay, inkOn, money } from '../../lib/utils'
 import type { PLANS } from '../../lib/data'
 import { defaultBenefits, memberships, type Member, type PlanBenefits } from '../../lib/mock/commerce'
 
@@ -134,7 +134,7 @@ function PlanCard({ p, onEdit }: { p: Plan; onEdit: () => void }) {
   const b = memberships.benefits(p.id)
   return (
     <Card className="overflow-hidden flex flex-col group hover:shadow-pop transition-shadow">
-      <div className="relative p-5 text-white" style={{ background: `linear-gradient(135deg, ${p.color}, color-mix(in oklab, ${p.color} 60%, #0b1d26))` }}>
+      <div className="relative p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(p.color)}, color-mix(in oklab, ${deepTone(p.color)} 60%, #0b1d26))` }}>
         <div className="flex items-start justify-between">
           <Crown className="size-5 opacity-80" />
           {p.family && <span className="text-[10.5px] font-bold uppercase tracking-wider bg-white/20 rounded-md px-2 py-0.5">Family · up to {b.maxMembers}</span>}
@@ -226,7 +226,7 @@ function PlanBuilder({ plan, onClose, onSaved }: { plan: Plan | null; onClose: (
               <Field label="Billing period"><Select value={period} onChange={(e) => setPeriod(e.target.value)}><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option><option value="programme">One-time programme</option></Select></Field>
             </div>
             <Field label="Colour">
-              <div className="flex gap-2 flex-wrap">{COLORS.map((c) => <button key={c} type="button" onClick={() => setColor(c)} className={cn('size-8 rounded-full cursor-pointer transition grid place-items-center', color === c && 'ring-2 ring-offset-2 ring-scrim/40')} style={{ background: c }}>{color === c && <Check className="size-4 text-white" />}</button>)}</div>
+              <div className="flex gap-2 flex-wrap">{COLORS.map((c) => <button key={c} type="button" onClick={() => setColor(c)} className={cn('size-8 rounded-full cursor-pointer transition grid place-items-center', color === c && 'ring-2 ring-offset-2 ring-scrim/40')} style={{ background: c }}>{color === c && <Check className="size-4" style={{ color: inkOn(c) }} />}</button>)}</div>
             </Field>
           </section>
 
@@ -269,7 +269,7 @@ function PlanBuilder({ plan, onClose, onSaved }: { plan: Plan | null; onClose: (
         <div className="md:sticky md:top-0 self-start">
           <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Patient preview</div>
           <div className="rounded-2xl overflow-hidden border border-line shadow-card">
-            <div className="p-4 text-white" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in oklab, ${color} 60%, #0b1d26))` }}>
+            <div className="p-4 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(color)}, color-mix(in oklab, ${deepTone(color)} 60%, #0b1d26))` }}>
               <Crown className="size-4 opacity-80" />
               <div className="mt-4 font-semibold">{name || 'Untitled plan'}</div>
               <div className="font-display text-2xl tabular-nums">{money(Number(price) || 0)}<span className="text-[11px] font-sans text-white/70 ml-1">{periodLabel(period)}</span></div>

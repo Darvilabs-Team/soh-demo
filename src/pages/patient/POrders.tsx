@@ -43,7 +43,7 @@ export default function POrders() {
               <div className="divide-y divide-line">
                 {[...mine.filter((o) => ['delivered', 'report-ready'].includes(o.status)), ...PAST].map((o) => (
                   <div key={o.id} className="px-5 py-3.5 flex items-center gap-3">
-                    <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/60">{o.kind === 'lab' ? <FlaskConical className="size-4" /> : <Pill className="size-4" />}</span>
+                    <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/70">{o.kind === 'lab' ? <FlaskConical className="size-4" /> : <Pill className="size-4" />}</span>
                     <div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{o.items.join(', ')}</div><div className="text-[12px] text-muted">{o.id} · {o.partner} · {fmtDate(o.created)}</div></div>
                     <div className="text-right"><div className="text-sm tabular-nums font-medium">{money(o.total)}</div><StatusBadge status={o.status} /></div>
                   </div>

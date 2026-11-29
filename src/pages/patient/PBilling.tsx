@@ -9,7 +9,7 @@ import { PortalHero, usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import type { Invoice } from '../../lib/data'
 import { useAsync, useToast } from '../../lib/hooks'
-import { cn, fmtDate, money } from '../../lib/utils'
+import { cn, fmtDate, money, onTone } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 
 type Cur = keyof typeof M.FX
@@ -219,7 +219,7 @@ function PayModal({ invoices, credits, onClose, onPaid }: { invoices: Invoice[];
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {METHODS.map((m) => (
                 <button key={m.id} onClick={() => setMethod(m.id)} className={cn('rounded-xl border p-3 text-left transition cursor-pointer', method === m.id ? 'border-brand bg-brand-50 ring-4 ring-brand/10' : 'border-line hover:border-stone-300')}>
-                  <span className="size-7 rounded-lg grid place-items-center text-white" style={{ background: m.color }}>{m.icon}</span>
+                  <span className="size-7 rounded-lg grid place-items-center" style={onTone(m.color)}>{m.icon}</span>
                   <div className="text-sm font-semibold mt-2">{m.label}</div><div className="text-[11.5px] text-muted">{m.sub}</div>
                 </button>
               ))}
@@ -242,7 +242,7 @@ function PayModal({ invoices, credits, onClose, onPaid }: { invoices: Invoice[];
             )}
             {(method === 'esewa' || method === 'khalti') && (
               <div className="rounded-2xl border border-line p-5 animate-fade-up">
-                <div className="flex items-center gap-3"><span className="size-10 rounded-xl grid place-items-center text-white font-bold" style={{ background: METHODS.find((m) => m.id === method)!.color }}>{method === 'esewa' ? 'e' : 'K'}</span><div><div className="font-semibold">{method === 'esewa' ? 'eSewa' : 'Khalti'} wallet</div><div className="text-[12.5px] text-muted">Linked · 98010 •• 841</div></div><Badge tone="success" className="ml-auto">Verified</Badge></div>
+                <div className="flex items-center gap-3"><span className="size-10 rounded-xl grid place-items-center font-bold" style={onTone(METHODS.find((m) => m.id === method)!.color)}>{method === 'esewa' ? 'e' : 'K'}</span><div><div className="font-semibold">{method === 'esewa' ? 'eSewa' : 'Khalti'} wallet</div><div className="text-[12.5px] text-muted">Linked · 98010 •• 841</div></div><Badge tone="success" className="ml-auto">Verified</Badge></div>
                 <p className="text-[13px] text-muted mt-3">You’ll approve the payment in the {method === 'esewa' ? 'eSewa' : 'Khalti'} app. We never see your wallet PIN.</p>
               </div>
             )}

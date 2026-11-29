@@ -207,7 +207,7 @@ function RescheduleModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provid
           const d = new Date(at(i, '12:00'))
           return (
             <button key={i} onClick={() => { setDay(i); setSlot('') }} className={cn('shrink-0 w-14 py-2 rounded-xl border text-center transition cursor-pointer', day === i ? 'bg-panel border-panel text-white' : 'border-line hover:border-stone-300')}>
-              <div className={cn('text-[11px]', day === i ? 'text-white/70' : 'text-muted')}>{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
+              <div className={cn('text-[11px]', day === i ? 'text-white' : 'text-muted')}>{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
               <div className="text-[17px] font-semibold">{d.getDate()}</div>
             </button>
           )
@@ -216,7 +216,7 @@ function RescheduleModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provid
       <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 gap-2">
         {slots.loading ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-xl" />) : (slots.data ?? []).map((s) => {
           const ok = s.available && !(day === 0 && s.time <= nowHHMM)
-          return <button key={s.time} disabled={!ok} onClick={() => setSlot(s.time)} className={cn('h-10 rounded-xl text-[13px] font-medium border transition cursor-pointer tabular-nums', slot === s.time ? 'bg-brand text-white border-brand' : ok ? 'border-line hover:border-brand hover:text-brand' : 'bg-stone-50 border-transparent text-stone-300 line-through cursor-not-allowed')}>{fmtTime(at(0, s.time))}</button>
+          return <button key={s.time} disabled={!ok} onClick={() => setSlot(s.time)} className={cn('h-10 rounded-xl text-[13px] font-medium border transition cursor-pointer tabular-nums', slot === s.time ? 'bg-brand text-white border-brand' : ok ? 'border-line hover:border-brand hover:text-brand' : 'bg-stone-50 border-transparent text-stone-500 line-through cursor-not-allowed')}>{fmtTime(at(0, s.time))}</button>
         })}
       </div>
       <p className="mt-4 text-[12.5px] text-muted flex gap-1.5"><ShieldCheck className="size-3.5 text-emerald-600 shrink-0 mt-0.5" />Rescheduling is free. Your payment carries over to the new time.</p>

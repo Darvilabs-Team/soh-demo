@@ -7,7 +7,7 @@ import {
 import { Avatar, Badge, Button, Card, Checkbox, EmptyState, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton, Toggle } from '../../components/ui'
 import { PortalHero, usePortalMember, type Member } from '../../components/PatientShell'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
-import { cn, fmtDate, money } from '../../lib/utils'
+import { cn, deepTone, fmtDate, money, onTone } from '../../lib/utils'
 import { membershipBenefit } from '../../lib/mock/portal1'
 import { PROGRAMMES, myProgrammes, saveReminders, setAutoRenew, subscribeProgramme, type Enrolment, type Programme, type Reminder } from '../../lib/mock/portal3'
 
@@ -228,7 +228,7 @@ function ProgrammeCard({ p, recommended, subscribed, onSubscribe, delay }: { p: 
   return (
     <Card className={cn('p-5 flex flex-col animate-fade-up hover:shadow-pop transition', recommended && 'ring-2 ring-brand-200')} style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-start justify-between gap-3">
-        <span className="size-11 rounded-2xl grid place-items-center text-white [&>svg]:size-5 shrink-0" style={{ background: `linear-gradient(135deg, ${p.color}, color-mix(in oklab, ${p.color} 55%, #0b1d26))` }}>{ICONS[p.icon]}</span>
+        <span className="size-11 rounded-2xl grid place-items-center text-white [&>svg]:size-5 shrink-0" style={{ background: `linear-gradient(135deg, ${deepTone(p.color)}, color-mix(in oklab, ${deepTone(p.color)} 55%, #0b1d26))` }}>{ICONS[p.icon]}</span>
         <div className="flex flex-wrap justify-end gap-1.5">
           {recommended && <Badge tone="brand"><Sparkles className="size-3" />Recommended for you</Badge>}
           {subscribed ? <Badge tone="success" dot>Subscribed</Badge> : <Badge>Self-subscribe</Badge>}
@@ -336,7 +336,7 @@ function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: 
     )
 
   return (
-    <Modal open onClose={onClose} size="lg" title={<span className="inline-flex items-center gap-2.5"><span className="size-8 rounded-xl grid place-items-center text-white [&>svg]:size-4" style={{ background: p.color }}>{ICONS[p.icon]}</span>{p.name}</span>}
+    <Modal open onClose={onClose} size="lg" title={<span className="inline-flex items-center gap-2.5"><span className="size-8 rounded-xl grid place-items-center [&>svg]:size-4" style={onTone(p.color)}>{ICONS[p.icon]}</span>{p.name}</span>}
       subtitle={`Subscribing ${member.relation === 'Self' ? 'yourself' : first(member.name)} · ${p.duration}`}
       footer={<>
         {step > 0 && <Button variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => setStep((s) => s - 1)}>Back</Button>}
@@ -396,7 +396,7 @@ function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: 
                 const on = devices === 'own' && picked
                 return (
                   <button key={s.id} onClick={(ev) => { ev.stopPropagation(); setDevices('own'); setSources((x) => (on ? x.filter((y) => y !== s.id) : picked ? x : [...x, s.id])) }} className={cn('p-2.5 rounded-xl border text-left transition cursor-pointer', on ? 'border-brand bg-surface ring-2 ring-brand/15' : 'border-line bg-surface hover:border-stone-300')}>
-                    <div className="flex items-center justify-between"><span className={cn('size-7 rounded-lg grid place-items-center', on ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{s.icon}</span>{on && <CheckCircle2 className="size-4 text-brand" />}</div>
+                    <div className="flex items-center justify-between"><span className={cn('size-7 rounded-lg grid place-items-center', on ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{s.icon}</span>{on && <CheckCircle2 className="size-4 text-brand" />}</div>
                     <div className="text-[12.5px] font-medium mt-2">{s.id}</div><div className="text-[11px] text-muted">{s.sub}</div>
                   </button>
                 )
@@ -436,7 +436,7 @@ function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: 
           <div className="space-y-1.5">
             {PAY.map((m) => (
               <button key={m.id} onClick={() => setPay(m.id)} className={cn('w-full flex items-center gap-3 h-12 px-3 rounded-xl border-2 text-left transition cursor-pointer', pay === m.id ? 'border-brand bg-brand-50/50' : 'border-line hover:border-stone-300')}>
-                <span className={cn('size-8 rounded-lg grid place-items-center', pay === m.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{m.icon}</span>
+                <span className={cn('size-8 rounded-lg grid place-items-center', pay === m.id ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{m.icon}</span>
                 <span className="flex-1"><span className="block text-[13.5px] font-medium leading-tight">{m.label}</span><span className="block text-[11.5px] text-muted">{m.sub}</span></span>
                 <span className={cn('size-4 rounded-full border-2', pay === m.id ? 'border-brand bg-brand ring-2 ring-inset ring-white' : 'border-stone-300')} />
               </button>
@@ -452,7 +452,7 @@ function DeviceOption({ on, onClick, icon, title, sub, children }: { on: boolean
   return (
     <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick()} className={cn('rounded-2xl border-2 p-4 transition cursor-pointer', on ? 'border-brand bg-brand-50/40' : 'border-line hover:border-stone-300')}>
       <div className="flex items-start gap-3">
-        <span className={cn('size-10 rounded-xl grid place-items-center shrink-0', on ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{icon}</span>
+        <span className={cn('size-10 rounded-xl grid place-items-center shrink-0', on ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{icon}</span>
         <div className="flex-1 min-w-0"><div className="font-semibold text-[14.5px]">{title}</div><div className="text-[12.5px] text-muted">{sub}</div></div>
         <span className={cn('size-5 rounded-full border-2 shrink-0 mt-1', on ? 'border-brand bg-brand ring-2 ring-inset ring-white' : 'border-stone-300')} />
       </div>

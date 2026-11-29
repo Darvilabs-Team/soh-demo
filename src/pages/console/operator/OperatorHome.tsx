@@ -77,7 +77,7 @@ export default function OperatorHome() {
                 <div key={l as string} className="rounded-2xl bg-white/[0.07] ring-1 ring-white/10 p-3.5 min-w-0">
                   <div className="text-[11.5px] text-white/50 truncate">{l}</div>
                   <div className={cn('font-semibold tabular-nums mt-1 text-[17px] truncate', (v as number) < 0 && 'text-rose-300')}>{(v as number) < 0 ? '−' : ''}{nprShort(Math.abs(v as number))}</div>
-                  <div className="text-[11px] text-white/45 mt-1 leading-snug">{h}</div>
+                  <div className="text-[11px] text-white/60 mt-1 leading-snug">{h}</div>
                 </div>
               ))}
               <div className="col-span-2 sm:col-span-4 h-[70px] -mx-1">

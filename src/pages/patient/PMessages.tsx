@@ -10,7 +10,7 @@ import {
 import { usePortalMember } from '../../components/PatientShell'
 import { PROVIDERS } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
-import { ago, cn, fmtDay, fmtTime, money, sleep } from '../../lib/utils'
+import { ago, cn, fmtDay, fmtTime, money, onTone, sleep } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 
 const prov = (id: string) => PROVIDERS.find((p) => p.id === id)!
@@ -139,7 +139,7 @@ function Conversation({ t, onBack, onUpdate }: { t: M.PThread; onBack: () => voi
       {t.status === 'awaiting-patient' && (
         <div className="mx-4 md:mx-5 mt-4 rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3 animate-fade-up">
           <span className="size-9 rounded-xl bg-amber-100 text-amber-700 grid place-items-center shrink-0"><Reply className="size-4" /></span>
-          <div className="flex-1"><div className="font-semibold text-amber-900 text-[14px]">{p.name} is waiting for your response</div><div className="text-[13px] text-amber-800/80">Please reply with the information requested. We’ll send a reminder in 24 hours.</div></div>
+          <div className="flex-1"><div className="font-semibold text-amber-900 text-[14px]">{p.name} is waiting for your response</div><div className="text-[13px] text-amber-800">Please reply with the information requested. We’ll send a reminder in 24 hours.</div></div>
         </div>
       )}
 
@@ -158,9 +158,9 @@ function Conversation({ t, onBack, onUpdate }: { t: M.PThread; onBack: () => voi
                   <div className={cn('max-w-[78%] rounded-2xl px-4 py-2.5', m.from === 'me' ? 'bg-brand text-white rounded-br-md' : 'bg-surface border border-line rounded-bl-md shadow-xs')}>
                     <p className="text-[14px] leading-relaxed whitespace-pre-wrap">{m.text}</p>
                     {m.attachments && m.attachments.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-2">{m.attachments.map((a) => <span key={a} className={cn('inline-flex items-center gap-1.5 text-[12px] rounded-lg px-2 py-1', m.from === 'me' ? 'bg-white/15' : 'bg-stone-100')}><ImageIcon className="size-3.5" />{a}</span>)}</div>
+                      <div className="flex flex-wrap gap-1.5 mt-2">{m.attachments.map((a) => <span key={a} className={cn('inline-flex items-center gap-1.5 text-[12px] rounded-lg px-2 py-1', m.from === 'me' ? 'bg-black/15' : 'bg-stone-100')}><ImageIcon className="size-3.5" />{a}</span>)}</div>
                     )}
-                    <div className={cn('text-[11px] mt-1 flex items-center gap-1 justify-end', m.from === 'me' ? 'text-white/70' : 'text-muted')}>{fmtTime(m.at)}{m.from === 'me' && <CheckCheck className="size-3.5" />}</div>
+                    <div className={cn('text-[11px] mt-1 flex items-center gap-1 justify-end', m.from === 'me' ? 'text-white' : 'text-muted')}>{fmtTime(m.at)}{m.from === 'me' && <CheckCheck className="size-3.5" />}</div>
                   </div>
                 </div>
               )}
@@ -188,8 +188,8 @@ function Conversation({ t, onBack, onUpdate }: { t: M.PThread; onBack: () => voi
             <div className="flex flex-wrap gap-2 mb-2">{files.map((f) => <span key={f} className="inline-flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-lg bg-stone-100 text-[12.5px]"><ImageIcon className="size-3.5" />{f}<button className="p-1 rounded hover:bg-stone-200 cursor-pointer" onClick={() => setFiles((x) => x.filter((y) => y !== f))}><X className="size-3" /></button></span>)}</div>
           )}
           <div className="flex items-end gap-2">
-            <button onClick={() => fileRef.current?.click()} className="size-10 rounded-xl grid place-items-center text-ink/60 hover:bg-ink/5 cursor-pointer shrink-0" aria-label="Attach"><Paperclip className="size-5" /></button>
-            <button onClick={() => setFiles((x) => [...x, `photo-${x.length + 1}.jpg`])} className="size-10 rounded-xl grid place-items-center text-ink/60 hover:bg-ink/5 cursor-pointer shrink-0 hidden sm:grid" aria-label="Take photo"><Camera className="size-5" /></button>
+            <button onClick={() => fileRef.current?.click()} className="size-10 rounded-xl grid place-items-center text-ink/70 hover:bg-ink/5 cursor-pointer shrink-0" aria-label="Attach"><Paperclip className="size-5" /></button>
+            <button onClick={() => setFiles((x) => [...x, `photo-${x.length + 1}.jpg`])} className="size-10 rounded-xl grid place-items-center text-ink/70 hover:bg-ink/5 cursor-pointer shrink-0 hidden sm:grid" aria-label="Take photo"><Camera className="size-5" /></button>
             <input ref={fileRef} type="file" multiple className="hidden" onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? []).map((f) => f.name)]); e.target.value = '' }} />
             <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit() } }} rows={1} placeholder={t.status === 'awaiting-patient' ? 'Type your response…' : 'Write a message…'}
               className="flex-1 min-h-10 max-h-32 resize-none rounded-xl border border-line px-3.5 py-2.5 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10" />
@@ -278,7 +278,7 @@ function NewConsult({ open, onClose, onCreated }: { open: boolean; onClose: () =
             <div className="grid grid-cols-2 gap-2">
               {METHODS.map((m) => (
                 <button key={m.id} onClick={() => setMethod(m.id)} className={cn('flex items-center gap-2.5 rounded-xl border px-3 h-12 text-sm font-medium transition cursor-pointer', method === m.id ? 'border-brand bg-brand-50' : 'border-line hover:border-stone-300')}>
-                  <span className="size-7 rounded-lg grid place-items-center text-white text-[10px] font-bold" style={{ background: m.c }}>{m.id === 'Card •• 4242' ? <CreditCard className="size-4" /> : m.id[0]}</span>{m.id}
+                  <span className="size-7 rounded-lg grid place-items-center text-[10px] font-bold" style={onTone(m.c)}>{m.id === 'Card •• 4242' ? <CreditCard className="size-4" /> : m.id[0]}</span>{m.id}
                 </button>
               ))}
             </div>
@@ -315,7 +315,7 @@ function Notifications({ list, setList }: { list: typeof M.PATIENT_NOTIFICATIONS
       <div className="divide-y divide-line">
         {list.map((n) => (
           <button key={n.id} onClick={() => { setList((l) => l.map((x) => x.id === n.id ? { ...x, unread: false } : x)); if (N_TO[n.kind] !== '/portal/messages') nav(N_TO[n.kind]) }} className={cn('w-full text-left px-5 py-4 flex gap-3.5 transition cursor-pointer hover:bg-stone-50', n.unread && 'bg-brand-50/40')}>
-            <span className={cn('size-9 rounded-xl grid place-items-center shrink-0', n.unread ? 'bg-brand text-white' : 'bg-stone-100 text-ink/60')}>{N_ICON[n.kind]}</span>
+            <span className={cn('size-9 rounded-xl grid place-items-center shrink-0', n.unread ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{N_ICON[n.kind]}</span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-3"><span className={cn('text-[14px] truncate', n.unread ? 'font-semibold' : 'font-medium')}>{n.title}</span><span className="text-[11.5px] text-muted shrink-0">{ago(n.at)}</span></div>
               <div className="text-[13px] text-muted mt-0.5">{n.body}</div>

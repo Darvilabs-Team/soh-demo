@@ -472,7 +472,7 @@ function Notifications() {
             <Field label="Message" className="sm:col-span-2" hint={`${msg.body.length} characters${msg.channel === 'sms' ? ` · ${Math.ceil(msg.body.length / 160)} SMS segment(s)` : ''}`}><Textarea value={msg.body} onChange={(e) => setMsg({ ...msg, body: e.target.value })} /></Field>
           </div>
           <div className="mt-4 rounded-2xl bg-panel p-4 grain">
-            <div className="text-[10.5px] uppercase tracking-wider text-white/40 mb-2">Preview · {CHANNELS.find((c) => c.id === msg.channel)?.label}</div>
+            <div className="text-[10.5px] uppercase tracking-wider text-white/60 mb-2">Preview · {CHANNELS.find((c) => c.id === msg.channel)?.label}</div>
             <div className="rounded-xl bg-surface/95 backdrop-blur p-3 flex gap-3 shadow-pop">
               <span className="size-9 rounded-lg bg-brand text-white grid place-items-center font-display font-bold shrink-0">{brand.logoText}</span>
               <div className="min-w-0"><div className="flex items-center justify-between gap-2"><span className="text-[12.5px] font-semibold">{brand.short}</span><span className="text-[11px] text-muted">now</span></div><div className="text-[13px] font-medium">{msg.title}</div><div className="text-[12.5px] text-ink/70 line-clamp-2">{msg.body}</div></div>

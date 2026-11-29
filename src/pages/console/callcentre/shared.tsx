@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom'
 import { hospitalById, type NetworkHospital } from '../../../lib/mock/network'
 import type { AgentState } from '../../../lib/mock/callcentre'
-import { cn } from '../../../lib/utils'
+import { cn, onTone } from '../../../lib/utils'
 
 /** Re-render every `ms`; interval is cleared on unmount. */
 export function useNow(ms = 1000, enabled = true) {
@@ -63,7 +63,7 @@ export function HospitalTag({ id, h: hh, size = 'sm', full }: { id?: string; h?:
   if (!h) return null
   return (
     <span className={cn('inline-flex items-center gap-1.5 min-w-0 font-medium', size === 'sm' ? 'text-[12.5px]' : 'text-[14px]')}>
-      <span className={cn('shrink-0 rounded-[4px] grid place-items-center text-white font-bold', size === 'sm' ? 'size-4 text-[9px]' : 'size-6 text-[11px]')} style={{ background: h.brand }}>{h.short[0]}</span>
+      <span className={cn('shrink-0 rounded-[4px] grid place-items-center font-bold', size === 'sm' ? 'size-4 text-[9px]' : 'size-6 text-[11px]')} style={onTone(h.brand)}>{h.short[0]}</span>
       <span className="truncate">{full ? h.name : h.short}</span>
     </span>
   )

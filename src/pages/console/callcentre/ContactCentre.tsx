@@ -197,7 +197,7 @@ function AgentsTab({ agents }: { agents: CcAgent[] }) {
                 <Button size="sm" variant="danger" icon={<X className="size-3.5" />} onClick={() => setMonitor(null)}>Stop</Button>
               </div>
             </div>
-            {live.call && <div className="mt-3 rounded-xl bg-white/5 p-3 space-y-1 text-[13px]">{(SNIPPETS[live.call.hospitalId] ?? SNIPPETS['h-meridian']).map((s) => <div key={s} className={cn(s.startsWith('Agent') ? 'text-white' : 'text-white/70')}>{s}</div>)}<div className="text-[11.5px] text-white/40 pt-1">Live transcript · supervisor view · recording continues</div></div>}
+            {live.call && <div className="mt-3 rounded-xl bg-white/5 p-3 space-y-1 text-[13px]">{(SNIPPETS[live.call.hospitalId] ?? SNIPPETS['h-meridian']).map((s) => <div key={s} className={cn(s.startsWith('Agent') ? 'text-white' : 'text-white/70')}>{s}</div>)}<div className="text-[11.5px] text-white/60 pt-1">Live transcript · supervisor view · recording continues</div></div>}
           </div>
         </Card>
       )}

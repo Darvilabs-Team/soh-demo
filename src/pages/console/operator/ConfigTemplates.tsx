@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Progress, Select, Skeleton, Stat, Table, Tabs, Td, Textarea, Toggle } from '../../../components/ui'
 import { useAsync, useToast } from '../../../lib/hooks'
-import { cn } from '../../../lib/utils'
+import { cn, onTone } from '../../../lib/utils'
 import { DIFF_32_31, H, SECTIONS, TPL_TYPES, op, type Rollout, type Section, type Template, type TplAssignment, type TplChange } from '../../../lib/mock/operator'
 import { ConfirmTyped, HospitalCell, MiniStat, fmtD, fmtDY } from './kit'
 
@@ -83,7 +83,7 @@ export default function ConfigTemplates() {
                   <Badge tone="brand">v{lv.version}</Badge>
                 </div>
                 <div className="mt-3 flex items-center justify-between text-[12px]">
-                  <div className="flex -space-x-1.5">{users.slice(0, 6).map((u) => <span key={u.hospitalId} title={H(u.hospitalId).name} className="size-6 rounded-md ring-2 ring-surface grid place-items-center text-white text-[9px] font-semibold" style={{ background: H(u.hospitalId).brand }}>{H(u.hospitalId).short.slice(0, 2)}</span>)}</div>
+                  <div className="flex -space-x-1.5">{users.slice(0, 6).map((u) => <span key={u.hospitalId} title={H(u.hospitalId).name} className="size-6 rounded-md ring-2 ring-surface grid place-items-center text-[9px] font-semibold" style={onTone(H(u.hospitalId).brand)}>{H(u.hospitalId).short.slice(0, 2)}</span>)}</div>
                   <span className={cn(behind ? 'text-amber-700' : 'text-muted')}>{users.length} hospital{users.length !== 1 && 's'}{behind ? ` · ${behind} behind` : ''}</span>
                 </div>
               </button>

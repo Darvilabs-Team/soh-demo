@@ -12,7 +12,7 @@ import {
 import { api } from '../../lib/api'
 import { PATIENTS } from '../../lib/data'
 import { useAction, useAsync, useSession, useToast } from '../../lib/hooks'
-import { ago, cn } from '../../lib/utils'
+import { ago, cn, onTone } from '../../lib/utils'
 import { assignCarePlan, resyncIntegration, rpmRoster, type CarePlan, type DeviceKind, type Integration, type RpmRow } from '../../lib/mock/care'
 
 type Alert = Awaited<ReturnType<typeof api.rpmOverview>>['alerts'][number]
@@ -265,7 +265,7 @@ function DeviceCard({ integrations }: { integrations?: Integration[] }) {
         <ul className="px-3 pb-3 space-y-1">
           {items.map((i) => (
             <li key={i.id} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-stone-50 transition">
-              <span className="size-9 rounded-xl grid place-items-center text-white text-[12px] font-bold shrink-0" style={{ background: i.color }}>{i.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
+              <span className="size-9 rounded-xl grid place-items-center text-[12px] font-bold shrink-0" style={onTone(i.color)}>{i.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[13.5px] font-medium truncate">{i.name}</span>
@@ -371,7 +371,7 @@ function PatientRoster({ rows, plans, alerts, onOpen }: { rows?: RpmRow[]; plans
                 </Td>
                 <Td>
                   <div className="flex items-center gap-1">
-                    {r.devices.map((d) => <span key={d} title={DEVICE_ICON[d].label} className="size-7 rounded-lg bg-stone-100 text-ink/60 grid place-items-center [&>svg]:size-3.5">{DEVICE_ICON[d].icon}</span>)}
+                    {r.devices.map((d) => <span key={d} title={DEVICE_ICON[d].label} className="size-7 rounded-lg bg-stone-100 text-ink/70 grid place-items-center [&>svg]:size-3.5">{DEVICE_ICON[d].icon}</span>)}
                   </div>
                 </Td>
                 <Td className="text-[12.5px] text-muted whitespace-nowrap">{ago(r.lastSync)}</Td>
@@ -397,7 +397,7 @@ function PlanLibrary({ plans, onAssign }: { plans?: CarePlan[]; onAssign: (planI
             <div key={p.id} className="group relative rounded-2xl border border-line p-4 hover:border-stone-300 hover:shadow-card transition flex flex-col">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="size-10 rounded-xl grid place-items-center text-white text-[12px] font-bold" style={{ background: p.color }}>{p.short}</span>
+                  <span className="size-10 rounded-xl grid place-items-center text-[12px] font-bold" style={onTone(p.color)}>{p.short}</span>
                   <div>
                     <div className="font-semibold text-[14.5px]">{p.name}</div>
                     <div className="text-[12px] text-muted tabular-nums">{p.enrolled} enrolled · {p.cadence}</div>

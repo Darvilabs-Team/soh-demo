@@ -10,7 +10,7 @@ import {
 import { api } from '../../lib/api'
 import { useAsync, useBrand, useSession, ROLE_USER, useToast } from '../../lib/hooks'
 import { adminApi, COLLECTIONS, SOURCE_EXCERPTS, SUGGESTED_PROMPTS, type KnowledgeSource } from '../../lib/mock/admin'
-import { ago, cn } from '../../lib/utils'
+import { ago, cn, onTone } from '../../lib/utils'
 
 type Source = { title: string; section: string; page: number }
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; full?: string; sources?: Source[]; streaming?: boolean; pending?: boolean; feedback?: 'up' | 'down'; confidence?: number }
@@ -117,7 +117,7 @@ export default function Knowledge() {
                 const n = (sources.data ?? []).filter((s) => s.collection === c.id).length
                 return (
                   <button key={c.id} onClick={() => setCollection(collection === c.id ? null : c.id)} className={cn('text-left p-3 rounded-xl border transition cursor-pointer', collection === c.id ? 'border-brand bg-brand-50/60 ring-1 ring-brand-200' : 'border-line hover:border-stone-300 hover:bg-stone-50')}>
-                    <span className="size-7 rounded-lg grid place-items-center text-white" style={{ background: c.color }}>{collIcon[c.id]}</span>
+                    <span className="size-7 rounded-lg grid place-items-center" style={onTone(c.color)}>{collIcon[c.id]}</span>
                     <div className="mt-2 text-[12.5px] font-semibold leading-tight">{c.id}</div>
                     <div className="text-[11.5px] text-muted tabular-nums">{n} docs</div>
                   </button>
@@ -218,7 +218,7 @@ function SourceRow({ s, progress, onOpen }: { s: KnowledgeSource; progress?: num
   const stage = progress !== undefined ? STAGES[Math.min(STAGES.length - 1, Math.floor((progress / 100) * STAGES.length))] : ''
   return (
     <button onClick={onOpen} className="w-full text-left flex gap-3 px-4 py-3 hover:bg-stone-50/80 transition cursor-pointer">
-      <span className="size-8 rounded-lg bg-stone-100 grid place-items-center text-ink/60 shrink-0 mt-0.5"><FileText className="size-4" /></span>
+      <span className="size-8 rounded-lg bg-stone-100 grid place-items-center text-ink/70 shrink-0 mt-0.5"><FileText className="size-4" /></span>
       <div className="flex-1 min-w-0">
         <div className="text-[13px] font-medium leading-snug line-clamp-2">{s.title}</div>
         {progress !== undefined ? (

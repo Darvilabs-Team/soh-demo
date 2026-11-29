@@ -21,7 +21,7 @@ export default function PSupport() {
   const chatRef = useRef<HTMLDivElement>(null)
   return (
     <div>
-      <div className="mb-6 rounded-2xl bg-rose-600 text-white p-4 md:px-5 flex flex-col sm:flex-row sm:items-center gap-3 animate-fade-up shadow-sm shadow-rose-600/20">
+      <div className="mb-6 rounded-2xl bg-rose-700 text-white p-4 md:px-5 flex flex-col sm:flex-row sm:items-center gap-3 animate-fade-up shadow-sm shadow-rose-600/20">
         <span className="size-10 rounded-xl bg-white/15 grid place-items-center shrink-0"><Siren className="size-5" /></span>
         <div className="flex-1"><div className="font-semibold">Medical emergency?</div><div className="text-[13.5px] text-white/85">Chest pain, severe breathlessness, fainting or stroke signs — don’t wait for chat. Call 102 or go to the nearest emergency department.</div></div>
         <a href="tel:102" className="h-10 px-4 rounded-xl bg-surface text-rose-700 font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-rose-50"><Phone className="size-4" /> Call 102</a>
@@ -52,7 +52,7 @@ function Channel({ icon, title, sub, onClick, tone, wa }: { icon: React.ReactNod
   return (
     <button onClick={onClick} className="text-left cursor-pointer group animate-fade-up">
       <Card className="p-5 flex items-center gap-4 transition group-hover:shadow-pop group-hover:-translate-y-0.5">
-        <span className={cn('size-12 rounded-2xl grid place-items-center text-white shrink-0', tone === 'brand' ? 'bg-brand' : wa ? 'bg-[#25d366]' : 'bg-panel')}>{icon}</span>
+        <span className={cn('size-12 rounded-2xl grid place-items-center text-white shrink-0', tone === 'brand' ? 'bg-brand' : wa ? 'bg-[#075e54]' : 'bg-panel')}>{icon}</span>
         <div className="flex-1"><div className="font-semibold">{title}</div><div className="text-[13px] text-muted">{sub}</div></div>
         <ArrowRight className="size-4 text-stone-300 group-hover:text-ink group-hover:translate-x-0.5 transition" />
       </Card>
@@ -95,7 +95,7 @@ function Chat() {
             {m.from === 'agent' && <Avatar name="Sunita Maharjan" size={28} className="mt-auto" />}
             <div className={cn('max-w-[80%] rounded-2xl px-4 py-2.5', m.from === 'me' ? 'bg-brand text-white rounded-br-md' : 'bg-surface border border-line rounded-bl-md')}>
               <p className="text-[14px] leading-relaxed">{m.text}</p>
-              <div className={cn('text-[11px] mt-1 text-right', m.from === 'me' ? 'text-white/70' : 'text-muted')}>{fmtTime(m.at)}</div>
+              <div className={cn('text-[11px] mt-1 text-right', m.from === 'me' ? 'text-white' : 'text-muted')}>{fmtTime(m.at)}</div>
             </div>
           </div>
         ))}
@@ -110,7 +110,7 @@ function Chat() {
         {QUICK.map((q) => <button key={q} onClick={() => send(q)} disabled={typing} className="h-8 px-3 rounded-full border border-brand-200 text-brand-700 bg-brand-50/60 text-[12.5px] font-medium whitespace-nowrap hover:bg-brand-50 cursor-pointer disabled:opacity-50">{q}</button>)}
       </div>
       <form className="p-4 flex items-center gap-2 shrink-0" onSubmit={(e) => { e.preventDefault(); send(text) }}>
-        <button type="button" className="size-10 rounded-xl grid place-items-center text-ink/60 hover:bg-ink/5 cursor-pointer shrink-0" aria-label="Attach"><Paperclip className="size-5" /></button>
+        <button type="button" className="size-10 rounded-xl grid place-items-center text-ink/70 hover:bg-ink/5 cursor-pointer shrink-0" aria-label="Attach"><Paperclip className="size-5" /></button>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your message…" className="flex-1 h-10 rounded-xl border border-line px-3.5 text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10" />
         <Button type="submit" disabled={!text.trim() || typing} icon={<Send className="size-4" />}><span className="hidden sm:inline">Send</span></Button>
       </form>
@@ -214,7 +214,7 @@ function WhatsAppModal({ open, onClose }: { open: boolean; onClose: () => void }
   const finder = (x: number, y: number) => (x < 7 && y < 7) || (x > 17 && y < 7) || (x < 7 && y > 17)
   return (
     <Modal open={open} onClose={onClose} size="sm" title="Continue on WhatsApp" subtitle="Verified business account · end-to-end encrypted"
-      footer={<><Button variant="ghost" onClick={onClose}>Close</Button><button className="h-10 px-4 rounded-xl text-sm font-medium text-white bg-[#25d366] hover:brightness-95 inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition" onClick={() => { toast.success('Opening WhatsApp · chat with Meridian Care Concierge'); onClose() }}><MessageCircle className="size-4" />Continue on WhatsApp</button></>}>
+      footer={<><Button variant="ghost" onClick={onClose}>Close</Button><button className="h-10 px-4 rounded-xl text-sm font-medium text-white bg-[#075e54] hover:brightness-110 inline-flex items-center gap-2 cursor-pointer active:scale-[0.98] transition" onClick={() => { toast.success('Opening WhatsApp · chat with Meridian Care Concierge'); onClose() }}><MessageCircle className="size-4" />Continue on WhatsApp</button></>}>
       <div className="text-center">
         <div className="inline-block rounded-3xl p-4 bg-gradient-to-br from-[#25d366]/15 to-[#128c7e]/10 border border-[#25d366]/30">
           <div className="rounded-2xl bg-surface p-3 shadow-card relative">
@@ -223,7 +223,7 @@ function WhatsAppModal({ open, onClose }: { open: boolean; onClose: () => void }
               {[[0, 0], [18, 0], [0, 18]].map(([x, y]) => <g key={`${x}-${y}`}><rect x={x} y={y} width={7} height={7} rx={1.5} fill="#075e54" /><rect x={x + 1} y={y + 1} width={5} height={5} rx={1} fill="white" /><rect x={x + 2} y={y + 2} width={3} height={3} rx={0.8} fill="#25d366" /></g>)}
               <rect x={9.5} y={9.5} width={6} height={6} rx={1.5} fill="white" />
             </svg>
-            <span className="absolute inset-0 m-auto size-9 rounded-xl bg-[#25d366] text-white grid place-items-center font-bold text-[11px]">WA</span>
+            <span className="absolute inset-0 m-auto size-9 rounded-xl bg-[#075e54] text-white grid place-items-center font-bold text-[11px]">WA</span>
           </div>
         </div>
         <p className="mt-4 font-semibold">Scan with your phone camera</p>

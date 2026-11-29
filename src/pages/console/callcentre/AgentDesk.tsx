@@ -232,7 +232,7 @@ export default function AgentDesk() {
           </div>
           <div className="flex items-center gap-1.5 flex-wrap">
             {(['available', 'on-call', 'acw', 'break', 'training'] as AgentState[]).map((s) => (
-              <span key={s} className={cn('h-7 px-2.5 rounded-lg text-[12px] font-medium inline-flex items-center gap-1.5', (st.state === s || (s === 'on-call' && st.state === 'ringing')) ? 'bg-white text-panel' : 'text-white/45')}>
+              <span key={s} className={cn('h-7 px-2.5 rounded-lg text-[12px] font-medium inline-flex items-center gap-1.5', (st.state === s || (s === 'on-call' && st.state === 'ringing')) ? 'bg-white text-panel' : 'text-white/60')}>
                 <span className={cn('size-1.5 rounded-full', STATE_META[s].dot)} />{STATE_META[s].label}
               </span>
             ))}

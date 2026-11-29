@@ -18,7 +18,8 @@ import {
 } from '../../lib/mock/care'
 
 const patientOf = (id: string) => PATIENTS.find((p) => p.id === id) ?? PATIENTS[0]
-const WA = '#25d366'
+// WhatsApp's header green: its brand #25d366 only scores 2:1 under white.
+const WA = '#075e54'
 
 const CH: Record<Channel, { label: string; icon: ReactNode; cls: string }> = {
   whatsapp: { label: 'WhatsApp', icon: <MessageCircle />, cls: 'bg-[var(--wa-chip-bg)] text-[var(--wa-chip-ink)] ring-[var(--wa-chip-ring)]' },
@@ -462,7 +463,7 @@ function BookModal({ open, onClose, patientId, onBooked }: { open: boolean; onCl
       </div>
       <div className="mt-4 grid grid-cols-4 sm:grid-cols-5 gap-2">
         {slots.loading ? Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-9 rounded-xl" />) : (slots.data ?? []).map((s) => (
-          <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums transition cursor-pointer disabled:opacity-35 disabled:line-through disabled:cursor-not-allowed', slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand-200')}>{s.time}</button>
+          <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums transition cursor-pointer disabled:bg-stone-50 disabled:border-transparent disabled:text-stone-500 disabled:line-through disabled:cursor-not-allowed', slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand-200')}>{s.time}</button>
         ))}
       </div>
       <div className="mt-4 text-[12.5px] text-muted">Fee {money(prov.fee)} · membership discounts apply automatically</div>

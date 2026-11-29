@@ -124,7 +124,7 @@ export function ConsoleShell() {
               <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' || role === 'callcentre' ? OPERATOR.name : brand.short}</span>
               <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : role === 'callcentre' ? 'Contact centre · all hospitals' : campusName}</span>
             </span>
-            <ChevronsUpDown className="size-4 text-white/40" />
+            <ChevronsUpDown className="size-4 text-white/60" />
           </button>
           {campusOpen && <>
             <div className="fixed inset-0 z-40" onClick={() => setCampusOpen(false)} />
@@ -146,7 +146,7 @@ export function ConsoleShell() {
       <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 pb-4">
         {sections.map((s) => (
           <div key={s.section} className="mt-4 first:mt-0">
-            <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/35">{s.section}</div>
+            <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/60">{s.section}</div>
             {s.items.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.to === '/app'}
                 className={({ isActive }) => cn('group flex items-center gap-3 h-9 px-3 rounded-lg text-[13.5px] transition relative [&>svg]:size-[18px]',
@@ -192,7 +192,7 @@ export function ConsoleShell() {
           <button onClick={() => setPalette(true)} className="flex-1 min-w-0 max-w-md flex items-center gap-2.5 h-10 px-3.5 rounded-xl bg-stone-100/80 border border-transparent hover:border-line text-sm text-muted transition cursor-pointer">
             <Search className="size-4" />
             <span className="flex-1 text-left truncate">Search patients, MRN, actions…</span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 border border-stone-300 rounded px-1.5 h-5">⌘K</span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-stone-600 border border-stone-300 rounded px-1.5 h-5">⌘K</span>
           </button>
           <div className="flex-1" />
           {aiDown
@@ -311,21 +311,21 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
       <div className="relative w-full max-w-xl bg-panel text-white rounded-2xl shadow-pop overflow-hidden animate-fade-up ring-1 ring-white/10">
         <div className="flex items-center gap-3 px-4 h-14 border-b border-white/10">
           <Search className="size-5 text-white/50" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patients, MRN or type a command…" className="flex-1 bg-transparent outline-none text-[15px] placeholder:text-white/40"
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search patients, MRN or type a command…" className="flex-1 bg-transparent outline-none text-[15px] placeholder:text-white/60"
             onKeyDown={(e) => { if (e.key === 'Escape') onClose(); if (e.key === 'Enter' && items[0]) { nav(items[0].to); onClose() } }} />
-          <button onClick={onClose} className="text-white/40 hover:text-white cursor-pointer"><X className="size-4" /></button>
+          <button onClick={onClose} className="text-white/60 hover:text-white cursor-pointer"><X className="size-4" /></button>
         </div>
         <div className="max-h-[380px] overflow-y-auto sidebar-scroll p-2">
           {items.map((i, idx) => (
             <button key={idx} onClick={() => { nav(i.to); onClose() }} className="w-full flex items-center gap-3 px-3 h-11 rounded-xl hover:bg-white/[0.07] text-left cursor-pointer">
               <span className="size-7 rounded-lg bg-white/[0.07] grid place-items-center text-white/70">{i.icon}</span>
               <span className="flex-1 text-sm">{i.label}</span>
-              <span className="text-[12px] text-white/40">{i.hint}</span>
+              <span className="text-[12px] text-white/60">{i.hint}</span>
             </button>
           ))}
           {!items.length && <div className="p-6 text-center text-sm text-white/50">No matches</div>}
         </div>
-        <div className="px-4 py-2.5 border-t border-white/10 flex items-center gap-4 text-[11.5px] text-white/40">
+        <div className="px-4 py-2.5 border-t border-white/10 flex items-center gap-4 text-[11.5px] text-white/60">
           <span className="flex items-center gap-1.5"><Kbd>↵</Kbd> open</span>
           <span className="flex items-center gap-1.5"><Kbd>esc</Kbd> close</span>
         </div>

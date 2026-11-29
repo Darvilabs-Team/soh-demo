@@ -403,9 +403,9 @@ export function BodyTwinWorkspace({
             {selectedOrgan ? (
               <>
                 <span className="text-teal-300 font-semibold">{selectedOrgan.meta.name}</span>
-                <span className="text-white/35">·</span>
+                <span className="text-white/60">·</span>
                 <span className="font-display text-[18px] leading-none font-semibold tabular-nums">{selectedOrgan.score}</span>
-                <span className="text-white/40">/100</span>
+                <span className="text-white/60">/100</span>
                 <span className={cn(
                   'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold',
                   selectedOrgan.level === 'high' ? 'bg-rose-500/20 text-rose-300' : selectedOrgan.level === 'elevated' ? 'bg-orange-500/20 text-orange-300' : selectedOrgan.level === 'watch' ? 'bg-amber-500/20 text-amber-200' : 'bg-emerald-500/20 text-emerald-300',
@@ -435,7 +435,7 @@ export function BodyTwinWorkspace({
                 <div className="flex items-center gap-2">
                   <span className="text-white/50 uppercase tracking-wider text-[10.5px] font-semibold">Systemic stress</span>
                   <span className="font-display text-[20px] leading-none font-semibold tabular-nums">{computed.overallStress}</span>
-                  <span className="text-white/40">/100</span>
+                  <span className="text-white/60">/100</span>
                   <span className={cn(
                     'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold',
                     overallLevel === 'high' ? 'bg-rose-500/20 text-rose-300' : overallLevel === 'elevated' ? 'bg-orange-500/20 text-orange-300' : overallLevel === 'watch' ? 'bg-amber-500/20 text-amber-200' : 'bg-emerald-500/20 text-emerald-300',
@@ -448,7 +448,7 @@ export function BodyTwinWorkspace({
                 <div className="flex items-center gap-1.5 text-white/80">
                   <HeartPulse className="size-3.5 text-rose-400 animate-pulse" />
                   <span className="font-semibold tabular-nums">{computed.liveHr} bpm</span>
-                  <span className="text-white/45 hidden md:inline">· live pulse</span>
+                  <span className="text-white/60 hidden md:inline">· live pulse</span>
                 </div>
                 {computed.pathways.length > 0 && (
                   <>

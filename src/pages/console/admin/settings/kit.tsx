@@ -449,7 +449,7 @@ export const OPERATOR_TEMPLATE = 'Second Option Health template v3.2'
 export function TemplateNote({ locked, className }: { locked?: boolean; className?: string }) {
   return (
     <p className={cn('mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[12px]', locked ? 'text-ink/70' : 'text-muted', className)} title={locked ? 'Your platform operator has locked this setting for all hospitals on this template. Contact them to request an exception.' : 'Default comes from the operator template; this hospital may override it. Overrides are versioned here.'}>
-      {locked ? <Lock className="size-3 text-ink/60" /> : <span className="size-1.5 rounded-full bg-brand/60" />}
+      {locked ? <Lock className="size-3 text-ink/70" /> : <span className="size-1.5 rounded-full bg-brand/60" />}
       Set by {OPERATOR_TEMPLATE} · {locked ? <b className="font-medium">locked</b> : 'local override allowed'}
     </p>
   )

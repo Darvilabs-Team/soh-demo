@@ -276,7 +276,7 @@ function Security() {
         <div className="divide-y divide-line">
           {sessions.map((s) => (
             <div key={s.id} className="px-5 py-3.5 flex items-center gap-3">
-              <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/60">{s.device.includes('iPhone') || s.device.includes('iPad') ? <Smartphone className="size-4" /> : <Laptop className="size-4" />}</span>
+              <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/70">{s.device.includes('iPhone') || s.device.includes('iPad') ? <Smartphone className="size-4" /> : <Laptop className="size-4" />}</span>
               <div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{s.device}</div><div className="text-[12px] text-muted">{s.place} · {s.current ? 'Active now' : ago(s.last)}</div></div>
               {s.current ? <Badge tone="success" dot>This device</Badge> : <Button size="sm" variant="ghost" loading={busy === s.id} icon={<LogOut className="size-4" />} onClick={() => out(s.id)}>Sign out</Button>}
             </div>

@@ -66,7 +66,7 @@ export const unwrapPhi = (s: string, revealed: boolean) => (revealed ? s.replace
 
 /** Minimal JSON highlighter that keeps PHI masking inside string tokens. */
 export function JsonView({ text, revealed }: { text: string; revealed: boolean }) {
-  if (!text) return <span className="text-white/40 italic">(empty body)</span>
+  if (!text) return <span className="text-white/60 italic">(empty body)</span>
   const out: ReactNode[] = []
   const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/g
   let last = 0

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { Badge, Button, Field, Input, Modal } from '../../../components/ui'
-import { cn } from '../../../lib/utils'
+import { cn, onTone } from '../../../lib/utils'
 import { H, type Rag } from '../../../lib/mock/operator'
 
 export const AXIS = { fontSize: 12, fill: 'var(--chart-axis)' }
@@ -17,7 +17,7 @@ export function HospitalCell({ id, sub, link = false, size = 'md' }: { id: strin
   const mono = h.short.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).slice(0, 2).join('')
   const body = (
     <span className="flex items-center gap-2.5 min-w-0">
-      <span className={cn('shrink-0 rounded-lg grid place-items-center text-white font-semibold', size === 'sm' ? 'size-7 text-[10.5px]' : 'size-8 text-[11.5px]')} style={{ background: h.brand }}>{mono}</span>
+      <span className={cn('shrink-0 rounded-lg grid place-items-center font-semibold', size === 'sm' ? 'size-7 text-[10.5px]' : 'size-8 text-[11.5px]')} style={onTone(h.brand)}>{mono}</span>
       <span className="min-w-0 text-left">
         <span className={cn('block font-medium truncate', link && 'group-hover:text-brand')}>{h.short}</span>
         <span className="block text-[12px] text-muted truncate">{sub ?? `${h.city}, ${h.country}`}</span>

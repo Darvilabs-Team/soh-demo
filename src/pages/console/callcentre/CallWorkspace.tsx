@@ -9,7 +9,7 @@ import {
   AMBULANCE, KB, PLAYBOOKS, PROFILES, ccApi, maskPhone, type CcPatient, type Line, type Scenario, type Sentiment,
 } from '../../../lib/mock/callcentre'
 import { hospitalById, type NetworkHospital } from '../../../lib/mock/network'
-import { cn, fmtDate } from '../../../lib/utils'
+import { cn, deepTone, fmtDate, onTone } from '../../../lib/utils'
 import type { BookResult } from './booking'
 import { BookModal, CallbackModal, MessageModal, RescheduleModal, TicketModal, TransferModal, type MsgKind, type TransferTarget } from './CallModals'
 import { SENTIMENT_META, mmss } from './shared'
@@ -57,7 +57,7 @@ export function RingCard({ ring, agent, onAccept, onDecline }: { ring: Ring; age
   const net = hospitalById(sc.hospitalId)!
   return (
     <Card className="overflow-hidden animate-fade-up ring-2 ring-sky-300/60">
-      <div className="relative p-5 sm:p-6 text-white" style={{ background: `linear-gradient(120deg, ${net.brand}, color-mix(in oklab, ${net.brand} 55%, #0b1d26))` }}>
+      <div className="relative p-5 sm:p-6 text-white" style={{ background: `linear-gradient(120deg, ${deepTone(net.brand)}, color-mix(in oklab, ${deepTone(net.brand)} 55%, #0b1d26))` }}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/80"><PhoneIncoming className="size-4 animate-pulse" /> Incoming call · {net.status === 'pilot' ? 'Pilot hospital' : 'Network DID'}</div>
@@ -183,7 +183,7 @@ export function OnCall({ call, setCall, agent, onEnd }: { call: ActiveCall; setC
             <div className="flex flex-wrap items-start gap-x-6 gap-y-3 justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                  <span className="size-4 rounded text-[9px] font-bold grid place-items-center text-white" style={{ background: h.brand }}>{h.short[0]}</span>
+                  <span className="size-4 rounded text-[9px] font-bold grid place-items-center" style={onTone(h.brand)}>{h.short[0]}</span>
                   {call.dir === 'in' ? 'Inbound' : 'Outbound'} · {h.short} · {sc.queue}
                 </div>
                 <div className="mt-1 text-[20px] font-semibold leading-tight">{call.caller ? call.caller.name : 'Unknown caller'}</div>
@@ -214,7 +214,7 @@ export function OnCall({ call, setCall, agent, onEnd }: { call: ActiveCall; setC
             </div>
             {keypad && (
               <div className="mt-3 rounded-xl bg-white/5 p-3 max-w-xs">
-                <div className="h-8 rounded-lg bg-black/30 px-3 flex items-center font-mono tracking-[0.3em] text-[15px] tabular-nums">{call.dtmf || <span className="text-white/40 tracking-normal text-[12px] font-sans">DTMF tones sent to the far end</span>}</div>
+                <div className="h-8 rounded-lg bg-black/30 px-3 flex items-center font-mono tracking-[0.3em] text-[15px] tabular-nums">{call.dtmf || <span className="text-white/60 tracking-normal text-[12px] font-sans">DTMF tones sent to the far end</span>}</div>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
                   {['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map((k) => <button key={k} type="button" onClick={() => setCall((c) => ({ ...c, dtmf: (c.dtmf + k).slice(-16) }))} className="h-9 rounded-lg bg-white/10 hover:bg-white/20 font-medium cursor-pointer">{k}</button>)}
                 </div>
@@ -407,7 +407,7 @@ export function WrapUp({ call, endedAt, onDone, onExtend, acwLeft }: { call: Act
         <div className="flex flex-wrap items-center gap-4" data-acw>
           <div className="min-w-0">
             <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-amber-700">After-call work</div>
-            <div className="font-semibold text-[17px] mt-0.5 flex items-center gap-2 flex-wrap"><span className="size-4 rounded text-[9px] font-bold text-white grid place-items-center" style={{ background: call.h.brand }}>{call.h.short[0]}</span>{call.h.short} · {call.caller?.name ?? maskPhone(call.phone)}</div>
+            <div className="font-semibold text-[17px] mt-0.5 flex items-center gap-2 flex-wrap"><span className="size-4 rounded text-[9px] font-bold grid place-items-center" style={onTone(call.h.brand)}>{call.h.short[0]}</span>{call.h.short} · {call.caller?.name ?? maskPhone(call.phone)}</div>
             <div className="text-[12.5px] text-muted">Talk {mmss(call.talk)} · hold {mmss(call.hold)} · ended {new Date(endedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>
           </div>
           <div className="ml-auto flex items-center gap-3">

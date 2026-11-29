@@ -197,7 +197,7 @@ function PayloadView({ p, revealed, hl7View, setHl7View }: { p: Payload; reveale
         </div>
         {isHl7 && hl7View === 'parsed' ? <Hl7Segments raw={p.body} revealed={revealed} /> : (
           <pre className="text-[12px] leading-relaxed text-white/85 p-4 overflow-x-auto scroll-thin font-mono max-h-[420px]">
-            {isHl7 ? p.body.split('\r').map((line, i) => <div key={i} className="whitespace-pre"><span className="text-sky-300 font-semibold">{line.slice(0, 3)}</span>{line.slice(3).split('|').map((f, j) => <span key={j}>{j > 0 && <span className="text-white/35">|</span>}<Phi text={f} revealed={revealed} /></span>)}</div>)
+            {isHl7 ? p.body.split('\r').map((line, i) => <div key={i} className="whitespace-pre"><span className="text-sky-300 font-semibold">{line.slice(0, 3)}</span>{line.slice(3).split('|').map((f, j) => <span key={j}>{j > 0 && <span className="text-white/60">|</span>}<Phi text={f} revealed={revealed} /></span>)}</div>)
               : p.kind === 'json' ? <JsonView text={p.body} revealed={revealed} /> : <Phi text={p.body || '(empty body)'} revealed={revealed} />}
           </pre>
         )}
@@ -223,7 +223,7 @@ function Hl7Segments({ raw, revealed }: { raw: string; revealed: boolean }) {
               const key = `${s.name}-${idx}`
               return (
                 <div key={j} className="grid grid-cols-[64px_1fr] sm:grid-cols-[64px_170px_1fr] gap-x-3 px-3 py-1 text-[12px]">
-                  <dt className="font-mono text-white/45">{key}</dt>
+                  <dt className="font-mono text-white/60">{key}</dt>
                   <dd className="hidden sm:block text-white/55 truncate">{HL7_FIELDS[key] ?? ''}</dd>
                   <dd className="font-mono text-white/90 break-all col-span-1"><Phi text={f.replace(/\^/g, ' ^ ').replace(/~/g, '  ~  ')} revealed={revealed} /></dd>
                 </div>

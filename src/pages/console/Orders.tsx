@@ -463,7 +463,7 @@ function LabModal({ open, onClose, onPlaced }: { open: boolean; onClose: () => v
             </div>
             <div className="grid grid-cols-5 gap-1.5">
               {slots.loading ? Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-8 rounded-lg" />) : slots.data?.map((s) => (
-                <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-8 rounded-lg text-[12.5px] tabular-nums font-medium border transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through', slot === s.time && s.available ? 'bg-brand text-white border-brand' : 'border-line hover:border-stone-300')}>{s.time}</button>
+                <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-8 rounded-lg text-[12.5px] tabular-nums font-medium border transition cursor-pointer disabled:cursor-not-allowed disabled:bg-stone-50 disabled:border-transparent disabled:text-stone-500 disabled:line-through', slot === s.time && s.available ? 'bg-brand text-white border-brand' : 'border-line hover:border-stone-300')}>{s.time}</button>
               ))}
             </div>
           </div>

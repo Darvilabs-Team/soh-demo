@@ -312,6 +312,21 @@ input[type="range"] { accent-color: var(--brand); }
 
 /* --- Neutral text ----------------------------------------------------------
    The ramp above inverted for surfaces; these uses are dimmed body text. */
+/* Light: Tailwind's -500/-600 steps are tuned for headings. At the 11-14px the
+   console actually uses them, amber-600 lands at 3.2:1 on a white card and
+   emerald-600 at 3.65:1, and rose-600 slips under AA as soon as the card
+   carries a tint. Darken the *text* use one step; `bg-*` keeps the brighter
+   step, and dark mode remaps these separately below. */
+:root:not([data-theme="dark"]) .text-amber-500,
+:root:not([data-theme="dark"]) .text-amber-600 { color: #bb4d00; }
+:root:not([data-theme="dark"]) .text-emerald-500,
+:root:not([data-theme="dark"]) .text-emerald-600 { color: #007a55; }
+:root:not([data-theme="dark"]) .text-rose-500,
+:root:not([data-theme="dark"]) .text-rose-600 { color: #c70036; }
+:root:not([data-theme="dark"]) .text-sky-600 { color: #0069a8; }
+:root:not([data-theme="dark"]) .text-orange-500,
+:root:not([data-theme="dark"]) .text-orange-600 { color: #ca3500; }
+
 [data-theme="dark"] .text-stone-300 { color: #64787f; }
 [data-theme="dark"] .text-stone-400,
 [data-theme="dark"] .hover\:text-stone-400:hover { color: #879aa1; }

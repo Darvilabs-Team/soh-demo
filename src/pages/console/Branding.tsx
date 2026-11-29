@@ -11,7 +11,7 @@ import { useAsync, useBrand, useToast } from '../../lib/hooks'
 import { adminApi, BANNERS, BRAND_PRESETS, LANGUAGES, RATE_LIMITS, TRAFFIC, WEBHOOKS, WEBSITE_PAGES } from '../../lib/mock/admin'
 import { ORG } from '../../lib/data'
 import { api } from '../../lib/api'
-import { ago, cn, fmtDate } from '../../lib/utils'
+import { ago, cn, fmtDate, inkOn } from '../../lib/utils'
 
 type TabId = 'brand' | 'website' | 'languages' | 'api'
 
@@ -79,7 +79,7 @@ function WhiteLabel() {
                   <button key={p.color} title={p.name} onClick={() => { setBrand({ color: p.color }); setHexDraft(p.color) }}
                     className={cn('relative size-10 rounded-xl transition cursor-pointer hover:scale-105 ring-offset-2', brand.color.toLowerCase() === p.color && 'ring-2 ring-ink')}
                     style={{ background: p.color }}>
-                    {brand.color.toLowerCase() === p.color && <Check className="size-4 text-white absolute inset-0 m-auto" />}
+                    {brand.color.toLowerCase() === p.color && <Check className="size-4 absolute inset-0 m-auto" style={{ color: inkOn(p.color) }} />}
                   </button>
                 ))}
                 <div className="h-10 w-px bg-line mx-1" />
@@ -288,7 +288,7 @@ function Website() {
           <Field label="Meta description" hint={<span className={cn(seo.description.length > 160 && 'text-amber-700')}>{seo.description.length}/160 characters</span>}><Textarea value={seo.description} onChange={(e) => setSeo({ ...seo, description: e.target.value })} className="min-h-[72px]" /></Field>
           <div className="rounded-xl border border-line p-4">
             <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-2">Google preview</div>
-            <div className="text-[12px] text-ink/60">https://{brand.domain}</div>
+            <div className="text-[12px] text-ink/70">https://{brand.domain}</div>
             <div className="text-[17px] text-[var(--serp-link)] leading-snug truncate">{seo.title}</div>
             <div className="text-[13px] text-ink/70 line-clamp-2">{seo.description}</div>
           </div>
