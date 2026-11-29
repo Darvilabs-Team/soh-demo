@@ -49,7 +49,7 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 - Icons: lucide-react, 16–18px.
 - Responsive: must work from 375px wide to 1440px. Tables scroll horizontally on mobile.
 - **AI rules (from client spec, Appendix A):** every AI output carries `AIBadge`, shows `Confidence` where relevant, and requires explicit clinician accept/modify/reject before reaching a patient (`HumanReviewNote`). Patient-facing AI tools show a clear medical disclaimer.
-- Phase 2 features (pharmacy/lab ordering, memberships) are fully built but carry a `PhaseBadge`.
+- Phase 2 features (pharmacy/lab ordering, memberships) are fully built but carry a `PhaseBadge`. Their mock layer is `src/lib/mock/commerce.ts`: `labReports` (result sets, filing, sharing), `orderExtras` (cancellation, refunds, repeat payloads), `partners` (contract, SLA, webhooks, suspension) and `memberships2` (usage, invoices, covered members, plan lifecycle). `Order['status']` in `data.ts` has no `cancelled` member, so a cancellation is held beside the order — read it with `orderExtras.cancellation(id)`, never by widening the union.
 - Currency via `money()` (Rs.). Region: Nepal/India hospital context; names in data.ts.
 
 ## Interactions

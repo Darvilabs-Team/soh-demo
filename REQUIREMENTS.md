@@ -188,7 +188,10 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 | Medicine ordering from e-prescriptions | Pharmacy & labs → *New order from e-prescription*; `/portal/orders` |
 | Lab tests with home collection or clinic | *Book lab test* (staff and patient) |
 | Real-time / milestone tracking | Order drawer stepper + live delivery map |
-| Partner management | Pharmacy & labs → Partners |
+| Lab result delivery | Order drawer → *View report* (analytes, LOINC, reference ranges, previous value, interpretation, *File to chart* / *Share with patient*); patient sees a plain-language version with a disclaimer |
+| Cancellation & refunds | Order drawer → *Cancel order* (reason, refund destination, restocking/collection retention, writes to the billing ledger); patient can cancel their own order |
+| Repeat orders | *Reorder* on a completed order; *Order again* in the patient's past orders |
+| Partner management | Pharmacy & labs → Partners; partner row opens SLA history, contract, recent orders, webhook log, *Suspend routing* |
 | Status notifications (app, SMS, WhatsApp) | Order drawer; patient order notification toggles |
 
 ## 17. Enhanced patient AI screening
@@ -224,9 +227,11 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 | Requirement | Where |
 |---|---|
 | Bundled membership plans | Membership plans → plan builder |
-| Automatic benefits at point of service | Booking and order discounts; "Benefits applied at point of service" card |
-| Family membership | Family Care plan; `/portal/family` |
-| Usage tracking & auto-renewal | `/portal/membership` meters; members table |
+| Automatic benefits at point of service | Booking and order discounts; "Benefits applied at point of service" card. The patient checkout reads the live plan, so editing a plan in the console changes what the patient is charged |
+| Family membership | Family Care plan; `/portal/family`; member drawer → Family (seats, add/remove dependants); patient *Add a family member* |
+| Usage tracking & auto-renewal | `/portal/membership` meters; members table; member drawer → Usage / Billing / Activity |
+| Plan lifecycle | Member drawer → *Change plan* (pro-rated), *Pause*, *Cancel*; patient *Pause my plan* and *Cancel membership* with a retention step |
+| Membership billing history | Member drawer → Billing; `/portal/membership` → Membership billing |
 
 ## 21. Regional-language AI
 

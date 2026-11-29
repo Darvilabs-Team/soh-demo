@@ -78,7 +78,7 @@ More screens worth showing if there is time:
 
 `REQUIREMENTS.md` maps every section of the requirements doc to the screen that covers it.
 
-Phase-2 items from the doc (pharmacy & lab ordering, memberships) are fully clickable and carry a **Phase 2** badge.
+Phase-2 items from the doc (pharmacy & lab ordering, memberships) are fully clickable and carry a **Phase 2** badge. Worth showing: a report-ready lab order opens the actual result set — reference ranges, previous values, an interpretation, *File to chart* — and the patient sees the same report in plain language. Orders can be cancelled with a real refund breakdown, partner rows open SLA history and the webhook log, and a member row opens usage, family seats, billing and *Change plan / Pause / Cancel*. Editing a plan in **Membership plans** changes what the patient is charged at checkout in `/portal/orders`.
 
 ## Code map
 

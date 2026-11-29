@@ -1,16 +1,22 @@
 import { useState } from 'react'
-import { ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, Crown, Gift, HeartPulse, PiggyBank, RefreshCw, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import {
-  Avatar, Badge, Button, Card, CardHeader, Modal, PageHeader, PhaseBadge, Progress, Segmented, Skeleton, Toggle,
+  ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, Crown, FileText, Gift, HeartPulse, Pause, PiggyBank, Play, Receipt, RefreshCw, ShieldCheck, Sparkles,
+  UserPlus, Users, X,
+} from 'lucide-react'
+import {
+  Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, StatusBadge, Textarea, Toggle,
 } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import { PLANS } from '../../lib/data'
-import { useAsync, useToast } from '../../lib/hooks'
+import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, money } from '../../lib/utils'
+import { memberships, memberships2, type CoveredPerson, type MemberDetail } from '../../lib/mock/commerce'
 import * as M from '../../lib/mock/portal2'
 
 type Plan = (typeof PLANS)[number]
+/** Rajesh is member mb1 in the practice's membership ledger. */
+const ME = 'mb1'
 
 export default function PMembership() {
   const { member } = usePortalMember()
@@ -18,9 +24,24 @@ export default function PMembership() {
   const [auto, setAuto] = useState(M.MEMBERSHIP.autoRenew)
   const [checkout, setCheckout] = useState<Plan | null>(null)
   const [current, setCurrent] = useState(M.MEMBERSHIP.plan)
+  const [pausing, setPausing] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [paused, setPaused] = useState<string | null>(null)
+  const [ended, setEnded] = useState(false)
   const toast = useToast()
   const m = M.MEMBERSHIP
   const cur = plans?.find((p) => p.name === current)
+  const detail = useAsync<MemberDetail>(() => memberships2.detail(ME, current, cur?.price ?? m.price), [current, cur?.price])
+  const seats = cur ? memberships.benefits(cur.id).maxMembers : 1
+  const covered = detail.data?.covered ?? []
+  const renews = paused ?? m.renews
+
+  const addCovered = async (c: Omit<CoveredPerson, 'usedCredits'>) => {
+    const next = await memberships2.addCovered(ME, c)
+    detail.setData((x) => (x ? { ...x, covered: next } : x))
+    toast.success(`${c.name.split(' ')[0]} is now covered by your ${current} plan`)
+  }
 
   return (
     <div>
@@ -28,18 +49,60 @@ export default function PMembership() {
         subtitle={`Benefits, savings and plan options${member.relation !== 'Self' ? ` · viewing ${member.name.split(' ')[0]}` : ''}.`}
         actions={<Button variant="secondary" icon={<Gift className="size-4" />} onClick={() => toast.success('Invite link copied — friends get 1 month free, you get Rs. 1,000 credit')}>Refer a friend</Button>} />
 
+      {(paused || ended) && (
+        <div className={cn('rounded-2xl border px-5 py-4 mb-6 flex flex-wrap items-center gap-3 animate-fade-up', ended ? 'border-stone-300 bg-stone-50' : 'border-amber-200 bg-amber-50')}>
+          <span className={cn('size-10 rounded-xl grid place-items-center shrink-0', ended ? 'bg-stone-200 text-ink/60' : 'bg-amber-100 text-amber-700')}>{ended ? <X className="size-5" /> : <Pause className="size-5" />}</span>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-[14.5px]">{ended ? 'Your membership is ending' : 'Your plan is paused'}</div>
+            <div className="text-[13px] text-muted">{ended ? `Benefits stay active until ${fmtDate(m.renews)}. Your records and care team stay exactly as they are.` : `Billing is on hold until ${fmtDate(paused!)}. Your remote monitoring keeps running — safety is never paused.`}</div>
+          </div>
+          <Button variant={ended ? 'primary' : 'secondary'} icon={ended ? <RefreshCw className="size-4" /> : <Play className="size-4" />} onClick={async () => { if (ended) { setEnded(false); setAuto(true); await memberships2.setStatus(ME, 'active'); toast.success('Welcome back — your membership continues') } else { setPaused(null); await memberships2.pause(ME, 0); toast.success('Plan resumed · benefits active again') } }}>
+            {ended ? 'Keep my plan' : 'Resume now'}
+          </Button>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-[1.15fr_1fr] gap-6">
         <div className="space-y-4">
-          <MemberCard plan={current} color={cur?.color ?? '#e5484d'} number={m.number} since={m.since} renews={m.renews} />
+          <MemberCard plan={current} color={cur?.color ?? '#e5484d'} number={m.number} since={m.since} renews={renews} paused={Boolean(paused)} />
           <Card className="p-5 animate-fade-up">
-            <Toggle checked={auto} onChange={(v) => { setAuto(v); toast.info(v ? 'Auto-renew on · next charge ' + fmtDate(m.renews) : 'Auto-renew off · plan ends ' + fmtDate(m.renews)) }} label="Auto-renew" description={auto ? `Renews ${fmtDate(m.renews)} · ${money(cur?.price ?? m.price)} from Card •• 4021` : `Your plan ends on ${fmtDate(m.renews)}. Benefits stop after that date.`} />
+            <Toggle checked={auto && !ended} onChange={(v) => { setAuto(v); setEnded(false); toast.info(v ? 'Auto-renew on · next charge ' + fmtDate(renews) : 'Auto-renew off · plan ends ' + fmtDate(renews)) }} label="Auto-renew" description={auto && !ended ? `Renews ${fmtDate(renews)} · ${money(cur?.price ?? m.price)} from Card •• 4021` : `Your plan ends on ${fmtDate(m.renews)}. Benefits stop after that date.`} />
+            <div className="mt-4 pt-4 border-t border-line flex flex-wrap gap-2">
+              {!paused && !ended && <Button size="sm" variant="secondary" icon={<Pause className="size-3.5" />} onClick={() => setPausing(true)}>Pause my plan</Button>}
+              {!ended && <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<X className="size-3.5" />} onClick={() => setCancelling(true)}>Cancel membership</Button>}
+            </div>
           </Card>
           <Card className="p-5 animate-fade-up">
-            <div className="flex items-center gap-2 font-semibold text-[15px]"><Users className="size-4 text-brand" /> Members covered</div>
-            <div className="mt-3 flex items-center gap-3">
-              {m.covered.map((c) => <div key={c} className="flex items-center gap-2.5"><Avatar name={c} size={34} /><div><div className="text-sm font-medium">{c}</div><div className="text-[12px] text-muted">Primary member</div></div></div>)}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 font-semibold text-[15px]"><Users className="size-4 text-brand" /> Members covered</div>
+              <span className="text-[12.5px] text-muted tabular-nums">{covered.length + 1} of {seats} seat{seats > 1 ? 's' : ''}</span>
             </div>
-            <p className="text-[12.5px] text-muted mt-3">Heart Care Plus is an individual plan. Kamala and Aarohi are covered by your Family Care plan.</p>
+            <div className="mt-3 space-y-2.5">
+              <div className="flex items-center gap-2.5"><Avatar name={m.covered[0]} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-medium">{m.covered[0]}</div><div className="text-[12px] text-muted">Primary member</div></div><Badge tone="brand">You</Badge></div>
+              {covered.map((c) => (
+                <div key={c.name} className="flex items-center gap-2.5"><Avatar name={c.name} size={34} /><div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{c.name}</div><div className="text-[12px] text-muted">{c.relation} · {c.age} yrs</div></div><Badge tone="success">Covered</Badge></div>
+              ))}
+            </div>
+            {seats > covered.length + 1 ? (
+              <Button size="sm" variant="secondary" className="mt-4 w-full" icon={<UserPlus className="size-3.5" />} onClick={() => setAdding(true)}>Add a family member</Button>
+            ) : (
+              <p className="text-[12.5px] text-muted mt-3">{current} covers {seats === 1 ? 'one person' : `${seats} people`}. Kamala and Aarohi are covered by the household's Family Care plan — switch below to bring everyone onto one plan.</p>
+            )}
+          </Card>
+          <Card className="animate-fade-up">
+            <CardHeader title="Membership billing" subtitle="Every charge on this plan" icon={<Receipt />} />
+            <div className="divide-y divide-line">
+              {detail.loading ? <div className="p-5 space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10 rounded-xl" />)}</div>
+                : detail.data?.invoices.length === 0 ? <div className="px-5 pb-5"><EmptyState icon={<Receipt />} title="No charges yet" body="Your first membership invoice appears here after the plan renews." /></div>
+                : detail.data?.invoices.map((inv) => (
+                  <div key={inv.id} className="px-5 py-3 flex items-center gap-3">
+                    <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/60 shrink-0"><FileText className="size-4" /></span>
+                    <div className="flex-1 min-w-0"><div className="text-[13px] font-medium">{fmtDate(inv.date)}</div><div className="text-[12px] text-muted truncate">{inv.period} · {inv.method}</div></div>
+                    <div className="text-[13px] tabular-nums font-medium">{money(inv.amount)}</div>
+                    <StatusBadge status={inv.status} />
+                  </div>
+                ))}
+            </div>
           </Card>
         </div>
 
@@ -88,19 +151,102 @@ export default function PMembership() {
           })}
         </div>
       </section>
-      {checkout && <Checkout plan={checkout} from={cur} onClose={() => setCheckout(null)} onDone={(n) => setCurrent(n)} />}
+      {checkout && <Checkout plan={checkout} from={cur} onClose={() => setCheckout(null)} onDone={(n) => { setCurrent(n); setEnded(false); setAuto(true) }} />}
+      <PauseModal open={pausing} renews={m.renews} onClose={() => setPausing(false)} onDone={(until) => { setPaused(until); setPausing(false) }} />
+      <CancelModal open={cancelling} plan={current} renews={m.renews} saved={m.savings.total} onClose={() => setCancelling(false)} onDone={() => { setEnded(true); setAuto(false); setCancelling(false) }} />
+      <AddMemberModal open={adding} plan={current} onClose={() => setAdding(false)} onAdd={async (c) => { await addCovered(c); setAdding(false) }} />
     </div>
   )
 }
 
-function MemberCard({ plan, color, number, since, renews }: { plan: string; color: string; number: string; since: string; renews: string }) {
+// ---------------------------------------------------------------------------
+function PauseModal({ open, renews, onClose, onDone }: { open: boolean; renews: string; onClose: () => void; onDone: (until: string) => void }) {
+  const [months, setMonths] = useState(2)
+  const [run, pending] = useAction(memberships2.pause, { success: (r) => `Plan paused · billing resumes ${fmtDate(r.until)}` })
+  const until = new Date(Date.now() + months * 30 * 864e5).toISOString()
+  return (
+    <Modal open={open} onClose={onClose} size="sm" title="Pause your plan" subtitle="Keep your membership without paying while you are away"
+      footer={<><Button variant="ghost" onClick={onClose}>Not now</Button><Button loading={pending} onClick={async () => { const r = await run(ME, months); onDone(r.until) }}>Pause for {months} month{months > 1 ? 's' : ''}</Button></>}>
+      <div className="space-y-4">
+        <Segmented value={String(months)} onChange={(v) => setMonths(Number(v))} className="w-full [&>button]:flex-1 [&>button]:justify-center" options={[{ id: '1', label: '1 month' }, { id: '2', label: '2 months' }, { id: '3', label: '3 months' }]} />
+        <ul className="space-y-2 text-[13px]">
+          <li className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0 mt-0.5" />Your remote monitoring and alerts keep running.</li>
+          <li className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0 mt-0.5" />Your member number and records are untouched.</li>
+          <li className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0 mt-0.5" />You can resume any time, from this page.</li>
+        </ul>
+        <div className="rounded-xl bg-stone-50 border border-line px-4 py-3 text-[13px] space-y-1">
+          <div className="flex justify-between"><span className="text-muted">No charge on</span><span>{fmtDate(renews)}</span></div>
+          <div className="flex justify-between font-semibold"><span>Billing resumes</span><span>{fmtDate(until)}</span></div>
+        </div>
+        <p className="text-[12px] text-muted">Consultation credits do not carry over across a pause.</p>
+      </div>
+    </Modal>
+  )
+}
+
+function CancelModal({ open, plan, renews, saved, onClose, onDone }: { open: boolean; plan: string; renews: string; saved: number; onClose: () => void; onDone: () => void }) {
+  const REASONS = ['It costs too much', "I'm not using the benefits", "I'm moving away", 'My employer now covers my care', 'Something else']
+  const [step, setStep] = useState<'offer' | 'reason'>('offer')
+  const [reason, setReason] = useState(REASONS[0])
+  const [note, setNote] = useState('')
+  const toast = useToast()
+  const [run, pending] = useAction(memberships2.setStatus, { success: 'Membership cancelled · benefits run to the end of your paid period' })
+  const close = () => { setStep('offer'); onClose() }
+  return (
+    <Modal open={open} onClose={close} title={step === 'offer' ? 'Before you go' : 'Cancel membership'} subtitle={step === 'offer' ? `You have saved ${money(saved)} on ${plan} so far` : 'Tell us why, so we can do better'}
+      footer={step === 'offer'
+        ? <><Button variant="ghost" onClick={() => setStep('reason')}>Continue to cancel</Button><Button icon={<Pause className="size-4" />} onClick={() => { close(); toast.info('Use “Pause my plan” to keep your membership without paying') }}>Pause instead</Button></>
+        : <><Button variant="ghost" onClick={close}>Keep my plan</Button><Button variant="danger" loading={pending} onClick={async () => { await run(ME, 'cancelled', note || reason); onDone() }}>Cancel membership</Button></>}>
+      {step === 'offer' ? (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+            <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider font-semibold text-emerald-800"><PiggyBank className="size-3.5" />What you would give up</div>
+            <div className="font-display text-[30px] tabular-nums text-emerald-900 mt-1">{money(saved)}</div>
+            <p className="text-[13px] text-emerald-800">saved so far on consultations, lab tests and medicines.</p>
+          </div>
+          <ul className="space-y-2 text-[13px]">
+            <li className="flex gap-2"><HeartPulse className="size-4 text-brand shrink-0 mt-0.5" />Your cardiac nurse stops reviewing your daily readings.</li>
+            <li className="flex gap-2"><Sparkles className="size-4 text-brand shrink-0 mt-0.5" />Pharmacy and lab discounts stop applying at checkout.</li>
+            <li className="flex gap-2"><ShieldCheck className="size-4 text-brand shrink-0 mt-0.5" />Your records, prescriptions and care team stay exactly as they are.</li>
+          </ul>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <Field label="Why are you leaving?"><Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Anything else?" hint="Optional — it goes straight to the care team"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <div className="rounded-xl bg-stone-50 border border-line px-4 py-3 text-[13px]">Benefits stay active until <b>{fmtDate(renews)}</b>. You will not be charged again.</div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function AddMemberModal({ open, plan, onClose, onAdd }: { open: boolean; plan: string; onClose: () => void; onAdd: (c: Omit<CoveredPerson, 'usedCredits'>) => Promise<void> }) {
+  const [f, setF] = useState({ name: '', relation: 'Spouse', age: '52' })
+  const [busy, setBusy] = useState(false)
+  return (
+    <Modal open={open} onClose={onClose} size="sm" title="Add a family member" subtitle={`They share every benefit of ${plan}`}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!f.name.trim() || !(Number(f.age) > 0)} onClick={async () => { setBusy(true); await onAdd({ name: f.name.trim(), relation: f.relation, age: Number(f.age) }); setBusy(false); setF({ name: '', relation: 'Spouse', age: '52' }) }}>Add to my plan</Button></>}>
+      <div className="space-y-3">
+        <Field label="Full name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Kamala Shrestha" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Relationship"><Select value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })}>{['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Other dependant'].map((r) => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Age"><Input type="number" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value })} /></Field>
+        </div>
+        <p className="text-[12.5px] text-muted">They get a portal invite by SMS. Nothing in your record is shared with them, and nothing in theirs with you, unless you both agree.</p>
+      </div>
+    </Modal>
+  )
+}
+
+function MemberCard({ plan, color, number, since, renews, paused }: { plan: string; color: string; number: string; since: string; renews: string; paused?: boolean }) {
   return (
     <div className="relative rounded-3xl p-6 md:p-7 text-white overflow-hidden shadow-pop animate-fade-up min-h-[230px] md:min-h-[270px] w-full flex flex-col" style={{ background: `linear-gradient(135deg, #0b1d26 0%, ${deepTone(color)} 140%)` }}>
       <div className="absolute -right-16 -top-20 size-72 rounded-full opacity-30 blur-2xl" style={{ background: color }} />
       <div className="absolute right-6 bottom-6 opacity-10"><HeartPulse className="size-40" /></div>
       <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_40%,rgba(255,255,255,0.12)_50%,transparent_60%)]" />
       <div className="relative flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-white/70 font-semibold"><Crown className="size-4 text-amber-300" /> Meridian Member</span>
+        <span className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-white/70 font-semibold"><Crown className="size-4 text-amber-300" /> Meridian Member{paused && <span className="normal-case tracking-normal rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">Paused</span>}</span>
         <span className="text-[12px] text-white/70">Since {fmtDate(since, { month: 'short', year: 'numeric' })}</span>
       </div>
       <div className="relative mt-auto">
@@ -108,7 +254,7 @@ function MemberCard({ plan, color, number, since, renews }: { plan: string; colo
         <div className="mt-4 text-[17px] md:text-[19px] tabular-nums tracking-[0.18em] text-white/90">{number}</div>
         <div className="mt-3 flex items-end justify-between text-[12px] text-white/70">
           <div><div className="uppercase tracking-wider text-[10px] text-white/50">Member</div><div className="text-white font-medium text-[13px]">RAJESH K SHRESTHA</div></div>
-          <div className="text-right"><div className="uppercase tracking-wider text-[10px] text-white/50">Renews</div><div className="text-white font-medium text-[13px]">{fmtDate(renews, { day: '2-digit', month: '2-digit', year: '2-digit' })}</div></div>
+          <div className="text-right"><div className="uppercase tracking-wider text-[10px] text-white/50">{paused ? 'Resumes' : 'Renews'}</div><div className="text-white font-medium text-[13px]">{fmtDate(renews, { day: '2-digit', month: '2-digit', year: '2-digit' })}</div></div>
         </div>
       </div>
     </div>

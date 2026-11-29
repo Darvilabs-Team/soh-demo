@@ -1,28 +1,40 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
-  Bike, Check, CheckCircle2, Clock, FlaskConical, Home, MapPin, MessageCircle, Package, Phone, Pill, ShieldCheck, ShoppingBag, Smartphone, Star, Store, Truck,
+  AlertTriangle, Bike, Check, CheckCircle2, Clock, Download, FileText, FlaskConical, Home, Info, MapPin, MessageCircle, Package, Phone, Pill, RotateCcw, ShieldCheck,
+  ShoppingBag, Smartphone, Sparkles, Star, Store, Truck, X,
 } from 'lucide-react'
 import {
-  Badge, Button, Card, CardHeader, Checkbox, EmptyState, Modal, PageHeader, PhaseBadge, Segmented, SkeletonRows, StatusBadge, Tabs, Toggle,
+  Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Modal, PageHeader, PhaseBadge, Segmented, Select, SkeletonRows, StatusBadge, Tabs, Toggle,
 } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
 import { PRESCRIPTIONS, type Order } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { ago, cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
+import { labReports, memberships, orderExtras, refundableAmount, type LabReport } from '../../lib/mock/commerce'
 import * as M from '../../lib/mock/portal2'
 
 type Tab = 'meds' | 'lab' | 'orders'
-const DISCOUNT = 0.1
+// Rajesh is on Heart Care Plus (m2). Reading the live plan means an admin editing
+// the plan in the console changes what the patient is charged here.
+const MY_PLAN = { id: 'm2', name: 'Heart Care Plus' }
+const planBenefits = () => memberships.benefits(MY_PLAN.id)
 const inMins = (m: number) => new Date(Date.now() + m * 60000).toISOString()
 
 export default function POrders() {
   const { member } = usePortalMember()
   const [tab, setTab] = useState<Tab>('meds')
   const { data, loading, setData } = useAsync(() => api.orders(), [])
+  const [, force] = useState(0)
+  const [report, setReport] = useState<Order | null>(null)
+  const [cancelling, setCancelling] = useState<Order | null>(null)
   const mine = (data ?? []).filter((o) => o.patientId === 'u1')
-  const active = mine.filter((o) => !['delivered', 'report-ready'].includes(o.status))
+  const active = mine.filter((o) => !['delivered', 'report-ready'].includes(o.status) && !orderExtras.isCancelled(o.id))
+  const history = [...mine.filter((o) => ['delivered', 'report-ready'].includes(o.status) || orderExtras.isCancelled(o.id)), ...PAST]
   const placed = (o: Order) => { setData((d) => [o, ...(d ?? [])]); setTab('orders') }
+  const [repeat, repeating] = useAction(api.placeOrder, { success: (r) => `Reordered · ${r.id} with ${r.partner}` })
+  const again = async (src: Order) => placed(await repeat(orderExtras.repeat(src)))
 
   return (
     <div>
@@ -37,24 +49,123 @@ export default function POrders() {
       {tab === 'orders' && (
         <div className="grid xl:grid-cols-[1fr_340px] gap-6">
           <div className="space-y-4 min-w-0">
-            {loading ? <Card><SkeletonRows rows={3} /></Card> : active.length === 0 ? <Card><EmptyState icon={<Package />} title="No active orders" body="Orders you place will appear here with live tracking." /></Card> : active.map((o) => <ActiveOrder key={o.id} o={o} />)}
+            {loading ? <Card><SkeletonRows rows={3} /></Card> : active.length === 0 ? <Card><EmptyState icon={<Package />} title="No active orders" body="Orders you place will appear here with live tracking." /></Card> : active.map((o) => <ActiveOrder key={o.id} o={o} onCancel={() => setCancelling(o)} />)}
             <Card className="animate-fade-up">
-              <CardHeader title="Past orders" icon={<ShoppingBag />} />
+              <CardHeader title="Past orders" subtitle="Reports are saved to your records automatically" icon={<ShoppingBag />} />
               <div className="divide-y divide-line">
-                {[...mine.filter((o) => ['delivered', 'report-ready'].includes(o.status)), ...PAST].map((o) => (
-                  <div key={o.id} className="px-5 py-3.5 flex items-center gap-3">
-                    <span className="size-9 rounded-lg bg-stone-100 grid place-items-center text-ink/70">{o.kind === 'lab' ? <FlaskConical className="size-4" /> : <Pill className="size-4" />}</span>
-                    <div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{o.items.join(', ')}</div><div className="text-[12px] text-muted">{o.id} · {o.partner} · {fmtDate(o.created)}</div></div>
-                    <div className="text-right"><div className="text-sm tabular-nums font-medium">{money(o.total)}</div><StatusBadge status={o.status} /></div>
-                  </div>
-                ))}
+                {history.map((o) => {
+                  const cancelled = orderExtras.cancellation(o.id)
+                  return (
+                    <div key={o.id} className="px-5 py-3.5 flex flex-wrap items-center gap-3">
+                      <span className={cn('size-9 rounded-lg grid place-items-center shrink-0', cancelled ? 'bg-stone-100 text-stone-500' : o.kind === 'lab' ? 'bg-ai-50 text-ai' : 'bg-brand-50 text-brand')}>{o.kind === 'lab' ? <FlaskConical className="size-4" /> : <Pill className="size-4" />}</span>
+                      <div className="flex-1 min-w-[160px]"><div className="text-sm font-medium truncate">{o.items.join(', ')}</div><div className="text-[12px] text-muted">{o.id} · {o.partner} · {fmtDate(o.created)}{cancelled && ` · refunded ${money(cancelled.refund)}`}</div></div>
+                      <div className="text-right"><div className="text-sm tabular-nums font-medium">{money(o.total)}</div><StatusBadge status={cancelled ? 'cancelled' : o.status} /></div>
+                      <div className="flex gap-2 ml-auto sm:ml-0">
+                        {!cancelled && o.kind === 'lab' && o.status === 'report-ready' && <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setReport(o)}>View report</Button>}
+                        {o.kind === 'pharmacy' && <Button size="sm" variant="outline" loading={repeating} icon={<RotateCcw className="size-3.5" />} onClick={() => again(o)}>Order again</Button>}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </Card>
           </div>
           <NotifyPrefs />
         </div>
       )}
+      {report && <PatientReportModal o={report} onClose={() => setReport(null)} />}
+      {cancelling && <CancelOrderModal o={cancelling} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); force((x) => x + 1) }} />}
     </div>
+  )
+}
+
+// ------------------------------------------------------------------ Report
+function PatientReportModal({ o, onClose }: { o: Order; onClose: () => void }) {
+  const nav = useNavigate()
+  const [r] = useState<LabReport>(() => labReports.get(o))
+  const [dl, downloading] = useAction(labReports.download, { success: (x) => `${x.file} saved to your device` })
+  const flat = r.panels.flatMap((p) => p.analytes)
+  const out = flat.filter((a) => a.flag !== 'normal')
+  return (
+    <Modal open onClose={onClose} size="lg" title="Your lab report" subtitle={`${o.id} · ${o.partner} · ${fmtDate(r.reported)}`}
+      footer={<>
+        <Button variant="ghost" loading={downloading} icon={<Download className="size-4" />} onClick={() => dl(o.id)}>Download</Button>
+        <span className="flex-1" />
+        <Button variant="secondary" onClick={() => nav('/portal/records')}>Open in <span className="hidden sm:inline">my </span>records</Button>
+        <Button onClick={onClose}>Done</Button>
+      </>}>
+      <div className="space-y-5">
+        <div className="rounded-2xl ai-border ai-gradient p-4">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider font-semibold text-ai"><Sparkles className="size-3.5" />What this means</div>
+          <p className="text-[14px] leading-relaxed mt-2">{r.plain}</p>
+          <ul className="mt-3 space-y-1.5">
+            {r.advice.map((a) => <li key={a} className="text-[13px] flex gap-2"><Check className="size-4 text-ai shrink-0 mt-0.5" />{a}</li>)}
+          </ul>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 text-center">
+          <div className="rounded-xl border border-line py-3"><div className="font-display text-[22px] tabular-nums">{flat.length}</div><div className="text-[11.5px] text-muted">values measured</div></div>
+          <div className="rounded-xl border border-line py-3"><div className="font-display text-[22px] tabular-nums text-emerald-700">{flat.length - out.length}</div><div className="text-[11.5px] text-muted">in normal range</div></div>
+          <div className="rounded-xl border border-line py-3"><div className="font-display text-[22px] tabular-nums text-amber-700">{out.length}</div><div className="text-[11.5px] text-muted">outside range</div></div>
+        </div>
+
+        {r.panels.map((pan) => (
+          <div key={pan.name}>
+            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">{pan.name}</div>
+            <div className="rounded-2xl border border-line divide-y divide-line">
+              {pan.analytes.map((a) => (
+                <div key={a.name} className="px-4 py-3 flex items-center gap-3">
+                  <span className={cn('size-2.5 rounded-full shrink-0', a.flag === 'normal' ? 'bg-emerald-500' : a.flag === 'critical' ? 'bg-rose-500' : 'bg-amber-400')} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13.5px] font-medium">{a.name}</div>
+                    <div className="text-[12px] text-muted">Normal range {a.range}{a.unit && ` ${a.unit}`}{a.prev && ` · last time ${a.prev}`}</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className={cn('text-[15px] font-semibold tabular-nums', a.flag === 'normal' ? 'text-ink' : a.flag === 'critical' ? 'text-rose-700' : 'text-amber-700')}>{a.value} <span className="text-[11.5px] font-normal text-muted">{a.unit}</span></div>
+                    <div className="text-[11.5px] text-muted">{a.flag === 'normal' ? 'Normal' : a.flag === 'low' ? 'Below range' : a.flag === 'high' ? 'Above range' : 'Needs attention'}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        <div className="rounded-xl bg-stone-50 border border-line px-4 py-3 text-[12.5px] text-muted flex gap-2.5">
+          <Info className="size-4 shrink-0 mt-0.5" />
+          <span>Verified by {r.verifiedBy}. This plain-language summary is generated to help you understand your results — it is not a diagnosis and does not replace your doctor's advice. Your care team has already received this report.</span>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+// ------------------------------------------------------------------ Cancel
+function CancelOrderModal({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: () => void }) {
+  const REASONS = ['I no longer need it', 'I ordered by mistake', 'My doctor changed my prescription', 'It is taking too long', 'I will collect it myself']
+  const [reason, setReason] = useState(REASONS[0])
+  const [refundTo, setRefundTo] = useState('Original payment method')
+  const refund = refundableAmount(o)
+  const [run, pending] = useAction(orderExtras.cancel, { success: (c) => `${c.orderId} cancelled · ${money(c.refund)} on the way back to you` })
+  return (
+    <Modal open onClose={onClose} size="sm" title={`Cancel ${o.kind === 'lab' ? 'this booking' : 'this order'}`} subtitle={`${o.id} · ${o.partner}`}
+      footer={<><Button variant="ghost" onClick={onClose}>Keep it</Button><Button variant="danger" loading={pending} onClick={async () => { await run(o, reason, refundTo, 'Patient'); onDone() }}>Cancel & refund</Button></>}>
+      <div className="space-y-4">
+        {refund < o.total && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12.5px] text-amber-900 flex gap-2.5">
+            <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+            <span>{o.kind === 'pharmacy' ? 'Your order has already left the pharmacy, so a small restocking fee applies.' : 'Your sample has already been collected, so part of the test fee cannot be refunded.'}</span>
+          </div>
+        )}
+        <Field label="Why are you cancelling?"><Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+        <Field label="Refund to"><Select value={refundTo} onChange={(e) => setRefundTo(e.target.value)}><option>Original payment method</option><option>Membership credit</option></Select></Field>
+        <div className="rounded-2xl bg-stone-50 border border-line p-4 text-[13.5px] space-y-1.5">
+          <div className="flex justify-between"><span className="text-muted">You paid</span><span className="tabular-nums">{money(o.total)}</span></div>
+          {refund < o.total && <div className="flex justify-between text-amber-700"><span>Non-refundable</span><span className="tabular-nums">−{money(o.total - refund)}</span></div>}
+          <div className="flex justify-between font-semibold border-t border-line pt-2"><span>Back to you</span><span className="tabular-nums">{money(refund)}</span></div>
+          <div className="text-[12px] text-muted pt-1">{refundTo === 'Membership credit' ? 'Credit is available immediately.' : 'Refunds take 3–5 working days to reach your account.'}</div>
+        </div>
+      </div>
+    </Modal>
   )
 }
 const PAST: Order[] = [
@@ -72,8 +183,9 @@ function MedsFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
   const [done, setDone] = useState<Order | null>(null)
   const [place, pending] = useAction(api.placeOrder, { success: (o) => `Order ${o.id} placed` })
   const offer = M.PHARMACY_OFFERS.find((o) => o.partner === partner)!
+  const pct = planBenefits().pharmacyPct
   const sub = Math.round(sel.reduce((a, d) => a + (M.DRUG_PRICES[d] ?? 500), 0) * offer.factor)
-  const disc = Math.round(sub * DISCOUNT)
+  const disc = Math.round((sub * pct) / 100)
   const tot = sub - disc + offer.delivery
   const submit = async () => {
     const items = rx.items.filter((i) => sel.includes(i.drug)).map((i) => `${i.drug} ${i.strength} ×${i.freq.includes('Twice') ? 60 : 30}`)
@@ -102,7 +214,7 @@ function MedsFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
           <CardHeader title="2. Choose a pharmacy" subtitle="Partner pharmacies near you" icon={<Store />} />
           <div className="px-5 pb-5 grid md:grid-cols-3 gap-3">
             {M.PHARMACY_OFFERS.map((o) => {
-              const price = Math.round(sel.reduce((a, d) => a + (M.DRUG_PRICES[d] ?? 500), 0) * o.factor * (1 - DISCOUNT)) + o.delivery
+              const price = Math.round(sel.reduce((a, d) => a + (M.DRUG_PRICES[d] ?? 500), 0) * o.factor * (1 - pct / 100)) + o.delivery
               return (
                 <button key={o.partner} onClick={() => setPartner(o.partner)} className={cn('text-left rounded-2xl border p-4 transition cursor-pointer', partner === o.partner ? 'border-brand bg-brand-50 ring-4 ring-brand/10' : 'border-line hover:border-stone-300')}>
                   <div className="flex items-center justify-between"><span className="font-semibold text-[14px]">{o.partner}</span>{partner === o.partner && <CheckCircle2 className="size-5 text-brand" />}</div>
@@ -131,7 +243,7 @@ function MedsFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
           <h3 className="font-semibold">Order summary</h3>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-muted">{sel.length} medicines · {partner.split(' ')[0]}</span><span className="tabular-nums">{money(sub)}</span></div>
-            <div className="flex justify-between text-emerald-700"><span>Heart Care Plus · 10% off</span><span className="tabular-nums">− {money(disc)}</span></div>
+            {pct > 0 && <div className="flex justify-between text-emerald-700"><span className="flex items-center gap-1.5"><Sparkles className="size-3.5" />{MY_PLAN.name} · {pct}% off</span><span className="tabular-nums">− {money(disc)}</span></div>}
             <div className="flex justify-between"><span className="text-muted">Delivery</span><span className="tabular-nums">{offer.delivery ? money(offer.delivery) : 'Free'}</span></div>
             <div className="h-px bg-line" />
             <div className="flex justify-between font-semibold text-lg"><span>Total</span><span className="tabular-nums">{money(tot)}</span></div>
@@ -158,10 +270,12 @@ function LabFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
   const [addr, setAddr] = useState(M.ADDRESSES[0].id)
   const [done, setDone] = useState<Order | null>(null)
   const [place, pending] = useAction(api.placeOrder, { success: (o) => `Lab booking ${o.id} confirmed` })
+  const b = planBenefits()
   const tests = M.LAB_CATALOG.filter((t) => sel.includes(t.id))
   const sub = tests.reduce((a, t) => a + t.price, 0)
-  const disc = Math.round(sub * 0.15)
-  const tot = sub - disc
+  const disc = Math.round((sub * b.labPct) / 100)
+  const homeFee = home && !b.homeCollection ? 200 : 0
+  const tot = sub - disc + homeFee
   const fasting = tests.some((t) => t.fasting)
   const days = [1, 2, 3, 4].map((d) => new Date(Date.now() + d * 864e5).toISOString())
   const submit = async () => {
@@ -218,8 +332,8 @@ function LabFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
           <h3 className="font-semibold">Booking summary</h3>
           <div className="mt-3 space-y-1.5">{tests.map((t) => <div key={t.id} className="flex justify-between text-[13px]"><span className="truncate pr-2">{t.name}</span><span className="tabular-nums">{money(t.price)}</span></div>)}</div>
           <div className="mt-3 pt-3 border-t border-line space-y-2 text-sm">
-            <div className="flex justify-between text-emerald-700"><span>Membership · 15% off</span><span className="tabular-nums">− {money(disc)}</span></div>
-            <div className="flex justify-between"><span className="text-muted">Home collection</span><span>{home ? 'Free with plan' : '—'}</span></div>
+            {b.labPct > 0 && <div className="flex justify-between text-emerald-700"><span className="flex items-center gap-1.5"><Sparkles className="size-3.5" />{MY_PLAN.name} · {b.labPct}% off</span><span className="tabular-nums">− {money(disc)}</span></div>}
+            <div className="flex justify-between"><span className="text-muted">Home collection</span><span className="tabular-nums">{home ? (b.homeCollection ? 'Free with plan' : money(200)) : '—'}</span></div>
             <div className="flex justify-between font-semibold text-lg pt-1"><span>Total</span><span className="tabular-nums">{money(tot)}</span></div>
           </div>
           <div className="mt-3 text-[12.5px] text-muted flex items-center gap-1.5"><Clock className="size-4" />{fmtDay(days[day - 1])} · {slot}</div>
@@ -249,10 +363,11 @@ function SuccessModal({ o, onClose }: { o: Order | null; onClose: () => void }) 
 // ------------------------------------------------------------------ Tracking
 const PH_STEPS = [['placed', 'Placed'], ['confirmed', 'Rx verified'], ['dispatched', 'Out for delivery'], ['delivered', 'Delivered']] as const
 const LB_STEPS = [['placed', 'Booked'], ['confirmed', 'Confirmed'], ['sample-collected', 'Sample collected'], ['processing', 'Processing'], ['report-ready', 'Report ready']] as const
-function ActiveOrder({ o }: { o: Order }) {
+function ActiveOrder({ o, onCancel }: { o: Order; onCancel: () => void }) {
   const toast = useToast()
   const steps = o.kind === 'lab' ? LB_STEPS : PH_STEPS
   const idx = Math.max(0, steps.findIndex(([s]) => s === o.status))
+  const canCancel = o.status !== 'delivered' && o.status !== 'report-ready' && o.status !== 'processing'
   return (
     <Card className="overflow-hidden animate-fade-up">
       <div className="p-5 flex flex-wrap items-start gap-3 justify-between">
@@ -278,6 +393,7 @@ function ActiveOrder({ o }: { o: Order }) {
         <div className="text-[13px] text-muted truncate max-w-full">{o.items.join(' · ')}</div>
         <div className="flex gap-2">
           {o.kind === 'pharmacy' && o.status === 'dispatched' && <Button size="sm" variant="secondary" icon={<Phone className="size-4" />} onClick={() => toast.info('Calling rider Suman (+977 98411 •• 210) via masked number')}>Call rider</Button>}
+          {canCancel && <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<X className="size-4" />} onClick={onCancel}>Cancel</Button>}
           <Button size="sm" variant="ghost" icon={<MessageCircle className="size-4" />} onClick={() => toast.info('Support chat opened with ' + o.partner)}>Help</Button>
         </div>
       </div>

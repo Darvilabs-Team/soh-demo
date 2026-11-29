@@ -1,17 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  ArrowRight, BadgePercent, Bell, Check, Crown, FlaskConical, HeartPulse, Minus, Pencil, Pill, Plus, Repeat, Search, Sparkles, TrendingDown, Trash2, Users, Video, Wallet,
+  ArrowRight, BadgePercent, Bell, Check, ChevronRight, Crown, FileText, FlaskConical, HeartPulse, Minus, Pause, Pencil, PiggyBank, Pill, Play, Plus, Receipt, Repeat,
+  Search, Sparkles, TrendingDown, Trash2, UserPlus, Users, Video, Wallet, X,
 } from 'lucide-react'
 import {
-  Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, SkeletonRows, Stat,
-  StatusBadge, Table, Td, Toggle,
+  Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, SkeletonRows, Stat,
+  StatusBadge, Table, Tabs, Td, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, fmtDay, inkOn, money } from '../../lib/utils'
 import type { PLANS } from '../../lib/data'
-import { defaultBenefits, memberships, type Member, type PlanBenefits } from '../../lib/mock/commerce'
+import { defaultBenefits, memberships, memberships2, type CoveredPerson, type Member, type MemberDetail, type PlanBenefits } from '../../lib/mock/commerce'
 
 type Plan = (typeof PLANS)[number]
 
@@ -291,6 +292,7 @@ function MembersTable({ plans }: { plans: Plan[] }) {
   const [plan, setPlan] = useState('all')
   const [q, setQ] = useState('')
   const [reminded, setReminded] = useState<string | null>(null)
+  const [open, setOpen] = useState<Member | null>(null)
   const toast = useToast()
   const rows = useMemo(() => (m.data ?? []).filter((x) => (plan === 'all' || x.planId === plan) && x.name.toLowerCase().includes(q.toLowerCase())), [m.data, plan, q])
   const planOf = (id: string) => plans.find((p) => p.id === id)
@@ -319,8 +321,8 @@ function MembersTable({ plans }: { plans: Plan[] }) {
             const b = memberships.benefits(x.planId)
             const renewSoon = new Date(x.renews).getTime() - Date.now() < 7 * 86400000
             return (
-              <tr key={x.id} className="hover:bg-stone-50/70">
-                <Td><div className="flex items-center gap-2.5 min-w-[190px]"><Avatar name={x.name} size={30} /><div><div className="font-medium">{x.name}</div><div className="text-[12px] text-muted">{x.city} · since {fmtDate(x.joined, { month: 'short', year: 'numeric' })}</div></div></div></Td>
+              <tr key={x.id} className="hover:bg-stone-50/70 cursor-pointer" onClick={() => setOpen(x)}>
+                <Td><div className="flex items-center gap-2.5 min-w-[190px]"><Avatar name={x.name} size={30} /><div><div className="font-medium flex items-center gap-2">{x.name}{memberships2.pausedUntil(x.id) && <Badge tone="warning"><Pause className="size-3" />Paused</Badge>}</div><div className="text-[12px] text-muted">{x.city} · since {fmtDate(x.joined, { month: 'short', year: 'numeric' })}</div></div></div></Td>
                 <Td><span className="flex items-center gap-2 whitespace-nowrap"><span className="size-2.5 rounded-full" style={{ background: p?.color }} />{p?.name}</span></Td>
                 <Td>
                   <div className="flex items-center gap-2">
@@ -335,14 +337,275 @@ function MembersTable({ plans }: { plans: Plan[] }) {
                   </div>
                 </Td>
                 <Td className="whitespace-nowrap">{x.status === 'cancelled' ? <StatusBadge status="cancelled" /> : x.status === 'overdue' ? <StatusBadge status="overdue" /> : <span className={cn('text-[13px]', renewSoon ? 'text-amber-700 font-medium' : 'text-muted')}>{fmtDay(x.renews)}</span>}</Td>
-                <Td><Toggle checked={x.autoRenew} onChange={(v) => toggle(x, v)} /></Td>
-                <Td className="text-right">{(renewSoon || x.status === 'overdue') && x.status !== 'cancelled' && !x.autoRenew ? <Button size="sm" variant="outline" loading={reminded === x.id} onClick={() => remind(x)}>Remind</Button> : null}</Td>
+                <Td><span onClick={(e) => e.stopPropagation()}><Toggle checked={x.autoRenew} onChange={(v) => toggle(x, v)} /></span></Td>
+                <Td className="text-right"><div className="flex items-center justify-end gap-2 whitespace-nowrap">{(renewSoon || x.status === 'overdue') && x.status !== 'cancelled' && !x.autoRenew ? <Button size="sm" variant="outline" loading={reminded === x.id} onClick={(e) => { e.stopPropagation(); remind(x) }}>Remind</Button> : null}<ChevronRight className="size-4 text-stone-300" /></div></Td>
               </tr>
             )
           })}
         </Table>
       )}
+      {open && <MemberDrawer m={open} plan={planOf(open.planId)} plans={plans} onClose={() => setOpen(null)} onChanged={(nm) => { m.setData((d) => d?.map((y) => (y.id === nm.id ? nm : y))); setOpen(nm) }} />}
     </Card>
+  )
+}
+
+// ---------------------------------------------------------------------------
+type MemTab = 'usage' | 'family' | 'billing' | 'activity'
+
+function MemberDrawer({ m, plan, plans, onClose, onChanged }: { m: Member; plan?: Plan; plans: Plan[]; onClose: () => void; onChanged: (m: Member) => void }) {
+  const [tab, setTab] = useState<MemTab>('usage')
+  const [switching, setSwitching] = useState(false)
+  const [pausing, setPausing] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const d = useAsync<MemberDetail>(() => memberships2.detail(m.id, plan?.name ?? 'Plan', plan?.price ?? 0), [m.id, m.planId])
+  const b = memberships.benefits(m.planId)
+  const paused = memberships2.pausedUntil(m.id)
+  const toast = useToast()
+  const seats = b.maxMembers
+
+  const addCovered = async (c: Omit<CoveredPerson, 'usedCredits'>) => {
+    const next = await memberships2.addCovered(m.id, c)
+    d.setData((x) => (x ? { ...x, covered: next } : x))
+    onChanged({ ...m, family: next.length + 1 })
+    toast.success(`${c.name} added to ${plan?.name} · benefits active immediately`)
+  }
+  const removeCovered = async (name: string) => {
+    const next = await memberships2.removeCovered(m.id, name)
+    d.setData((x) => (x ? { ...x, covered: next } : x))
+    onChanged({ ...m, family: next.length + 1 })
+    toast.info(`${name} removed from the plan`)
+  }
+
+  return (
+    <Drawer open onClose={onClose} width={660}
+      title={<span className="flex items-center gap-2">{m.name}{paused ? <Badge tone="warning"><Pause className="size-3" />Paused</Badge> : <StatusBadge status={m.status} />}</span>}
+      subtitle={`${plan?.name ?? 'Plan'} · ${m.city} · member since ${fmtDate(m.joined, { month: 'long', year: 'numeric' })}`}
+      footer={<>
+        {m.status !== 'cancelled' && <Button variant="ghost" className="text-rose-600 hover:bg-rose-50 mr-auto" icon={<X className="size-4" />} onClick={() => setCancelling(true)}>Cancel plan</Button>}
+        {m.status !== 'cancelled' && (
+          paused
+            ? <Button variant="secondary" icon={<Play className="size-4" />} onClick={async () => { await memberships2.pause(m.id, 0); onChanged({ ...m }); toast.success(`${m.name}'s plan resumed`) }}>Resume</Button>
+            : <Button variant="secondary" icon={<Pause className="size-4" />} onClick={() => setPausing(true)}>Pause</Button>
+        )}
+        <Button icon={<Repeat className="size-4" />} onClick={() => setSwitching(true)}>Change plan</Button>
+      </>}>
+      <div className="space-y-5">
+        <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(plan?.color ?? '#0e7c86')}, color-mix(in oklab, ${deepTone(plan?.color ?? '#0e7c86')} 55%, #0b1d26))` }}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-white/70 font-semibold"><Crown className="size-3.5 text-amber-300" />{plan?.name}</div>
+              <div className="font-display text-[26px] tabular-nums mt-1">{money(plan?.price ?? 0)}<span className="text-[12px] font-sans text-white/70 ml-1">{periodLabel(plan?.period ?? 'month')}</span></div>
+            </div>
+            <div className="text-right text-[12px] text-white/75">
+              <div className="uppercase tracking-wider text-[10px] text-white/50">{paused ? 'Paused until' : m.autoRenew ? 'Auto-renews' : 'Ends'}</div>
+              <div className="text-white font-medium text-[13px]">{fmtDate(paused ?? m.renews)}</div>
+              <div className="mt-1.5">Lifetime value {money(m.ltv)}</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-4">
+            {b.videoCredits > 0 && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11.5px]">{b.videoCredits} video credits</span>}
+            {b.rpm && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11.5px]">RPM included</span>}
+            {b.pharmacyPct > 0 && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11.5px]">{b.pharmacyPct}% pharmacy</span>}
+            {b.labPct > 0 && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11.5px]">{b.labPct}% lab</span>}
+            {b.concierge && <span className="rounded-md bg-white/15 px-2 py-0.5 text-[11.5px]">Concierge</span>}
+          </div>
+        </div>
+
+        <Tabs<MemTab> value={tab} onChange={setTab} tabs={[
+          { id: 'usage', label: 'Usage' }, { id: 'family', label: 'Family', count: d.data?.covered.length }, { id: 'billing', label: 'Billing' }, { id: 'activity', label: 'Activity' },
+        ]} />
+
+        {d.loading || !d.data ? <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div> : (
+          <>
+            {tab === 'usage' && (
+              <div className="space-y-5">
+                <div className="space-y-3.5">
+                  {d.data.usage.map((u) => (
+                    <div key={u.label}>
+                      <div className="flex justify-between text-[13.5px] mb-1.5"><span>{u.label}</span><span className="tabular-nums"><b>{u.used}</b><span className="text-muted"> / {u.total > 900 ? '∞' : u.total} {u.unit}</span></span></div>
+                      <Progress value={u.total > 900 ? 42 : (u.used / u.total) * 100} tone={u.total <= 900 && u.used >= u.total ? 'warning' : 'brand'} />
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-2xl border border-line p-4">
+                  <div className="flex items-center justify-between"><span className="text-[12px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5"><PiggyBank className="size-3.5" />Value delivered</span><span className="font-display text-[22px] tabular-nums">{money(d.data.savedTotal)}</span></div>
+                  <div className="mt-3 flex h-2.5 rounded-full overflow-hidden">
+                    {d.data.savedBreakdown.map((x, i) => <div key={x.label} style={{ width: `${(x.value / Math.max(1, d.data!.savedTotal)) * 100}%`, background: COLORS[i % COLORS.length] }} />)}
+                  </div>
+                  <div className="mt-3 grid sm:grid-cols-2 gap-x-4 gap-y-1.5">
+                    {d.data.savedBreakdown.map((x, i) => <div key={x.label} className="flex items-center gap-2 text-[12.5px]"><span className="size-2.5 rounded-full shrink-0" style={{ background: COLORS[i % COLORS.length] }} /><span className="text-muted truncate">{x.label}</span><b className="ml-auto tabular-nums">{money(x.value)}</b></div>)}
+                  </div>
+                  <p className="text-[12px] text-muted mt-3 pt-3 border-t border-line">Against {money(m.ltv)} paid in, this member is {d.data.savedTotal > m.ltv ? 'net positive on benefits — a strong retention case' : 'still below break-even on benefits used'}.</p>
+                </div>
+              </div>
+            )}
+
+            {tab === 'family' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-[13px] text-muted">{d.data.covered.length + 1} of {seats} seat{seats > 1 ? 's' : ''} used</div>
+                  {seats > 1 && <Button size="sm" variant="secondary" icon={<UserPlus className="size-3.5" />} disabled={d.data.covered.length + 1 >= seats} onClick={() => setAdding(true)}>Add member</Button>}
+                </div>
+                {seats <= 1 ? (
+                  <EmptyState icon={<Users />} title="Individual plan" body={`${plan?.name} covers one person. Switch to a family plan to add dependants.`} action={<Button size="sm" onClick={() => setSwitching(true)}>Change plan</Button>} />
+                ) : (
+                  <div className="rounded-2xl border border-line divide-y divide-line">
+                    <div className="px-4 py-3 flex items-center gap-3">
+                      <Avatar name={m.name} size={34} />
+                      <div className="flex-1 min-w-0"><div className="text-[13.5px] font-medium">{m.name}</div><div className="text-[12px] text-muted">Primary member · {m.used}/{m.credits} credits used</div></div>
+                      <Badge tone="brand">Primary</Badge>
+                    </div>
+                    {d.data.covered.map((c) => (
+                      <div key={c.name} className="px-4 py-3 flex items-center gap-3">
+                        <Avatar name={c.name} size={34} />
+                        <div className="flex-1 min-w-0"><div className="text-[13.5px] font-medium truncate">{c.name}</div><div className="text-[12px] text-muted">{c.relation} · {c.age} yrs · {c.usedCredits} credit{c.usedCredits === 1 ? '' : 's'} used</div></div>
+                        <Button size="sm" variant="ghost" className="text-muted hover:text-rose-600" icon={<Trash2 className="size-3.5" />} onClick={() => removeCovered(c.name)}>Remove</Button>
+                      </div>
+                    ))}
+                    {Array.from({ length: Math.max(0, seats - d.data.covered.length - 1) }).map((_, i) => (
+                      <button key={i} onClick={() => setAdding(true)} className="w-full px-4 py-3 flex items-center gap-3 text-left cursor-pointer hover:bg-stone-50 transition">
+                        <span className="size-[34px] rounded-full border-2 border-dashed border-stone-300 grid place-items-center text-stone-400"><Plus className="size-4" /></span>
+                        <span className="text-[13px] text-muted">Empty seat — benefits are shared across the household</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === 'billing' && (
+              <div className="rounded-2xl border border-line overflow-hidden">
+                <div className="px-4 py-3 bg-stone-50 border-b border-line flex items-center justify-between">
+                  <span className="text-[12px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5"><Receipt className="size-3.5" />Membership invoices</span>
+                  <span className="text-[12.5px] text-muted tabular-nums">{money(m.ltv)} lifetime</span>
+                </div>
+                <div className="divide-y divide-line">
+                  {d.data.invoices.map((inv) => (
+                    <div key={inv.id} className="px-4 py-3 flex items-center gap-3">
+                      <span className="size-9 rounded-xl bg-stone-100 grid place-items-center text-ink/60 shrink-0"><FileText className="size-4" /></span>
+                      <div className="flex-1 min-w-0"><div className="text-[13px] font-medium">{inv.id}</div><div className="text-[12px] text-muted truncate">{inv.period} · {inv.method}</div></div>
+                      <div className="text-right"><div className="text-[13px] tabular-nums font-medium">{money(inv.amount)}</div><div className="text-[11.5px] text-muted">{fmtDate(inv.date)}</div></div>
+                      <StatusBadge status={inv.status} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab === 'activity' && (
+              <ol className="relative space-y-4">
+                {d.data.events.map((e, i) => (
+                  <li key={i} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <span className={cn('size-2.5 rounded-full mt-1.5', e.kind === 'plan' ? 'bg-brand' : e.kind === 'billing' ? 'bg-amber-400' : 'bg-ai')} />
+                      {i < d.data!.events.length - 1 && <span className="w-px flex-1 bg-stone-200 mt-1" />}
+                    </div>
+                    <div className="pb-1"><div className="text-[13.5px]">{e.text}</div><div className="text-[12px] text-muted">{fmtDate(e.at)}{new Date(e.at).getTime() > Date.now() && ' · upcoming'}</div></div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+      </div>
+
+      <ChangePlanModal open={switching} m={m} plans={plans} current={plan} onClose={() => setSwitching(false)} onDone={(nm) => { onChanged(nm); setSwitching(false) }} />
+      <PausePlanModal open={pausing} m={m} onClose={() => setPausing(false)} onDone={(nm) => { onChanged(nm); setPausing(false) }} />
+      <CancelPlanModal open={cancelling} m={m} plan={plan} onClose={() => setCancelling(false)} onDone={(nm) => { onChanged(nm); setCancelling(false) }} />
+      <AddCoveredModal open={adding} planName={plan?.name ?? 'the plan'} onClose={() => setAdding(false)} onAdd={async (c) => { await addCovered(c); setAdding(false) }} />
+    </Drawer>
+  )
+}
+
+function ChangePlanModal({ open, m, plans, current, onClose, onDone }: { open: boolean; m: Member; plans: Plan[]; current?: Plan; onClose: () => void; onDone: (m: Member) => void }) {
+  const [pick, setPick] = useState(m.planId)
+  const target = plans.find((p) => p.id === pick)
+  const up = (target?.price ?? 0) > (current?.price ?? 0)
+  const prorata = Math.round(Math.abs((target?.price ?? 0) - (current?.price ?? 0)) * 0.6)
+  const [run, pending] = useAction(memberships2.changePlan, { success: `${m.name} moved to ${target?.name} · benefits updated at every point of service` })
+  return (
+    <Modal open={open} onClose={onClose} size="lg" title={`Change ${m.name.split(' ')[0]}'s plan`} subtitle="Benefits take effect immediately; billing is pro-rated."
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={pending} disabled={pick === m.planId} onClick={async () => onDone(await run(m.id, pick, memberships.benefits(pick).videoCredits))}>{up ? 'Upgrade' : 'Switch'} plan</Button></>}>
+      <div className="space-y-3">
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          {plans.map((p) => {
+            const b = memberships.benefits(p.id)
+            const on = pick === p.id
+            return (
+              <button key={p.id} onClick={() => setPick(p.id)} className={cn('text-left rounded-2xl border p-3.5 transition cursor-pointer', on ? 'border-brand bg-brand-50/50 ring-4 ring-brand/10' : 'border-line hover:border-stone-300')}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-[13.5px] flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: p.color }} />{p.name}</span>
+                  {p.id === m.planId && <Badge tone="dark">Current</Badge>}
+                </div>
+                <div className="text-[18px] font-semibold tabular-nums mt-1.5">{money(p.price)}<span className="text-[11px] font-normal text-muted ml-1">{periodLabel(p.period)}</span></div>
+                <div className="text-[12px] text-muted mt-1">{[b.videoCredits && `${b.videoCredits} credits`, b.rpm && 'RPM', b.pharmacyPct && `${b.pharmacyPct}% pharmacy`, b.maxMembers > 1 && `${b.maxMembers} seats`].filter(Boolean).join(' · ')}</div>
+              </button>
+            )
+          })}
+        </div>
+        {pick !== m.planId && (
+          <div className="rounded-2xl bg-stone-50 border border-line p-4 text-[13.5px] space-y-1.5">
+            <div className="flex justify-between"><span className="text-muted">{current?.name} → {target?.name}</span><span>{up ? 'Upgrade' : 'Downgrade'}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Pro-rated {up ? 'charge today' : 'credit'}</span><span className="tabular-nums">{up ? money(prorata) : `−${money(prorata)}`}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Next full charge</span><span className="tabular-nums">{money(target?.price ?? 0)} on {fmtDay(m.renews)}</span></div>
+            {memberships.benefits(pick).maxMembers < m.family && <div className="text-amber-700 pt-1.5 border-t border-line">{target?.name} covers {memberships.benefits(pick).maxMembers} people — {m.family - memberships.benefits(pick).maxMembers} dependant(s) will lose cover at the next cycle.</div>}
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+function PausePlanModal({ open, m, onClose, onDone }: { open: boolean; m: Member; onClose: () => void; onDone: (m: Member) => void }) {
+  const [months, setMonths] = useState(2)
+  const [run, pending] = useAction(memberships2.pause, { success: (r) => `Plan paused for ${r.months} months · resumes ${fmtDate(r.until)}` })
+  return (
+    <Modal open={open} onClose={onClose} size="sm" title="Pause membership" subtitle={m.name}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={pending} onClick={async () => { await run(m.id, months); onDone({ ...m, renews: new Date(Date.now() + months * 30 * 864e5).toISOString() }) }}>Pause for {months} months</Button></>}>
+      <div className="space-y-4">
+        <p className="text-[13.5px] text-muted">Billing stops and benefits are suspended for the pause. Remote monitoring keeps running — patient safety is never paused.</p>
+        <Segmented value={String(months)} onChange={(v) => setMonths(Number(v))} className="w-full [&>button]:flex-1 [&>button]:justify-center" options={[{ id: '1', label: '1 month' }, { id: '2', label: '2 months' }, { id: '3', label: '3 months' }]} />
+        <div className="rounded-xl bg-stone-50 border border-line px-4 py-3 text-[13px] flex justify-between"><span className="text-muted">Billing resumes</span><b>{fmtDate(new Date(Date.now() + months * 30 * 864e5).toISOString())}</b></div>
+      </div>
+    </Modal>
+  )
+}
+
+function CancelPlanModal({ open, m, plan, onClose, onDone }: { open: boolean; m: Member; plan?: Plan; onClose: () => void; onDone: (m: Member) => void }) {
+  const REASONS = ['Too expensive', 'Not using the benefits', 'Moving away from the area', 'Switching to employer cover', 'Unhappy with service', 'Other']
+  const [reason, setReason] = useState(REASONS[0])
+  const [note, setNote] = useState('')
+  const [run, pending] = useAction(memberships2.setStatus, { success: `${m.name}'s plan cancelled · benefits run to the end of the paid period` })
+  return (
+    <Modal open={open} onClose={onClose} title="Cancel membership" subtitle={`${m.name} · ${plan?.name}`}
+      footer={<><Button variant="ghost" onClick={onClose}>Keep plan</Button><Button variant="danger" loading={pending} onClick={async () => { const r = await run(m.id, 'cancelled', note || reason); onDone(r.member) }}>Cancel membership</Button></>}>
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900">
+          Benefits stay active until {fmtDate(m.renews)}. Auto-renew is switched off and the member keeps access to their records. A retention offer can be sent instead.
+        </div>
+        <Field label="Reason"><Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+        <Field label="Notes" hint="Feeds the churn report"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything the member said that the team should know" /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+function AddCoveredModal({ open, planName, onClose, onAdd }: { open: boolean; planName: string; onClose: () => void; onAdd: (c: Omit<CoveredPerson, 'usedCredits'>) => Promise<void> }) {
+  const [f, setF] = useState({ name: '', relation: 'Spouse', age: '34' })
+  const [busy, setBusy] = useState(false)
+  return (
+    <Modal open={open} onClose={onClose} size="sm" title="Add a family member" subtitle={`Shares the benefits of ${planName}`}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={!f.name.trim() || !(Number(f.age) > 0)} onClick={async () => { setBusy(true); await onAdd({ name: f.name.trim(), relation: f.relation, age: Number(f.age) }); setBusy(false); setF({ name: '', relation: 'Spouse', age: '34' }) }}>Add to plan</Button></>}>
+      <div className="space-y-3">
+        <Field label="Full name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Hari Prasad Shrestha" /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Relationship"><Select value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })}>{['Spouse', 'Son', 'Daughter', 'Father', 'Mother', 'Other dependant'].map((r) => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Age"><Input type="number" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value })} /></Field>
+        </div>
+        <p className="text-[12.5px] text-muted">They receive a portal invite by SMS and consent to delegated access before any record is shared.</p>
+      </div>
+    </Modal>
   )
 }
 

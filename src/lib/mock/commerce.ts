@@ -457,3 +457,463 @@ export const reports = {
     ]
   },
 }
+
+// =====================================================================
+// Lab reports — the end of the lab-ordering journey (Phase 2 §16)
+// A report-ready order resolves to a real, readable result set that can be
+// filed to the chart and shared with the patient.
+// =====================================================================
+
+export type AnalyteFlag = 'low' | 'normal' | 'high' | 'critical'
+export type Analyte = { name: string; value: string; unit: string; range: string; flag: AnalyteFlag; prev?: string; loinc: string }
+export type ReportPanel = { name: string; analytes: Analyte[] }
+export type LabReport = {
+  orderId: string
+  patientId: string
+  partner: string
+  accession: string
+  collected: string
+  reported: string
+  verifiedBy: string
+  method: string
+  panels: ReportPanel[]
+  interpretation: string
+  plain: string
+  advice: string[]
+  abnormal: number
+  critical: number
+  filed: boolean
+  filedAt?: string
+  sharedAt?: string
+}
+
+// Per-test result sets. Keyed by a fragment of the ordered item name so a
+// report can be assembled from whatever the order actually contains.
+const ANALYTES: { match: RegExp; panel: string; rows: Analyte[] }[] = [
+  {
+    match: /nt-probnp|probnp/i, panel: 'Cardiac markers',
+    rows: [{ name: 'NT-proBNP', value: '742', unit: 'pg/mL', range: '< 125', flag: 'high', prev: '889', loinc: '33762-6' }],
+  },
+  {
+    match: /troponin/i, panel: 'Cardiac markers',
+    rows: [{ name: 'Troponin I (hs)', value: '8', unit: 'ng/L', range: '< 16', flag: 'normal', prev: '11', loinc: '89579-7' }],
+  },
+  {
+    match: /lipid/i, panel: 'Lipid profile',
+    rows: [
+      { name: 'Total cholesterol', value: '168', unit: 'mg/dL', range: '< 200', flag: 'normal', prev: '192', loinc: '2093-3' },
+      { name: 'LDL cholesterol', value: '88', unit: 'mg/dL', range: '< 100', flag: 'normal', prev: '112', loinc: '13457-7' },
+      { name: 'HDL cholesterol', value: '38', unit: 'mg/dL', range: '> 40', flag: 'low', prev: '36', loinc: '2085-9' },
+      { name: 'Triglycerides', value: '196', unit: 'mg/dL', range: '< 150', flag: 'high', prev: '210', loinc: '2571-8' },
+    ],
+  },
+  {
+    match: /renal|kidney/i, panel: 'Renal function',
+    rows: [
+      { name: 'Creatinine', value: '1.42', unit: 'mg/dL', range: '0.70 – 1.30', flag: 'high', prev: '1.31', loinc: '2160-0' },
+      { name: 'Urea', value: '48', unit: 'mg/dL', range: '17 – 43', flag: 'high', prev: '41', loinc: '3094-0' },
+      { name: 'eGFR (CKD-EPI)', value: '54', unit: 'mL/min/1.73m²', range: '> 60', flag: 'low', prev: '59', loinc: '62238-1' },
+      { name: 'Uric acid', value: '6.8', unit: 'mg/dL', range: '3.5 – 7.2', flag: 'normal', prev: '6.4', loinc: '3084-1' },
+    ],
+  },
+  {
+    match: /electrolyte|na\/k|sodium/i, panel: 'Electrolytes',
+    rows: [
+      { name: 'Sodium', value: '134', unit: 'mmol/L', range: '136 – 145', flag: 'low', prev: '137', loinc: '2951-2' },
+      { name: 'Potassium', value: '5.3', unit: 'mmol/L', range: '3.5 – 5.1', flag: 'high', prev: '4.6', loinc: '2823-3' },
+      { name: 'Chloride', value: '99', unit: 'mmol/L', range: '98 – 107', flag: 'normal', prev: '101', loinc: '2075-0' },
+    ],
+  },
+  {
+    match: /hba1c/i, panel: 'Glycaemic control',
+    rows: [{ name: 'HbA1c', value: '7.4', unit: '%', range: '< 5.7', flag: 'high', prev: '7.9', loinc: '4548-4' }],
+  },
+  {
+    match: /ogtt|glucose|blood sugar/i, panel: 'Glycaemic control',
+    rows: [
+      { name: 'Fasting glucose', value: '118', unit: 'mg/dL', range: '70 – 99', flag: 'high', prev: '124', loinc: '1558-6' },
+      { name: '2-hour post-load glucose', value: '186', unit: 'mg/dL', range: '< 140', flag: 'high', prev: '201', loinc: '1518-0' },
+    ],
+  },
+  {
+    match: /cbc|complete blood/i, panel: 'Complete blood count',
+    rows: [
+      { name: 'Haemoglobin', value: '11.8', unit: 'g/dL', range: '13.0 – 17.0', flag: 'low', prev: '12.1', loinc: '718-7' },
+      { name: 'Total leucocyte count', value: '7.9', unit: '×10³/µL', range: '4.0 – 11.0', flag: 'normal', prev: '8.4', loinc: '6690-2' },
+      { name: 'Platelet count', value: '236', unit: '×10³/µL', range: '150 – 410', flag: 'normal', prev: '248', loinc: '777-3' },
+    ],
+  },
+  {
+    match: /liver|lft/i, panel: 'Liver function',
+    rows: [
+      { name: 'ALT (SGPT)', value: '41', unit: 'U/L', range: '< 41', flag: 'normal', prev: '38', loinc: '1742-6' },
+      { name: 'AST (SGOT)', value: '46', unit: 'U/L', range: '< 40', flag: 'high', prev: '44', loinc: '1920-8' },
+      { name: 'Total bilirubin', value: '1.0', unit: 'mg/dL', range: '0.3 – 1.2', flag: 'normal', prev: '0.9', loinc: '1975-2' },
+    ],
+  },
+  {
+    match: /thyroid|tsh/i, panel: 'Thyroid profile',
+    rows: [
+      { name: 'TSH', value: '6.2', unit: 'µIU/mL', range: '0.4 – 4.0', flag: 'high', prev: '4.8', loinc: '3016-3' },
+      { name: 'Free T4', value: '0.9', unit: 'ng/dL', range: '0.8 – 1.8', flag: 'normal', prev: '1.0', loinc: '3024-7' },
+    ],
+  },
+  {
+    match: /abg|arterial blood/i, panel: 'Arterial blood gas',
+    rows: [
+      { name: 'pH', value: '7.33', unit: '', range: '7.35 – 7.45', flag: 'low', prev: '7.36', loinc: '2744-1' },
+      { name: 'pCO₂', value: '54', unit: 'mmHg', range: '35 – 45', flag: 'high', prev: '48', loinc: '2019-8' },
+      { name: 'pO₂', value: '61', unit: 'mmHg', range: '80 – 100', flag: 'low', prev: '68', loinc: '2703-7' },
+      { name: 'Bicarbonate', value: '28', unit: 'mmol/L', range: '22 – 26', flag: 'high', prev: '26', loinc: '1963-8' },
+    ],
+  },
+  {
+    match: /sputum|culture/i, panel: 'Microbiology',
+    rows: [{ name: 'Sputum culture', value: 'H. influenzae', unit: '', range: 'No growth', flag: 'high', loinc: '624-7' }],
+  },
+  {
+    match: /urine/i, panel: 'Urine routine',
+    rows: [
+      { name: 'Protein', value: 'Trace', unit: '', range: 'Nil', flag: 'high', prev: 'Nil', loinc: '2888-6' },
+      { name: 'Microscopy — RBC', value: '2–3', unit: '/hpf', range: '0 – 2', flag: 'normal', prev: '1–2', loinc: '13945-1' },
+    ],
+  },
+  {
+    match: /vitamin d/i, panel: 'Wellness',
+    rows: [{ name: '25-OH Vitamin D', value: '18', unit: 'ng/mL', range: '30 – 100', flag: 'low', prev: '16', loinc: '14635-7' }],
+  },
+  {
+    match: /cardiac & metabolic|metabolic panel/i, panel: 'Cardiac & metabolic',
+    rows: [
+      { name: 'NT-proBNP', value: '689', unit: 'pg/mL', range: '< 125', flag: 'high', prev: '812', loinc: '33762-6' },
+      { name: 'Creatinine', value: '1.36', unit: 'mg/dL', range: '0.70 – 1.30', flag: 'high', prev: '1.30', loinc: '2160-0' },
+      { name: 'Potassium', value: '5.0', unit: 'mmol/L', range: '3.5 – 5.1', flag: 'normal', prev: '4.5', loinc: '2823-3' },
+      { name: 'HbA1c', value: '7.1', unit: '%', range: '< 5.7', flag: 'high', prev: '7.6', loinc: '4548-4' },
+    ],
+  },
+]
+
+const FALLBACK_PANEL = (item: string): ReportPanel => ({
+  name: item,
+  analytes: [{ name: item, value: 'Within reference range', unit: '', range: 'Normal', flag: 'normal', loinc: '—' }],
+})
+
+const VERIFIERS: Record<string, string> = {
+  'Meridian Diagnostics': 'Dr. Sabina Thapa, MD (Path.) · NMC 8841',
+  'Precision Labs': 'Dr. Anuj Verma, MD (Biochem.) · NMC 10427',
+}
+
+const reportState: Record<string, { filed: boolean; filedAt?: string; sharedAt?: string }> = {}
+
+function buildPanels(items: string[]): ReportPanel[] {
+  const byPanel = new Map<string, Analyte[]>()
+  let matched = false
+  for (const item of items) {
+    const hit = ANALYTES.find((a) => a.match.test(item))
+    if (!hit) continue
+    matched = true
+    const cur = byPanel.get(hit.panel) ?? []
+    for (const r of hit.rows) if (!cur.some((x) => x.name === r.name)) cur.push(r)
+    byPanel.set(hit.panel, cur)
+  }
+  if (!matched) return items.map(FALLBACK_PANEL)
+  return [...byPanel].map(([name, analytes]) => ({ name, analytes }))
+}
+
+const isNumeric = (a: Analyte) => !Number.isNaN(parseFloat(a.value))
+/** A result moves the right way when a high value falls or a low value rises. */
+const improved = (a: Analyte) => {
+  if (!a.prev || !isNumeric(a) || Number.isNaN(parseFloat(a.prev))) return false
+  const now = parseFloat(a.value)
+  const was = parseFloat(a.prev)
+  return a.flag === 'high' ? now < was : a.flag === 'low' ? now > was : false
+}
+
+function interpret(panels: ReportPanel[], name: string) {
+  const flat = panels.flatMap((p) => p.analytes)
+  const high = flat.filter((a) => a.flag === 'high' && isNumeric(a))
+  const low = flat.filter((a) => a.flag === 'low' && isNumeric(a))
+  const qualitative = flat.filter((a) => a.flag !== 'normal' && !isNumeric(a))
+  const improving = flat.filter(improved)
+  const anyAbnormal = high.length + low.length + qualitative.length > 0
+  const clinical = [
+    high.length ? `Raised ${high.slice(0, 3).map((a) => a.name).join(', ')}.` : '',
+    low.length ? `Below range: ${low.slice(0, 3).map((a) => a.name).join(', ')}.` : '',
+    qualitative.length ? `${qualitative.map((a) => `${a.name}: ${a.value}`).join('; ')}.` : '',
+    improving.length ? `${improving.map((a) => a.name).join(' and ')} moved towards range against the previous sample.` : '',
+    anyAbnormal ? 'Correlate clinically; repeat in 4–6 weeks or sooner if symptomatic.' : 'No action indicated on these results.',
+  ].filter(Boolean).join(' ')
+  const first = name.split(' ')[0]
+  const named = [...high, ...low, ...qualitative].slice(0, 2).map((a) => a.name)
+  const plain = anyAbnormal
+    ? `${first}, most of your results are in the normal range. A few are outside it — ${named.join(' and ')}. ${improving.length ? 'The good news is that some of these have moved in the right direction since your last test. ' : ''}This is common with your condition and does not mean something is wrong today. Your doctor has already seen this report.`
+    : `${first}, every value on this report is within the normal range. Nothing here needs action. Your doctor has seen the report and will mention it at your next visit.`
+  const advice = anyAbnormal
+    ? ['Keep taking your medicines exactly as prescribed.', 'Your care team will contact you if anything needs to change.', 'Bring this report to your next appointment.']
+    : ['No change to your medicines is needed.', 'Keep your next scheduled review.']
+  return { interpretation: clinical, plain, advice }
+}
+
+export const labReports = {
+  /** Derived synchronously so a drawer can render without a second spinner. */
+  get(o: Order): LabReport {
+    const panels = buildPanels(o.items)
+    const flat = panels.flatMap((p) => p.analytes)
+    const name = patientName(o.patientId)
+    const { interpretation, plain, advice } = interpret(panels, name)
+    const st = reportState[o.id] ?? { filed: o.status === 'report-ready' }
+    // Historic orders can carry an empty `eta`; fall back to when they were created.
+    const etaMs = new Date(o.eta).getTime()
+    const reportedMs = Number.isNaN(etaMs) ? new Date(o.created).getTime() : etaMs
+    const collected = new Date(reportedMs - 5 * 3600_000).toISOString()
+    const reported = new Date(reportedMs).toISOString()
+    return {
+      orderId: o.id, patientId: o.patientId, partner: o.partner,
+      accession: `ACC-${o.id.replace(/\D/g, '').slice(-6)}`,
+      collected, reported,
+      verifiedBy: VERIFIERS[o.partner] ?? 'Dr. Sabina Thapa, MD (Path.)',
+      method: o.homeCollection ? 'Home collection · vacutainer, cold chain' : 'Clinic draw · ground-floor phlebotomy',
+      panels, interpretation, plain, advice,
+      abnormal: flat.filter((a) => a.flag !== 'normal').length,
+      critical: flat.filter((a) => a.flag === 'critical').length,
+      filed: st.filed, filedAt: st.filedAt, sharedAt: st.sharedAt,
+    }
+  },
+  async fileToChart(orderId: string) {
+    await lat(700, 1100)
+    reportState[orderId] = { ...(reportState[orderId] ?? { filed: false }), filed: true, filedAt: new Date().toISOString() }
+    return { ok: true, chartRef: `DOC-${orderId.replace(/\D/g, '').slice(-5)}` }
+  },
+  async share(orderId: string, channel: string) {
+    await lat(600, 1000)
+    reportState[orderId] = { ...(reportState[orderId] ?? { filed: false }), sharedAt: new Date().toISOString() }
+    return { ok: true, channel }
+  },
+  async download(orderId: string) {
+    await lat(800, 1300)
+    return { ok: true, file: `${orderId}-report.pdf`, size: '214 KB' }
+  },
+}
+
+// =====================================================================
+// Order lifecycle — cancellation, refunds and repeats
+// Order['status'] in data.ts is a closed union, so a cancellation is held
+// beside the order rather than written into it.
+// =====================================================================
+
+export type Cancellation = { orderId: string; reason: string; refund: number; refundTo: string; at: string; by: string }
+const cancellations: Record<string, Cancellation> = {}
+
+export const CANCEL_REASONS = [
+  'Patient requested cancellation',
+  'Prescription changed by clinician',
+  'Partner out of stock',
+  'Duplicate order',
+  'Patient admitted — order no longer needed',
+  'Delivery address unreachable',
+]
+
+/** Pharmacy orders already dispatched carry a restocking fee; labs do not. */
+export const refundableAmount = (o: Order) => {
+  if (o.status === 'delivered' || o.status === 'report-ready') return 0
+  if (o.kind === 'pharmacy' && o.status === 'dispatched') return Math.round(o.total * 0.85)
+  if (o.kind === 'lab' && o.status !== 'placed' && o.status !== 'confirmed') return Math.round(o.total * 0.5)
+  return o.total
+}
+
+export const orderExtras = {
+  cancellation: (id: string): Cancellation | undefined => cancellations[id] && clone(cancellations[id]),
+  isCancelled: (id: string) => Boolean(cancellations[id]),
+  async cancel(o: Order, reason: string, refundTo: string, by = 'Front desk') {
+    await lat(900, 1400)
+    const refund = refundableAmount(o)
+    const c: Cancellation = { orderId: o.id, reason, refund, refundTo, at: new Date().toISOString(), by }
+    cancellations[o.id] = c
+    ledger.unshift({
+      id: rid('rf'), kind: 'refund', invoiceId: o.id, patientId: o.patientId, amount: refund,
+      reason: `${o.kind === 'lab' ? 'Lab booking' : 'Pharmacy order'} cancelled — ${reason}`,
+      at: c.at, by, status: refundTo === 'Membership credit' ? 'applied' : 'processed', method: refundTo,
+    })
+    return clone(c)
+  },
+  /** Payload for re-placing a completed order through api.placeOrder. */
+  repeat(o: Order, etaMins = 150) {
+    return {
+      kind: o.kind, patientId: o.patientId, partner: o.partner, items: [...o.items],
+      eta: new Date(Date.now() + etaMins * 60000).toISOString(), total: o.total,
+      ...(o.homeCollection ? { homeCollection: true } : {}),
+    }
+  },
+}
+
+// =====================================================================
+// Partner detail — contract, SLA history and the integration log
+// =====================================================================
+
+export type PartnerDetail = {
+  name: string
+  catalogue: number
+  fillRate: number
+  slaTrend: { month: string; pct: number }[]
+  recent: { id: string; patient: string; items: string; status: string; at: string }[]
+  contract: { signed: string; renews: string; commission: string; terms: string; owner: string }
+  webhooks: { at: string; event: string; status: 'ok' | 'retried' | 'failed'; ms: number }[]
+  suspended: boolean
+}
+
+const suspendedPartners = new Set<string>()
+const PARTNER_CATALOGUE: Record<string, number> = {
+  'MedPlus Pharmacy': 4820, 'Apollo Pharmacy': 6140, 'Meridian Diagnostics': 412, 'Precision Labs': 268, 'City Imaging Centre': 54,
+}
+const PARTNER_CONTRACT: Record<string, { commission: string; terms: string; owner: string }> = {
+  'MedPlus Pharmacy': { commission: '8% of order value', terms: 'Same-day within valley · cold chain · OTP handover', owner: 'Anil Basnet' },
+  'Apollo Pharmacy': { commission: '6.5% of order value', terms: '24-hour dispatch · pan-region courier', owner: 'Anil Basnet' },
+  'Meridian Diagnostics': { commission: 'In-house · internal transfer', terms: 'Home collection 6 AM – 6 PM · NABL scope A', owner: 'Dr. Sabina Thapa' },
+  'Precision Labs': { commission: '12% of test value', terms: 'NABL accredited · 24h TAT · report via HL7', owner: 'Sunita Maharjan' },
+  'City Imaging Centre': { commission: '10% of study value', terms: 'Draft — DICOM push under test', owner: 'Anil Basnet' },
+}
+
+export const partners = {
+  async detail(name: string, allOrders: Order[]): Promise<PartnerDetail> {
+    await lat(500, 900)
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(); d.setMonth(d.getMonth() - (5 - i))
+      return d.toLocaleString('en', { month: 'short' })
+    })
+    const base = partnerMeta[name]?.rating ? 94 + partnerMeta[name].rating : 95
+    const recent = allOrders.filter((o) => o.partner === name).slice(0, 5).map((o) => ({
+      id: o.id, patient: patientName(o.patientId), items: o.items.join(', '),
+      status: cancellations[o.id] ? 'cancelled' : o.status, at: o.created,
+    }))
+    const events = ['order.created', 'order.confirmed', 'order.dispatched', 'order.delivered', 'report.ready', 'stock.sync']
+    return {
+      name,
+      catalogue: PARTNER_CATALOGUE[name] ?? 120,
+      fillRate: Math.round(base * 10) / 10,
+      slaTrend: months.map((month, i) => ({ month, pct: Math.round((base - 2 + Math.sin(i * 1.3) * 1.6 + i * 0.25) * 10) / 10 })),
+      recent,
+      contract: {
+        signed: at(-420), renews: at(126),
+        ...(PARTNER_CONTRACT[name] ?? { commission: '10% of order value', terms: 'Standard partner agreement', owner: 'Anil Basnet' }),
+      },
+      webhooks: Array.from({ length: 6 }, (_, i) => ({
+        at: minsAgo(i * 17 + 2), event: events[i % events.length],
+        status: (i === 2 && partnerMeta[name]?.api === 'degraded' ? 'retried' : i === 4 && partnerMeta[name]?.api === 'degraded' ? 'failed' : 'ok') as 'ok' | 'retried' | 'failed',
+        ms: Math.round(70 + Math.random() * 340),
+      })),
+      suspended: suspendedPartners.has(name),
+    }
+  },
+  async setSuspended(name: string, v: boolean) {
+    await lat(600, 1000)
+    if (v) suspendedPartners.add(name)
+    else suspendedPartners.delete(name)
+    return { ok: true, name, suspended: v }
+  },
+  isSuspended: (name: string) => suspendedPartners.has(name),
+}
+
+// =====================================================================
+// Membership detail — usage history, invoices, family and lifecycle
+// =====================================================================
+
+export type MemberInvoice = { id: string; date: string; amount: number; status: 'paid' | 'due' | 'refunded'; method: string; period: string }
+export type CoveredPerson = { name: string; relation: string; age: number; usedCredits: number }
+export type MemberEvent = { at: string; text: string; kind: 'plan' | 'benefit' | 'billing' }
+export type MemberDetail = {
+  usage: { label: string; used: number; total: number; unit: string }[]
+  invoices: MemberInvoice[]
+  covered: CoveredPerson[]
+  events: MemberEvent[]
+  savedTotal: number
+  savedBreakdown: { label: string; value: number }[]
+}
+
+const RELATIONS = ['Spouse', 'Son', 'Daughter', 'Father', 'Mother']
+const memberExtras: Record<string, { covered: CoveredPerson[]; paused?: string }> = {}
+
+export const memberships2 = {
+  async detail(mid: string, planName: string, price: number): Promise<MemberDetail> {
+    await lat(500, 900)
+    const m = members.find((x) => x.id === mid)!
+    const b = planBenefits[m.planId] ?? defaultBenefits()
+    const cycles = Math.max(1, Math.round((Date.now() - new Date(m.joined).getTime()) / (30 * 864e5)))
+    const covered = memberExtras[mid]?.covered ?? Array.from({ length: Math.max(0, m.family - 1) }, (_, i) => ({
+      name: `${m.name.split(' ')[0]} family member ${i + 1}`, relation: RELATIONS[i % RELATIONS.length],
+      age: 28 + i * 9, usedCredits: Math.min(b.videoCredits, i + 1),
+    }))
+    const savedBreakdown = [
+      { label: 'Consultation credits', value: Math.round(m.used * 1500) },
+      { label: 'Pharmacy discount', value: Math.round(cycles * price * 0.08) },
+      { label: 'Lab & imaging discount', value: Math.round(cycles * price * 0.11) },
+      ...(b.rpm ? [{ label: 'Remote monitoring included', value: cycles * 2500 }] : []),
+    ]
+    return {
+      usage: [
+        { label: 'Video consult credits', used: m.used, total: b.videoCredits || 1, unit: 'this cycle' },
+        { label: 'Text consultations', used: Math.min(9, m.used * 3), total: b.textUnlimited ? 999 : 2, unit: b.textUnlimited ? 'unlimited' : 'this cycle' },
+        { label: 'Discounted lab bookings', used: Math.min(6, cycles), total: 8, unit: 'this year' },
+        ...(b.homeCollection ? [{ label: 'Free home collections', used: Math.min(4, cycles), total: 6, unit: 'this year' }] : []),
+        ...(b.concierge ? [{ label: 'Concierge requests', used: Math.min(3, Math.round(cycles / 2)), total: 12, unit: 'this year' }] : []),
+      ],
+      invoices: Array.from({ length: Math.min(6, cycles) }, (_, i) => ({
+        id: `MEM-${mid.toUpperCase()}-${String(cycles - i).padStart(3, '0')}`,
+        date: at(-(i * 30)), amount: price,
+        status: (i === 0 && m.status === 'overdue' ? 'due' : 'paid') as MemberInvoice['status'],
+        method: i % 3 === 0 ? 'Card •• 4021' : i % 3 === 1 ? 'eSewa wallet' : 'Khalti',
+        period: `${planName} · cycle ${cycles - i}`,
+      })),
+      covered,
+      events: [
+        { at: m.joined, text: `Joined ${planName}`, kind: 'plan' as const },
+        { at: at(-Math.min(120, cycles * 12)), text: 'Benefits auto-applied on a lab booking', kind: 'benefit' as const },
+        { at: at(-Math.min(45, cycles * 5)), text: `Renewal charged · ${price.toLocaleString('en-IN')}`, kind: 'billing' as const },
+        ...(m.status === 'overdue' ? [{ at: at(-3), text: 'Renewal payment failed — retry scheduled', kind: 'billing' as const }] : []),
+        ...(m.autoRenew ? [{ at: m.renews, text: 'Next auto-renewal', kind: 'billing' as const }] : []),
+      ].sort((a, b2) => b2.at.localeCompare(a.at)),
+      savedTotal: savedBreakdown.reduce((s, x) => s + x.value, 0),
+      savedBreakdown,
+    }
+  },
+  async changePlan(mid: string, planId: string, credits: number) {
+    await lat(900, 1400)
+    const m = members.find((x) => x.id === mid)!
+    m.planId = planId
+    m.credits = credits || 1
+    m.used = Math.min(m.used, m.credits)
+    return clone(m)
+  },
+  async setStatus(mid: string, status: Member['status'], note?: string) {
+    await lat(700, 1100)
+    const m = members.find((x) => x.id === mid)!
+    m.status = status
+    if (status === 'cancelled') m.autoRenew = false
+    return { member: clone(m), note }
+  },
+  async pause(mid: string, months: number) {
+    await lat(800, 1200)
+    const m = members.find((x) => x.id === mid)!
+    const until = new Date(Date.now() + months * 30 * 864e5).toISOString()
+    memberExtras[mid] = { ...(memberExtras[mid] ?? { covered: [] }), paused: until }
+    m.renews = until
+    return { ok: true, until, months }
+  },
+  pausedUntil: (mid: string) => memberExtras[mid]?.paused,
+  async addCovered(mid: string, person: Omit<CoveredPerson, 'usedCredits'>) {
+    await lat(800, 1200)
+    const m = members.find((x) => x.id === mid)!
+    const cur = memberExtras[mid]?.covered ?? []
+    const next = [...cur, { ...person, usedCredits: 0 }]
+    memberExtras[mid] = { ...(memberExtras[mid] ?? {}), covered: next }
+    m.family = next.length + 1
+    return clone(next)
+  },
+  async removeCovered(mid: string, name: string) {
+    await lat(500, 800)
+    const m = members.find((x) => x.id === mid)!
+    const cur = (memberExtras[mid]?.covered ?? []).filter((c) => c.name !== name)
+    memberExtras[mid] = { ...(memberExtras[mid] ?? {}), covered: cur }
+    m.family = cur.length + 1
+    return clone(cur)
+  },
+}
