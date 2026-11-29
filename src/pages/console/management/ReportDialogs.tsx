@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts'
-import { BarChart3, CalendarClock, Download, FileSpreadsheet, FileText, Lock, Play, ShieldAlert, Table2 } from 'lucide-react'
+import { BarChart3, CalendarClock, Download, FileSpreadsheet, FileText, Lock, Play, ShieldAlert, Table2 } from '../../../components/icons'
 import { Badge, Button, Checkbox, Field, Input, Modal, PhaseBadge, Segmented, Select, Skeleton, Spinner, Toggle } from '../../../components/ui'
 import { brandSlug, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'
 import { DEPTS, LOCS, PAYERS, PHI_COLUMN_NOTE, logRun, runReport, saveSchedule, type Fmt, type ParamKey, type Preview, type ReportDef, type Schedule } from '../../../lib/mock/insights'
 import { ChartBox, ChartTip, axis, fmtMeasure, gridEl, short } from './kit'
 import { PROVIDERS } from '../../../lib/data'
+import { useExitValue } from '../../../components/motion'
 
 const PARAM_LABEL: Record<ParamKey, string> = { period: 'Period', location: 'Location', department: 'Department', payer: 'Payer', channel: 'Channel', provider: 'Clinician', month: 'Month (BS)' }
 const PARAM_OPTS: Record<ParamKey, [string, string][]> = {
@@ -63,18 +64,24 @@ export function PreviewChart({ p, type = 'bar' }: { p: Preview; type?: 'bar' | '
 }
 
 // ---------------------------------------------------------------------------
-export function RunModal({ def, onClose, aggregate, user, roleLabel, onSchedule }: { def: ReportDef | null; onClose: () => void; aggregate: boolean; user: string; roleLabel: string; onSchedule: (d: ReportDef) => void }) {
+export function RunModal({ def: live, onClose, aggregate, user, roleLabel, onSchedule }: { def: ReportDef | null; onClose: () => void; aggregate: boolean; user: string; roleLabel: string; onSchedule: (d: ReportDef) => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const def = useExitValue(live)
   const toast = useToast()
   const [params, setParams] = useState<Record<string, string>>({})
   const [stage, setStage] = useState<'params' | 'running' | 'preview'>('params')
   const [p, setP] = useState<Preview | null>(null)
   const [view, setView] = useState<'table' | 'chart'>('table')
   const [exporting, setExporting] = useState<Fmt | null>(null)
+  // Keyed on the live prop, not the held one: the held value survives the close,
+  // so depending on it would leave the previous run's stage in place when the
+  // same report is opened again.
   useEffect(() => {
-    if (!def) return
-    setParams(Object.fromEntries(def.params.map((k) => [k, PARAM_OPTS[k][0][0]])))
+    if (!live) return
+    setParams(Object.fromEntries(live.params.map((k) => [k, PARAM_OPTS[k][0][0]])))
     setStage('params'); setP(null); setView('table')
-  }, [def])
+  }, [live])
   if (!def) return null
   const paramText = def.params.map((k) => optLabel(k, params[k] ?? '')).join(' · ')
   const run = async () => {
@@ -92,7 +99,7 @@ export function RunModal({ def, onClose, aggregate, user, roleLabel, onSchedule 
     else toast.success(`${def.name}.${fmt.toLowerCase()} generated${def.phi && !aggregate ? ' with password protection' : ''} — download started. Export logged to audit trail.`)
   }
   return (
-    <Modal open={!!def} onClose={onClose} size="xl" title={def.name} subtitle={<span>{def.desc} <span className="text-stone-400">· Owner {def.owner}</span></span>}
+    <Modal open={!!live} onClose={onClose} size="xl" title={def.name} subtitle={<span>{def.desc} <span className="text-stone-400">· Owner {def.owner}</span></span>}
       footer={stage === 'preview' && p ? <div className="flex flex-wrap items-center justify-end gap-2 w-full">
         <Button variant="ghost" size="sm" onClick={() => setStage('params')} className="mr-auto">Change parameters</Button>
         <Button variant="secondary" size="sm" icon={<CalendarClock className="size-4" />} onClick={() => onSchedule(def)}>Schedule</Button>
@@ -141,7 +148,7 @@ export function RunModal({ def, onClose, aggregate, user, roleLabel, onSchedule 
 
 // ---------------------------------------------------------------------------
 export type ScheduleDraft = Omit<Schedule, 'id' | 'nextRun' | 'status' | 'owner'> & { id?: string }
-export function ScheduleModal({ draft, onClose, onSaved, owner }: { draft: ScheduleDraft | null; onClose: () => void; onSaved: (s: Schedule) => void; owner: string }) {
+export function ScheduleModal({ open, draft, onClose, onSaved, owner }: { open: boolean; draft: ScheduleDraft | null; onClose: () => void; onSaved: (s: Schedule) => void; owner: string }) {
   const toast = useToast()
   const [s, setS] = useState<ScheduleDraft | null>(draft)
   const [rcpt, setRcpt] = useState('')
@@ -160,7 +167,7 @@ export function ScheduleModal({ draft, onClose, onSaved, owner }: { draft: Sched
     toast.success(`${s.id ? 'Updated' : 'Scheduled'} “${s.name}” — next run ${r.nextRun}.`)
   }
   return (
-    <Modal open onClose={onClose} title={s.id ? 'Edit schedule' : 'Schedule report'} subtitle={s.name} size="md"
+    <Modal open={open} onClose={onClose} title={s.id ? 'Edit schedule' : 'Schedule report'} subtitle={s.name} size="md"
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={save} icon={<CalendarClock className="size-4" />}>{s.id ? 'Save changes' : 'Create schedule'}</Button></>}>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Frequency"><Select value={s.freq} onChange={(e) => { const freq = e.target.value as Schedule['freq']; set({ freq, day: freq === 'Daily' ? '—' : freq === 'Weekly' ? 'Sunday' : freq === 'Monthly' ? '1st' : 'Day 5 after quarter close' }) }}>{['Daily', 'Weekly', 'Monthly', 'Fiscal quarter'].map((x) => <option key={x}>{x}</option>)}</Select></Field>

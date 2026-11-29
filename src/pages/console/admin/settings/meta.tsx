@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BellRing, BrainCircuit, CalendarClock, FileSignature, FlaskConical, Globe2, History, KeyRound, MessagesSquare, Plug, ReceiptText, ShieldCheck } from 'lucide-react'
+import { BellRing, BrainCircuit, CalendarClock, FileSignature, FlaskConical, Globe2, History, KeyRound, MessagesSquare, Plug, ReceiptText, ShieldCheck } from '../../../../components/icons'
 
 export type SectionId = 'identity' | 'privacy' | 'scheduling' | 'clinical' | 'ai' | 'comms' | 'billing' | 'integrations' | 'escalation' | 'localisation' | 'environment' | 'history'
 

@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import {
   Activity, AlertTriangle, Archive, Bookmark, BookmarkPlus, Building2, CalendarRange, CheckCircle2, ChevronDown, Download, FileJson, FileSpreadsheet, Gauge, Layers,
   Lightbulb, Lock, Pause, Play, Radio, RotateCcw, ScrollText, Search, Siren, Timer, X,
-} from 'lucide-react'
+} from '../../../../components/icons'
 import { Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, SkeletonRows, Stat } from '../../../../components/ui'
 import { brandSlug, useAsync, useBrand, useSession, useToast } from '../../../../lib/hooks'
 import {
@@ -15,6 +15,7 @@ import { ago, cn } from '../../../../lib/utils'
 import { columnsFor, hospitalCol } from './columns'
 import { actionFor, IncidentModal, LogDrawer } from './LogDrawer'
 import { ChartTip, fmtMs, MenuItem, Popover, SOURCE_ICON, SourceGlyph } from './shared'
+import { Mounted } from '../../../../components/motion'
 
 const RANGES: { id: RangeId; label: string }[] = [{ id: '15m', label: '15m' }, { id: '1h', label: '1h' }, { id: '24h', label: '24h' }, { id: '7d', label: '7d' }, { id: 'custom', label: 'Custom' }]
 const PAGE = 50
@@ -333,8 +334,8 @@ export default function LogsPage() {
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Lock className="size-3.5" />Region: {TENANTS.find((t) => t.id === (q.tenant === 'all' ? TENANTS[0].id : q.tenant))?.region}</span>
       </div>
 
-      {open && <LogDrawer ev={open} onClose={() => setOpen(null)} onOpen={setOpen} onNewEvent={(e) => { addEvent(e); setOpen(e) }} canAct={canAct} isPlatform={isPlatform} tenantName={tName(open.tenant)} />}
-      {redeliver && <QuickRedeliver ev={redeliver} onClose={() => setRedeliver(null)} onDone={(e) => { addEvent(e); setRedeliver(null) }} />}
+      <Mounted value={open}>{(open, isOpen) => <LogDrawer open={isOpen} ev={open} onClose={() => setOpen(null)} onOpen={setOpen} onNewEvent={(e) => { addEvent(e); setOpen(e) }} canAct={canAct} isPlatform={isPlatform} tenantName={tName(open.tenant)} />}</Mounted>
+      <Mounted value={redeliver}>{(redeliver, isOpen) => <QuickRedeliver open={isOpen} ev={redeliver} onClose={() => setRedeliver(null)} onDone={(e) => { addEvent(e); setRedeliver(null) }} />}</Mounted>
       <IncidentModal open={!!incident} onClose={() => setIncident(null)} ev={null} preset={incident ?? undefined} />
       <CustomRange open={customOpen} onClose={() => setCustomOpen(false)} onApply={(from, to) => { patch({ range: 'custom', from, to }); setCustomOpen(false) }} />
       <SaveView open={saveOpen} onClose={() => setSaveOpen(false)} q={q} onSave={(name) => {
@@ -349,12 +350,12 @@ export default function LogsPage() {
 
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n))
 
-function QuickRedeliver({ ev, onClose, onDone }: { ev: LogEvent; onClose: () => void; onDone: (e: LogEvent) => void }) {
+function QuickRedeliver({ open, ev, onClose, onDone }: { open: boolean; ev: LogEvent; onClose: () => void; onDone: (e: LogEvent) => void }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const a = actionFor(ev)
   return (
-    <Modal open onClose={onClose} size="sm" title="Redeliver webhook?" subtitle={ev.source === 'webhooks' ? `${ev.d.eventType} · attempt ${ev.d.attempt} of 5` : ev.id}
+    <Modal open={open} onClose={onClose} size="sm" title="Redeliver webhook?" subtitle={ev.source === 'webhooks' ? `${ev.d.eventType} · attempt ${ev.d.attempt} of 5` : ev.id}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={<RotateCcw className="size-4" />} loading={busy} onClick={async () => {
         setBusy(true)
         const { redeliver } = await import('../../../../lib/mock/logs')

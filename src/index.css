@@ -135,6 +135,27 @@ body {
 }
 :root { --skeleton-a: #ecefec; --skeleton-b: #f6f7f6; }
 
+/* A placeholder screen stays invisible for 120ms. Anything that resolves
+   inside that window shows no skeleton at all, which removes the grey blink
+   on cached routes and fast mock responses. `both` holds the from-state
+   during the delay. */
+.skeleton-sheet { animation: skeleton-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both; }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Cascade direct children of a container on a fixed step. Lets existing
+   markup gain a staggered entrance by adding one class, with no per-child
+   wrappers — the JS stagger primitives are for cases that need control. */
+.stagger-children > * { animation: fade-up 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger-children > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger-children > *:nth-child(2) { animation-delay: 0.065s; }
+.stagger-children > *:nth-child(3) { animation-delay: 0.11s; }
+.stagger-children > *:nth-child(4) { animation-delay: 0.155s; }
+.stagger-children > *:nth-child(5) { animation-delay: 0.2s; }
+.stagger-children > *:nth-child(6) { animation-delay: 0.245s; }
+.stagger-children > *:nth-child(7) { animation-delay: 0.29s; }
+.stagger-children > *:nth-child(8) { animation-delay: 0.335s; }
+.stagger-children > *:nth-child(n + 9) { animation-delay: 0.38s; }
+
 .scroll-thin::-webkit-scrollbar { width: 7px; height: 7px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 6px; }
 .scroll-thin::-webkit-scrollbar-track { background: transparent; }
@@ -161,6 +182,35 @@ input[type="range"] { accent-color: var(--brand); }
 
 /* Theme change should not animate every surface on the page. */
 .theme-switching * { transition: none !important; }
+
+/* ---------------------------------------------------------------------------
+   REDUCED MOTION
+   The motion library handles its own animations via MotionConfig
+   reducedMotion="user". These rules cover the CSS-driven ones.
+
+   Movement is removed, not all feedback: opacity transitions stay so that
+   something appearing is still noticeable, and the skeleton keeps a flat tint
+   so loading remains legible without a travelling highlight.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton {
+    animation: none !important;
+    background: var(--skeleton-a);
+  }
+  .skeleton-sheet,
+  .stagger-children > * {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .wave-bar { animation: none !important; transform: scaleY(0.6); }
+}
 
 /* ===========================================================================
    DARK PALETTE

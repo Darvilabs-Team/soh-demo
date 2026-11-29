@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Camera, CameraOff, Clock, FileText, Lock, LogOut, MessageSquare, Mic, MicOff, PhoneOff, ShieldCheck, Signal, Users, Video, Wifi } from 'lucide-react'
+import { Camera, CameraOff, Clock, FileText, Lock, LogOut, MessageSquare, Mic, MicOff, PhoneOff, ShieldCheck, Signal, Users, Video, Wifi } from '../components/icons'
 import { Avatar, Badge, Button, Checkbox, Field, Input, Progress, Select, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
 import { useBrand, useSession } from '../lib/hooks'

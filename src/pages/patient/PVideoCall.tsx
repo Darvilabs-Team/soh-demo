@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, Camera, CameraOff, Check, CheckCircle2, ChevronRight, Clock, FileUp, Lightbulb, Lock, MessageSquare, Mic, MicOff, PhoneOff,
   RefreshCw, Send, ShieldCheck, Signal, Sparkles, Star, SwitchCamera, Users, Volume2, Wifi, WifiOff, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, Field, Input, Progress, Select, Skeleton, Textarea } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
@@ -11,6 +11,7 @@ import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtDay, fmtTime } from '../../lib/utils'
 import { webcamFeedFor } from '../../lib/media'
 import { findAppointment, networkTest, rateCall, submitIntake } from '../../lib/mock/portal1'
+import { Overlay } from '../../components/motion'
 
 type Phase = 'prejoin' | 'waiting' | 'call' | 'ended'
 
@@ -331,11 +332,9 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
         </div>
       </div>
 
-      {net !== 'ok' && (
-        <div className={cn('absolute top-20 left-1/2 -translate-x-1/2 z-20 h-10 px-4 rounded-full text-[13px] font-medium flex items-center gap-2 shadow-pop animate-fade-up', net === 'reconnecting' ? 'bg-amber-500 text-ink' : 'bg-emerald-500 text-white')}>
-          {net === 'reconnecting' ? <><WifiOff className="size-4" />Network unstable — reconnecting…<RefreshCw className="size-3.5 animate-spin" /></> : <><CheckCircle2 className="size-4" />Connection restored</>}
-        </div>
-      )}
+      <Overlay open={net !== 'ok'} from="top" className={cn('absolute top-20 left-1/2 -translate-x-1/2 z-20 h-10 px-4 rounded-full text-[13px] font-medium flex items-center gap-2 shadow-pop', net === 'reconnecting' ? 'bg-amber-500 text-ink' : 'bg-emerald-500 text-white')}>
+        {net === 'reconnecting' ? <><WifiOff className="size-4" />Network unstable — reconnecting…<RefreshCw className="size-3.5 animate-spin" /></> : <><CheckCircle2 className="size-4" />Connection restored</>}
+      </Overlay>
 
       <div className="flex-1 flex min-h-0">
         {/* stage */}
@@ -399,8 +398,7 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
           </div>
         </div>
 
-        {chat && (
-          <aside className="w-full sm:w-[340px] absolute sm:relative inset-0 sm:inset-auto z-30 sm:z-auto bg-[#0b1d26] sm:bg-white/[0.04] sm:m-4 sm:ml-0 sm:mt-0 sm:rounded-3xl flex flex-col animate-fade-up">
+        <Overlay open={chat} as="aside" from="right" className="w-full sm:w-[340px] absolute sm:relative inset-0 sm:inset-auto z-30 sm:z-auto bg-[#0b1d26] sm:bg-white/[0.04] sm:m-4 sm:ml-0 sm:mt-0 sm:rounded-3xl flex flex-col">
             <div className="flex items-center justify-between px-4 h-14 border-b border-white/10"><span className="font-semibold text-[14px]">Visit chat</span><button aria-label="Close chat" onClick={() => setChat(false)} className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"><X className="size-4" /></button></div>
             <div className="flex-1 overflow-y-auto sidebar-scroll p-4 space-y-2.5">
               {msgs.map((m, i) => m.from === 'sys'
@@ -411,8 +409,7 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
               <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Type a message…" className="flex-1 h-10 px-3 rounded-xl bg-white/10 text-sm placeholder:text-white/60 outline-none focus:ring-2 focus:ring-brand" />
               <button aria-label="Send" onClick={send} className="size-10 rounded-xl bg-brand grid place-items-center cursor-pointer"><Send className="size-4" /></button>
             </div>
-          </aside>
-        )}
+        </Overlay>
       </div>
 
       {/* controls */}

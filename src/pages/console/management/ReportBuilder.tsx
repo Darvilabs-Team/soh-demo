@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts'
-import { BarChart3, Database, LineChart as LineIcon, Save, Table2 } from 'lucide-react'
+import { BarChart3, Database, LineChart as LineIcon, Save, Table2 } from '../../../components/icons'
 import { Badge, Button, Card, Checkbox, Field, Input, Modal, Segmented, Select } from '../../../components/ui'
 import { useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

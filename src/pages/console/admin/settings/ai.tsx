@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BrainCircuit, OctagonPause, Play } from 'lucide-react'
+import { BrainCircuit, OctagonPause, Play } from '../../../../components/icons'
 import { AIBadge, Badge, Button, Confidence, HumanReviewNote, Segmented, Select, Table, Td, Textarea, Toggle } from '../../../../components/ui'
 import { setAiOutage } from '../../../../lib/hooks'
 import { cn } from '../../../../lib/utils'

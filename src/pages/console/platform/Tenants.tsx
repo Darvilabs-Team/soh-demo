@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ComposedChart, Line, ResponsiveContainer,
 import {
   AlertTriangle, ArrowRight, Building2, CheckCircle2, Circle, CloudCog, Copy, Database, Download, FileText, Globe2, HardDrive, KeyRound, Layers, Lock, Mail, MessageCircle,
   Mic, Pause, Phone, Play, Plus, Receipt, Search, Send, ShieldCheck, Smartphone, Users, Video,
-} from 'lucide-react'
+} from '../../../components/icons'
 import {
   Badge, Button, Card, CardHeader, Checkbox, Drawer, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Select, Skeleton, Spinner, Table, Tabs, Td, Textarea, Toggle,
 } from '../../../components/ui'
@@ -12,6 +12,7 @@ import { OPERATOR, VENDOR, useAsync, useSession, useToast } from '../../../lib/h
 import { cn, fmtDate } from '../../../lib/utils'
 import * as P from '../../../lib/mock/platform'
 import { AXIS, C2, GRID, HealthPill, KV, Meter, NoPhiNote, TenantCell, TenantMark, TypedConfirm, chartTip, downloadCsv } from './kit'
+import { Mounted } from '../../../components/motion'
 
 const COUNTRIES = ['Nepal', 'India', 'Bangladesh', 'UAE']
 const useIsOperator = () => useSession().role === 'operator'
@@ -109,7 +110,7 @@ export default function Tenants() {
         </div>
       </Card>
 
-      {tenant && <TenantDrawer key={tenant.id} t={tenant} onClose={() => setParam('t', null)} onChange={(nt) => list.setData((x) => x?.map((y) => (y.id === nt.id ? nt : y)))} />}
+      <Mounted value={tenant}>{(tenant, isOpen) => <TenantDrawer open={isOpen} key={tenant.id} t={tenant} onClose={() => setParam('t', null)} onChange={(nt) => list.setData((x) => x?.map((y) => (y.id === nt.id ? nt : y)))} />}</Mounted>
       <ProvisionWizard open={wizard && operator} onClose={() => setParam('new', null)} onCreated={(nt) => { list.setData((x) => [...(x ?? []), nt]); const n = new URLSearchParams(); n.set('t', nt.id); setSp(n, { replace: true }) }} />
     </>
   )
@@ -123,14 +124,14 @@ function StatusPill({ t }: { t: P.Tenant }) {
 }
 
 // ====================================================================== drawer
-function TenantDrawer({ t, onClose, onChange }: { t: P.Tenant; onClose: () => void; onChange: (t: P.Tenant) => void }) {
+function TenantDrawer({ open, t, onClose, onChange }: { open: boolean; t: P.Tenant; onClose: () => void; onChange: (t: P.Tenant) => void }) {
   const nav = useNavigate()
   const toast = useToast()
   const operator = useIsOperator()
   const [tab, setTab] = useState<Tab>('overview')
   const [confirm, setConfirm] = useState<'suspend' | 'reactivate' | null>(null)
   return (
-    <Drawer open onClose={onClose} width={900}
+    <Drawer open={open} onClose={onClose} width={900}
       title={<span className="flex items-center gap-3"><TenantMark id={t.id} size={36} /><span className="min-w-0"><span className="block truncate">{t.name}</span><span className="block text-[12.5px] font-normal text-muted">{t.subdomain}.secondoption.health{t.customDomain ? ` · ${t.customDomain}` : ''}</span></span></span>}
       footer={<div className="flex flex-wrap gap-2 w-full justify-between">
         <Button variant="secondary" icon={<KeyRound className="size-4" />} onClick={() => nav(`/app/platform/access?tenant=${t.id}`)}>{operator ? 'Request config access' : 'Request support access'}</Button>

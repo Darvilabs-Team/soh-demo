@@ -3,7 +3,7 @@ import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, 
 import {
   ArrowRight, BadgePercent, Bell, Check, ChevronRight, Crown, FileText, FlaskConical, HeartPulse, Minus, Pause, Pencil, PiggyBank, Pill, Play, Plus, Receipt, Repeat,
   Search, Sparkles, TrendingDown, Trash2, UserPlus, Users, Video, Wallet, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, SkeletonRows, Stat,
   StatusBadge, Table, Tabs, Td, Textarea, Toggle,
@@ -13,6 +13,7 @@ import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, fmtDay, inkOn, money } from '../../lib/utils'
 import type { PLANS } from '../../lib/data'
 import { defaultBenefits, memberships, memberships2, type CoveredPerson, type Member, type MemberDetail, type PlanBenefits } from '../../lib/mock/commerce'
+import { Mounted } from '../../components/motion'
 
 type Plan = (typeof PLANS)[number]
 
@@ -123,9 +124,9 @@ export default function Memberships() {
         <PointOfService />
       </div>
 
-      {editing && (
-        <PlanBuilder plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(all) => { plans.setData(all); setEditing(null); force((x) => x + 1) }} />
-      )}
+      <Mounted value={editing}>{(editing, isOpen) => (
+        <PlanBuilder open={isOpen} plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(all) => { plans.setData(all); setEditing(null); force((x) => x + 1) }} />
+      )}</Mounted>
     </div>
   )
 }
@@ -194,7 +195,7 @@ function BenefitRow({ icon, title, desc, children }: { icon: ReactNode; title: s
   )
 }
 
-function PlanBuilder({ plan, onClose, onSaved }: { plan: Plan | null; onClose: () => void; onSaved: (all: Plan[]) => void }) {
+function PlanBuilder({ open, plan, onClose, onSaved }: { open: boolean; plan: Plan | null; onClose: () => void; onSaved: (all: Plan[]) => void }) {
   const [name, setName] = useState(plan?.name ?? 'Senior Wellness')
   const [price, setPrice] = useState(String(plan?.price ?? 1999))
   const [period, setPeriod] = useState(plan?.period ?? 'month')
@@ -216,7 +217,7 @@ function PlanBuilder({ plan, onClose, onSaved }: { plan: Plan | null; onClose: (
     onSaved(all)
   }
   return (
-    <Drawer open onClose={onClose} width={720} title={plan ? `Edit ${plan.name}` : 'Create membership plan'} subtitle="Benefits are enforced automatically by billing, pharmacy and lab ordering."
+    <Drawer open={open} onClose={onClose} width={720} title={plan ? `Edit ${plan.name}` : 'Create membership plan'} subtitle="Benefits are enforced automatically by billing, pharmacy and lab ordering."
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={saving} onClick={submit}>{plan ? 'Save changes' : 'Publish plan'}</Button></>}>
       <div className="grid md:grid-cols-[1fr_220px] gap-6">
         <div className="space-y-6 min-w-0">
@@ -344,7 +345,7 @@ function MembersTable({ plans }: { plans: Plan[] }) {
           })}
         </Table>
       )}
-      {open && <MemberDrawer m={open} plan={planOf(open.planId)} plans={plans} onClose={() => setOpen(null)} onChanged={(nm) => { m.setData((d) => d?.map((y) => (y.id === nm.id ? nm : y))); setOpen(nm) }} />}
+      <Mounted value={open}>{(open, isOpen) => <MemberDrawer open={isOpen} m={open} plan={planOf(open.planId)} plans={plans} onClose={() => setOpen(null)} onChanged={(nm) => { m.setData((d) => d?.map((y) => (y.id === nm.id ? nm : y))); setOpen(nm) }} />}</Mounted>
     </Card>
   )
 }
@@ -352,7 +353,7 @@ function MembersTable({ plans }: { plans: Plan[] }) {
 // ---------------------------------------------------------------------------
 type MemTab = 'usage' | 'family' | 'billing' | 'activity'
 
-function MemberDrawer({ m, plan, plans, onClose, onChanged }: { m: Member; plan?: Plan; plans: Plan[]; onClose: () => void; onChanged: (m: Member) => void }) {
+function MemberDrawer({ open, m, plan, plans, onClose, onChanged }: { open: boolean; m: Member; plan?: Plan; plans: Plan[]; onClose: () => void; onChanged: (m: Member) => void }) {
   const [tab, setTab] = useState<MemTab>('usage')
   const [switching, setSwitching] = useState(false)
   const [pausing, setPausing] = useState(false)
@@ -378,7 +379,7 @@ function MemberDrawer({ m, plan, plans, onClose, onChanged }: { m: Member; plan?
   }
 
   return (
-    <Drawer open onClose={onClose} width={660}
+    <Drawer open={open} onClose={onClose} width={660}
       title={<span className="flex items-center gap-2">{m.name}{paused ? <Badge tone="warning"><Pause className="size-3" />Paused</Badge> : <StatusBadge status={m.status} />}</span>}
       subtitle={`${plan?.name ?? 'Plan'} · ${m.city} · member since ${fmtDate(m.joined, { month: 'long', year: 'numeric' })}`}
       footer={<>

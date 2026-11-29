@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, BookOpen, CalendarOff, CheckCircle2, Clock, GitBranch, Globe2, History, ListTree, Pencil, Phone, PhoneForwarded, Plus, Rocket, ShieldCheck, Siren, Users, Voicemail, MessageSquareText } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, CalendarOff, CheckCircle2, Clock, GitBranch, Globe2, History, ListTree, Pencil, Phone, PhoneForwarded, Plus, Rocket, ShieldCheck, Siren, Users, Voicemail, MessageSquareText } from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Field, Input, Modal, Select, Textarea, Toggle } from '../../../components/ui'
 import { useToast } from '../../../lib/hooks'
 import { HOLIDAYS, KB, PLAYBOOKS, PROFILES, ROUTING_RULES, ccApi, flowVersions, hospitalNow, ivrFlow, type FlowVersion, type IvrNode, type KbArticle, type Playbook, type RoutingRule } from '../../../lib/mock/callcentre'

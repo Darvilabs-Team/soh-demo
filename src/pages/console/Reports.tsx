@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BarChart3, CalendarClock, Clock, CreditCard, Download, FileText, Gauge, Mail, MapPin, Percent, Sparkles, Star, Timer, Trophy, UserPlus, Users, Video, WifiOff, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Field, HumanReviewNote, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton, Stat, Table, Tabs, Td,
 } from '../../components/ui'

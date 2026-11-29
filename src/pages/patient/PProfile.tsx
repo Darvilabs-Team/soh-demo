@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   BadgeCheck, Bell, Download, FileSignature, Globe, KeyRound, Laptop, Link2, Lock, LogOut, Mail, MapPin, Phone, QrCode, RefreshCw, Save, ShieldCheck,
   Smartphone, Sun, Trash2, User, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, PageHeader, Select, Tabs, Textarea, ThemeChoice, Toggle,
 } from '../../components/ui'
@@ -12,6 +12,7 @@ import { PATIENTS } from '../../lib/data'
 import { useAction, useLang, useToast, type LangLabel } from '../../lib/hooks'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
+import { useExitValue } from '../../components/motion'
 
 type Tab = 'personal' | 'prefs' | 'privacy' | 'security' | 'nhid'
 const me = PATIENTS.find((p) => p.id === 'u1')!
@@ -86,18 +87,24 @@ function VerifyBadge({ ok, onVerify }: { ok: boolean; onVerify: () => void }) {
     ? <span className="inline-flex items-center gap-1 text-[11.5px] text-emerald-700 font-medium"><BadgeCheck className="size-3.5" /> Verified</span>
     : <button type="button" onClick={(e) => { e.preventDefault(); onVerify() }} className="text-[11.5px] font-semibold text-amber-700 bg-amber-50 rounded-md px-1.5 h-5 cursor-pointer hover:bg-amber-100">Verify now</button>
 }
-function OtpModal({ target, onClose, onVerified }: { target: string | null; onClose: () => void; onVerified: () => void }) {
+function OtpModal({ target: live, onClose, onVerified }: { target: string | null; onClose: () => void; onVerified: () => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const target = useExitValue(live)
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const [sent, setSent] = useState(false)
   const [timer, setTimer] = useState(30)
   const refs = useRef<(HTMLInputElement | null)[]>([])
   const toast = useToast()
   const [verify, verifying] = useAction(M.verifyOtp, { success: 'Verified successfully' })
+  // Keyed on the live prop, not the held one: the held value does not clear on
+  // close, so depending on it would skip the resend when the same address is
+  // reopened.
   useEffect(() => {
-    if (!target) return
+    if (!live) return
     setDigits(['', '', '', '', '', '']); setSent(false); setTimer(30)
-    M.sendOtp(target).then(() => { setSent(true); toast.info(`Code sent to ${target} (demo: any 6 digits)`); refs.current[0]?.focus() })
-  }, [target]) // eslint-disable-line react-hooks/exhaustive-deps
+    M.sendOtp(live).then(() => { setSent(true); toast.info(`Code sent to ${live} (demo: any 6 digits)`); refs.current[0]?.focus() })
+  }, [live]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!sent || timer <= 0) return; const t = setTimeout(() => setTimer((x) => x - 1), 1000); return () => clearTimeout(t) }, [sent, timer])
   if (!target) return null
   const set = (i: number, v: string) => {
@@ -108,7 +115,7 @@ function OtpModal({ target, onClose, onVerified }: { target: string | null; onCl
   }
   const code = digits.join('')
   return (
-    <Modal open onClose={onClose} size="sm" title="Enter verification code" subtitle={sent ? `We sent a 6-digit code to ${target}` : 'Sending code…'}
+    <Modal open={!!live} onClose={onClose} size="sm" title="Enter verification code" subtitle={sent ? `We sent a 6-digit code to ${target}` : 'Sending code…'}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={verifying} disabled={code.length !== 6} onClick={async () => { await verify(code); onVerified() }}>Verify</Button></>}>
       <div className="flex justify-between gap-2">
         {digits.map((d, i) => (

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Ban, CheckCircle2, Clock, Download, Eye, Fingerprint, KeyRound, MonitorPlay, Plus, Search, Send, ShieldAlert, ShieldCheck, Timer, UserPlus, Users, Video, XCircle } from 'lucide-react'
+import { Ban, CheckCircle2, Clock, Download, Eye, Fingerprint, KeyRound, MonitorPlay, Plus, Search, Send, ShieldAlert, ShieldCheck, Timer, UserPlus, Users, Video, XCircle } from '../../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, Stat, Table, Tabs, Td, Textarea } from '../../../components/ui'
 import { OPERATOR, ROLE_USER, VENDOR, useAsync, useSession, useToast } from '../../../lib/hooks'
 import { ago, cn, fmtDate, fmtTime } from '../../../lib/utils'
 import * as P from '../../../lib/mock/platform'
 import { NoPhiNote, TenantCell, TypedConfirm, downloadCsv, mmss, useNow } from './kit'
+import { useExitValue } from '../../../components/motion'
 
 type Tab = 'requests' | 'audit' | 'staff'
 const SCOPE: Record<P.Scope, { label: string; desc: string; tone: 'neutral' | 'warning' | 'danger' }> = {
@@ -189,7 +190,10 @@ function RequestModal({ open, onClose, operator, defaultTenant, me, myOrg, onCre
   )
 }
 
-function RecordingModal({ grant, onClose }: { grant: P.Grant | null; onClose: () => void }) {
+function RecordingModal({ grant: live, onClose }: { grant: P.Grant | null; onClose: () => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const grant = useExitValue(live)
   const toast = useToast()
   if (!grant) return null
   const base = new Date(grant.startedAt ?? grant.requestedAt).getTime()
@@ -197,7 +201,7 @@ function RecordingModal({ grant, onClose }: { grant: P.Grant | null; onClose: ()
   const PHI = ['Opened encounter enc_9f2c…a71 (read-only)', 'Viewed SOAP draft revision 3', 'Viewed audit trail for encounter', 'Closed record']
   const lines = (grant.scope === 'config' ? CONFIG : PHI).slice(0, Math.max(3, Math.min(8, grant.actions)))
   return (
-    <Modal open onClose={onClose} size="lg" title={`Session recording · ${grant.id}`} subtitle={`${P.tenantName(grant.tenantId)} · ${grant.requester} · ${SCOPE[grant.scope].label}`}
+    <Modal open={!!live} onClose={onClose} size="lg" title={`Session recording · ${grant.id}`} subtitle={`${P.tenantName(grant.tenantId)} · ${grant.requester} · ${SCOPE[grant.scope].label}`}
       footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success(`Signed session log ${grant.id}.jsonl exported — this export is itself logged`)}>Export signed log</Button></>}>
       <div className="space-y-4">
         <div className="rounded-2xl bg-panel text-white p-4 flex items-center gap-4">

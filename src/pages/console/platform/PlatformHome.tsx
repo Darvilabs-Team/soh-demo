@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Activity, ArrowRight, BellRing, CheckCircle2, Cpu, FileSignature, Gauge, GitBranch, Globe2, HardDrive, KeyRound, Lock, Plug, Radio, Rocket, ServerCog, ShieldAlert, Sparkles, XCircle,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { AIBadge, Badge, Button, Card, CardHeader, PageHeader, Progress, Segmented, Skeleton, Table, Td } from '../../../components/ui'
 import { OPERATOR, VENDOR, useAsync, useToast } from '../../../lib/hooks'
 import { ago, cn, fmtDate } from '../../../lib/utils'

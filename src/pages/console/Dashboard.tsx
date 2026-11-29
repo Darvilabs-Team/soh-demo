@@ -4,7 +4,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import {
   Activity, AlertTriangle, ArrowRight, ArrowUpRight, Building2, CalendarCheck2, CheckCircle2, Clock, Copy, CreditCard, ExternalLink, Globe, HeartPulse, Headset, Lock, MessageSquareText,
   PenLine, PhoneCall, Send, ShieldCheck, Sparkles, Stethoscope, Timer, UserCheck, Users, Video, Wallet, Thermometer, ClipboardList,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Confidence, Field, Input, Modal, PageHeader, Progress, Skeleton, Stat, StatusBadge, Table, Td, Textarea, Toggle } from '../../components/ui'
 import { api } from '../../lib/api'
 import { ROLE_USER, useAsync, useBrand, useSession, useToast } from '../../lib/hooks'

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { AlertTriangle, Bot, Building2, CheckCircle2, ChevronLeft, ChevronRight, Copy, Hash, Lock, ShieldAlert, Sparkles, UserRound } from 'lucide-react'
+import { AlertTriangle, Bot, Building2, CheckCircle2, ChevronLeft, ChevronRight, Copy, Hash, Lock, ShieldAlert, Sparkles, UserRound } from '../../../../components/icons'
 import { AIBadge, Badge, Button, Confidence, Drawer, EmptyState, StatusBadge } from '../../../../components/ui'
 import { useToast } from '../../../../lib/hooks'
 import { explainability } from '../../../../lib/mock/admin'
@@ -82,7 +82,7 @@ export function PagedTable<T extends { id: string }>({ rows, head, cells, onOpen
   )
 }
 
-export function AuditDrawer({ e, chain, onClose, redact }: { e: AuditX; chain: ChainMap; onClose: () => void; redact: boolean }) {
+export function AuditDrawer({ open, e, chain, onClose, redact }: { open: boolean; e: AuditX; chain: ChainMap; onClose: () => void; redact: boolean }) {
   const toast = useToast()
   const h = chain.get(e.id)
   const x = e.ai && e.model ? explainability({ ...e, outcome: (['accepted', 'modified', 'rejected'].includes(e.outcome) ? e.outcome : 'viewed') as 'viewed' }) : null
@@ -96,7 +96,7 @@ export function AuditDrawer({ e, chain, onClose, redact }: { e: AuditX; chain: C
     integrity: h ? { alg: 'sha256', hash: h.hash, prev: h.prev, storage: 'WORM (object lock, compliance mode)' } : undefined,
   }
   return (
-    <Drawer open onClose={onClose} width={640} title={e.action} subtitle={`${fmtDate(e.at)} · ${fmtTime(e.at)} · ${e.actor}`}
+    <Drawer open={open} onClose={onClose} width={640} title={e.action} subtitle={`${fmtDate(e.at)} · ${fmtTime(e.at)} · ${e.actor}`}
       footer={<><Button variant="secondary" icon={<Copy className="size-4" />} onClick={() => { navigator.clipboard?.writeText(JSON.stringify(json, null, 2)).catch(() => {}); toast.success('Event JSON copied') }}>Copy JSON</Button><Button onClick={onClose}>Done</Button></>}>
       <div className="space-y-6">
         <div className="flex flex-wrap gap-2"><OutcomeBadge o={e.outcome} /><Badge>{CAT_LABEL[e.cat]}</Badge>{e.ai && <AIBadge>{e.model}</AIBadge>}<Badge><Lock className="size-3" /> Immutable</Badge><LiveTag e={e} /></div>

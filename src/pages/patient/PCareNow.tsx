@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   BadgeCheck, Check, CheckCircle2, Clock, CreditCard, Headphones, Languages, Lightbulb, Moon, Phone, Pill, Send, ShieldCheck,
   Smartphone, Sparkles, Star, Stethoscope, UserPlus, Users, Video, Wallet, X, Zap,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, Field, Input, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui'
 import { PortalHero, usePortalMember, type Member } from '../../components/PatientShell'
 import { useAction, useAsync, useToast } from '../../lib/hooks'

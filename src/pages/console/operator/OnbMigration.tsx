@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, Database, Download, FileSpreadsheet, RotateCcw, Upload, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, Database, Download, FileSpreadsheet, RotateCcw, Upload, XCircle } from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Progress, Segmented, Select, Table, Td, Toggle } from '../../../components/ui'
 import { useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

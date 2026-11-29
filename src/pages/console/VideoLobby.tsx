@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity, BellRing, Camera, CheckCircle2, ClipboardCheck, Clock, Copy, ExternalLink, HeartPulse, Link2, Mail, MessageCircle, Mic,
   MonitorCheck, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Stethoscope, UserPlus, Users, Video, Wifi, Zap, AlertTriangle, ArrowRight, CreditCard,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton,
   SkeletonRows, Stat, StatusBadge, Textarea, Toggle,

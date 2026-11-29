@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight, BadgeCheck, CalendarDays, Check, CreditCard, Crown, Eye, HeartPulse, Link2, MessageCircle, Pill, Plus, ShieldCheck, Sparkles, UserPlus, Users,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton, Toggle,
 } from '../../components/ui'
@@ -11,6 +11,7 @@ import { api } from '../../lib/api'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
+import { Mounted } from '../../components/motion'
 
 type Perm = { view: boolean; book: boolean; pay: boolean; message: boolean }
 type Row = Member & { nhid?: string; added?: boolean }
@@ -75,7 +76,7 @@ export default function PFamily() {
       </div>
 
       <AddModal open={addOpen} onClose={() => setAddOpen(false)} onAdded={(d) => { setDeps((x) => [...(x ?? []), d]); setPerms((p) => ({ ...p, [d.id]: { view: true, book: true, pay: true, message: false } })) }} />
-      {permFor && <PermModal key={permFor.id} m={permFor} perm={perms[permFor.id] ?? { view: false, book: false, pay: false, message: false }} onClose={() => setPermFor(null)} onSave={(id, p) => setPerms((x) => ({ ...x, [id]: p }))} />}
+      <Mounted value={permFor}>{(permFor, isOpen) => <PermModal open={isOpen} key={permFor.id} m={permFor} perm={perms[permFor.id] ?? { view: false, book: false, pay: false, message: false }} onClose={() => setPermFor(null)} onSave={(id, p) => setPerms((x) => ({ ...x, [id]: p }))} />}</Mounted>
     </div>
   )
 }
@@ -194,7 +195,7 @@ function AddModal({ open, onClose, onAdded }: { open: boolean; onClose: () => vo
   )
 }
 
-function PermModal({ m, perm, onClose, onSave }: { m: Row; perm: Perm; onClose: () => void; onSave: (id: string, p: Perm) => void }) {
+function PermModal({ open, m, perm, onClose, onSave }: { open: boolean; m: Row; perm: Perm; onClose: () => void; onSave: (id: string, p: Perm) => void }) {
   const [p, setP] = useState<Perm>(perm)
   const [run, pending] = useAction(M.savePermissions, { success: 'Permissions updated · change logged' })
   const items: [keyof Perm, string, string][] = [
@@ -204,7 +205,7 @@ function PermModal({ m, perm, onClose, onSave }: { m: Row; perm: Perm; onClose: 
     ['message', 'Message their doctors', 'Start and reply to text consultations'],
   ]
   return (
-    <Modal open onClose={onClose} title={`Permissions for ${m.name.split(' ')[0]}`} subtitle={`What you can do on ${m.name.split(' ')[0]}’s behalf`}
+    <Modal open={open} onClose={onClose} title={`Permissions for ${m.name.split(' ')[0]}`} subtitle={`What you can do on ${m.name.split(' ')[0]}’s behalf`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={pending} onClick={async () => { await run(m.id, p); onSave(m.id, p); onClose() }}>Save permissions</Button></>}>
       <div className="flex items-center gap-3 rounded-2xl bg-stone-50 border border-line p-3.5 mb-4"><Avatar name={m.name} size={40} /><div><div className="font-semibold text-sm">{m.name}</div><div className="text-[12px] text-muted">{m.relation} · {m.age} yrs · {M.MEMBER_SNAPSHOT[m.id]?.consent ?? 'Dependent'}</div></div></div>
       <div className="space-y-2">

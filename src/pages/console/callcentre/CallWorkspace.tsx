@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, ArrowRightLeft, BadgeCheck, CheckCircle2, ChevronRight, CircleDot, Clock, Copy, CreditCard, Crown, Grid3x3, Hash, Mic, MicOff, Pause,
   PhoneCall, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Repeat, ShieldAlert, ShieldCheck, Signal, Siren, Sparkles, ThumbsDown, ThumbsUp, UserPlus, UserRound, X,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, Confidence, Select, Spinner, Textarea } from '../../../components/ui'
 import { useToast } from '../../../lib/hooks'
 import {
   AMBULANCE, KB, PLAYBOOKS, PROFILES, ccApi, maskPhone, type CcPatient, type Line, type Scenario, type Sentiment,
 } from '../../../lib/mock/callcentre'
 import { hospitalById, type NetworkHospital } from '../../../lib/mock/network'
-import { cn, deepTone, fmtDate, onTone } from '../../../lib/utils'
+import { HospitalMark } from '../../../components/HospitalLogo'
+import { cn, deepTone, fmtDate } from '../../../lib/utils'
 import type { BookResult } from './booking'
 import { BookModal, CallbackModal, MessageModal, RescheduleModal, TicketModal, TransferModal, type MsgKind, type TransferTarget } from './CallModals'
 import { SENTIMENT_META, mmss } from './shared'
@@ -64,7 +65,7 @@ export function RingCard({ ring, agent, onAccept, onDecline }: { ring: Ring; age
             <div className="mt-2 font-display text-[26px] sm:text-[30px] leading-tight font-semibold">{net.name}</div>
             <div className="text-[13px] text-white/80 mt-0.5">Dialled {net.did} · {net.city} · {sc.language}</div>
           </div>
-          <span className="size-14 shrink-0 rounded-2xl bg-white/15 grid place-items-center text-[22px] font-bold ring-4 ring-white/20 animate-pulse">{net.short[0]}</span>
+          <HospitalMark id={net.id} brandColor={net.brand} shortName={net.short} size={56} rounded="2xl" glassOnDark className="ring-4 ring-white/20 animate-pulse" />
         </div>
         <div className="mt-4 rounded-xl bg-black/20 px-3.5 py-2.5 text-[14px]"><span className="text-white/70">Greet with: </span><span className="font-semibold">“{pb.greeting.replace('{agent}', agent.split(' ')[0])}”</span></div>
         <div className="absolute left-0 bottom-0 h-1 bg-white/70 transition-all" style={{ width: `${Math.max(0, 100 - (ringSec / RING_TIMEOUT) * 100)}%` }} />
@@ -183,7 +184,7 @@ export function OnCall({ call, setCall, agent, onEnd }: { call: ActiveCall; setC
             <div className="flex flex-wrap items-start gap-x-6 gap-y-3 justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                  <span className="size-4 rounded text-[9px] font-bold grid place-items-center" style={onTone(h.brand)}>{h.short[0]}</span>
+                  <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={18} rounded="sm" />
                   {call.dir === 'in' ? 'Inbound' : 'Outbound'} · {h.short} · {sc.queue}
                 </div>
                 <div className="mt-1 text-[20px] font-semibold leading-tight">{call.caller ? call.caller.name : 'Unknown caller'}</div>
@@ -407,7 +408,7 @@ export function WrapUp({ call, endedAt, onDone, onExtend, acwLeft }: { call: Act
         <div className="flex flex-wrap items-center gap-4" data-acw>
           <div className="min-w-0">
             <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-amber-700">After-call work</div>
-            <div className="font-semibold text-[17px] mt-0.5 flex items-center gap-2 flex-wrap"><span className="size-4 rounded text-[9px] font-bold grid place-items-center" style={onTone(call.h.brand)}>{call.h.short[0]}</span>{call.h.short} · {call.caller?.name ?? maskPhone(call.phone)}</div>
+            <div className="font-semibold text-[17px] mt-0.5 flex items-center gap-2 flex-wrap"><HospitalMark id={call.h.id} brandColor={call.h.brand} shortName={call.h.short} size={20} rounded="sm" />{call.h.short} · {call.caller?.name ?? maskPhone(call.phone)}</div>
             <div className="text-[12.5px] text-muted">Talk {mmss(call.talk)} · hold {mmss(call.hold)} · ended {new Date(endedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>
           </div>
           <div className="ml-auto flex items-center gap-3">

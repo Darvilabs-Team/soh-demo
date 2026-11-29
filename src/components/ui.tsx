@@ -1,6 +1,9 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, Check, CheckCircle2, Info, Loader2, MonitorSmartphone, Moon, Sparkles, Sun, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { AlertTriangle, Check, CheckCircle2, Info, Loader2, MonitorSmartphone, Moon, Sparkles, Sun, X } from './icons'
+import { AnimatedNumber, parseFigure } from './motion'
+import { DUR, EASE, SPRING, dialogVariants, drawerVariants, scrimVariants, sheetVariants, toastVariants } from '../lib/motion'
 import { cn, gradFor, initials } from '../lib/utils'
 import { avatarPhotoFor } from '../lib/media'
 import { useToastState } from '../lib/hooks'
@@ -268,47 +271,106 @@ function useDialog(open: boolean, onClose: () => void) {
   }, [open])
   return ref
 }
+/**
+ * True below the `sm` breakpoint, where a dialog becomes a bottom sheet.
+ * Read at render rather than from a CSS class because the two cases need
+ * different variants, not different styling.
+ */
+function useIsSheet() {
+  const [sheet, setSheet] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const on = () => setSheet(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return sheet
+}
+
+/**
+ * The dialog and drawer below stay mounted while closed so AnimatePresence can
+ * play their exit. `useDialog` still receives `open`, so focus trapping and
+ * scroll locking are unchanged — only the unmount is deferred.
+ *
+ * On phones the dialog docks to the bottom edge and slides, which is the
+ * gesture a sheet should have; from `sm` up it is a floating panel that scales
+ * in. Two variant sets rather than one compromise.
+ */
 export function Modal({ open, onClose, title, subtitle, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const ref = useDialog(open, onClose)
   const tid = useId()
-  if (!open) return null
+  const sheet = useIsSheet()
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div aria-hidden className="absolute inset-0 bg-scrim/40 backdrop-blur-[2px] animate-[fade-up_.2s_ease_both]" onClick={onClose} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1} className={cn('relative w-full bg-surface rounded-t-2xl sm:rounded-2xl border border-line shadow-pop outline-none animate-fade-up max-h-[92vh] flex flex-col', size === 'sm' && 'sm:max-w-md', size === 'md' && 'sm:max-w-xl', size === 'lg' && 'sm:max-w-3xl', size === 'xl' && 'sm:max-w-5xl')}>
-        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3.5">
-          <div>
-            <h2 id={tid} className="text-[17px] font-semibold tracking-tight">{title}</h2>
-            {subtitle && <p className="text-[13px] text-muted mt-0.5">{subtitle}</p>}
-          </div>
-          <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4.5" /></IconButton>
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+          <motion.div
+            aria-hidden onClick={onClose}
+            variants={scrimVariants} initial="initial" animate="animate" exit="exit"
+            className="absolute inset-0 bg-scrim/40 backdrop-blur-[2px]"
+          />
+          <motion.div
+            ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1}
+            variants={sheet ? sheetVariants : dialogVariants}
+            initial="initial" animate="animate" exit="exit"
+            className={cn('relative w-full bg-surface rounded-t-2xl sm:rounded-2xl border border-line shadow-pop outline-none max-h-[92vh] flex flex-col', size === 'sm' && 'sm:max-w-md', size === 'md' && 'sm:max-w-xl', size === 'lg' && 'sm:max-w-3xl', size === 'xl' && 'sm:max-w-5xl')}
+          >
+            <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-3.5">
+              <div>
+                <h2 id={tid} className="text-[17px] font-semibold tracking-tight">{title}</h2>
+                {subtitle && <p className="text-[13px] text-muted mt-0.5">{subtitle}</p>}
+              </div>
+              <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4.5" /></IconButton>
+            </div>
+            <div className="px-6 pb-5 overflow-y-auto scroll-thin">{children}</div>
+            {footer && <div className="px-6 py-3.5 border-t border-line flex items-center justify-end gap-2 bg-stone-50/60 rounded-b-2xl">{footer}</div>}
+          </motion.div>
         </div>
-        <div className="px-6 pb-5 overflow-y-auto scroll-thin">{children}</div>
-        {footer && <div className="px-6 py-3.5 border-t border-line flex items-center justify-end gap-2 bg-stone-50/60 rounded-b-2xl">{footer}</div>}
-      </div>
-    </div>,
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
 export function Drawer({ open, onClose, title, subtitle, children, footer, width = 520 }: { open: boolean; onClose: () => void; title: ReactNode; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode; width?: number }) {
   const ref = useDialog(open, onClose)
   const tid = useId()
-  if (!open) return null
   return createPortal(
-    <div className="fixed inset-0 z-50">
-      <div aria-hidden className="absolute inset-0 bg-scrim/30 backdrop-blur-[1px]" onClick={onClose} />
-      <aside ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1} className="absolute right-0 top-0 h-full w-full bg-surface shadow-pop flex flex-col outline-none animate-[fade-up_.25s_ease_both]" style={{ maxWidth: width }}>
-        <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-line">
-          <div>
-            <h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>
-            {subtitle && <p className="text-sm text-muted mt-0.5">{subtitle}</p>}
-          </div>
-          <IconButton label="Close" onClick={onClose} className="-mr-2"><X className="size-5" /></IconButton>
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50">
+          <motion.div
+            aria-hidden onClick={onClose}
+            variants={scrimVariants} initial="initial" animate="animate" exit="exit"
+            className="absolute inset-0 bg-scrim/30 backdrop-blur-[1px]"
+          />
+          <motion.aside
+            ref={ref} role="dialog" aria-modal="true" aria-labelledby={tid} tabIndex={-1}
+            variants={drawerVariants} initial="initial" animate="animate" exit="exit"
+            className="absolute right-0 top-0 h-full w-full bg-surface shadow-pop flex flex-col outline-none"
+            style={{ maxWidth: width }}
+          >
+            <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-line">
+              <div>
+                <h2 id={tid} className="text-lg font-semibold tracking-tight">{title}</h2>
+                {subtitle && <p className="text-sm text-muted mt-0.5">{subtitle}</p>}
+              </div>
+              <IconButton label="Close" onClick={onClose} className="-mr-2"><X className="size-5" /></IconButton>
+            </div>
+            {/* Drawer body content arrives a beat after the panel, so the panel
+                reads as the thing that moved rather than the text inside it. */}
+            <motion.div
+              className="flex-1 overflow-y-auto scroll-thin px-6 py-5"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              transition={{ duration: DUR.base, delay: 0.08, ease: EASE.standard }}
+            >
+              {children}
+            </motion.div>
+            {footer && <div className="px-6 py-4 border-t border-line flex items-center justify-end gap-2">{footer}</div>}
+          </motion.aside>
         </div>
-        <div className="flex-1 overflow-y-auto scroll-thin px-6 py-5">{children}</div>
-        {footer && <div className="px-6 py-4 border-t border-line flex items-center justify-end gap-2">{footer}</div>}
-      </aside>
-    </div>,
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
@@ -318,18 +380,28 @@ export function Toaster() {
   const { toasts, dismiss } = useToastState()
   return createPortal(
     <div aria-live="polite" aria-relevant="additions" className="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 w-[min(380px,calc(100vw-2.5rem))]">
-      {toasts.map((t) => (
-        <div key={t.id} role={t.kind === 'error' ? 'alert' : 'status'} className="flex items-start gap-3 p-3.5 pr-2 rounded-2xl bg-panel text-white shadow-pop animate-fade-up">
-          <span className="mt-0.5" aria-hidden>
-            {t.kind === 'success' && <CheckCircle2 className="size-5 text-emerald-400" />}
-            {t.kind === 'error' && <AlertTriangle className="size-5 text-rose-400" />}
-            {t.kind === 'info' && <Info className="size-5 text-sky-300" />}
-            {t.kind === 'ai' && <Sparkles className="size-5 text-violet-300" />}
-          </span>
-          <p className="text-sm leading-snug flex-1 pt-0.5">{t.text}</p>
-          <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(t.id)} className="p-1 text-white/50 hover:text-white cursor-pointer"><X className="size-4" /></button>
-        </div>
-      ))}
+      {/* `layout` on each toast lets the survivors slide up when one in the
+          middle of the stack is dismissed, instead of snapping. */}
+      <AnimatePresence initial={false}>
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id} layout
+            role={t.kind === 'error' ? 'alert' : 'status'}
+            variants={toastVariants} initial="initial" animate="animate" exit="exit"
+            transition={SPRING.snappy}
+            className="flex items-start gap-3 p-3.5 pr-2 rounded-2xl bg-panel text-white shadow-pop"
+          >
+            <span className="mt-0.5" aria-hidden>
+              {t.kind === 'success' && <CheckCircle2 className="size-5 text-emerald-400" />}
+              {t.kind === 'error' && <AlertTriangle className="size-5 text-rose-400" />}
+              {t.kind === 'info' && <Info className="size-5 text-sky-300" />}
+              {t.kind === 'ai' && <Sparkles className="size-5 text-violet-300" />}
+            </span>
+            <p className="text-sm leading-snug flex-1 pt-0.5">{t.text}</p>
+            <button type="button" aria-label="Dismiss notification" onClick={() => dismiss(t.id)} className="p-1 text-white/50 hover:text-white cursor-pointer"><X className="size-4" /></button>
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>,
     document.body,
   )
@@ -366,6 +438,20 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
     </div>
   )
 }
+/**
+ * Counts a stat up when it scrolls into view — but only when the value really
+ * is a figure. `value` is a ReactNode and in this codebase it is sometimes a
+ * string like "3 of 12" or an element; anything parseFigure cannot read
+ * cleanly is rendered untouched rather than mangled.
+ */
+function StatFigure({ value }: { value: ReactNode }) {
+  if (typeof value === 'number') return <AnimatedNumber value={value} />
+  if (typeof value !== 'string') return <>{value}</>
+  const f = parseFigure(value)
+  if (!f) return <>{value}</>
+  return <AnimatedNumber value={f.value} decimals={f.decimals} grouped={f.grouped} prefix={f.prefix} suffix={f.suffix} />
+}
+
 export function Stat({ label: l, value, delta, icon, tone = 'brand', hint }: { label: ReactNode; value: ReactNode; delta?: { value: string; up?: boolean; good?: boolean }; icon?: ReactNode; tone?: 'brand' | 'ai' | 'danger' | 'warning' | 'success'; hint?: ReactNode }) {
   const toneCls = { brand: 'bg-stone-100 text-ink/70', ai: 'bg-ai-50 text-ai', danger: 'bg-rose-50 text-rose-600', warning: 'bg-amber-50 text-amber-700', success: 'bg-emerald-50 text-emerald-700' }[tone]
   return (
@@ -374,7 +460,7 @@ export function Stat({ label: l, value, delta, icon, tone = 'brand', hint }: { l
         <span className="text-[12.5px] font-medium text-muted">{l}</span>
         {icon && <span className={cn('size-7 rounded-md grid place-items-center [&>svg]:size-3.5', toneCls)}>{icon}</span>}
       </div>
-      <div className="mt-2 text-[24px] font-semibold tracking-tight tabular-nums text-ink leading-none">{value}</div>
+      <div className="mt-2 text-[24px] font-semibold tracking-tight tabular-nums text-ink leading-none"><StatFigure value={value} /></div>
       <div className="mt-2 flex items-center gap-1.5 text-[12px]">
         {delta && <span className={cn('font-semibold', (delta.good ?? delta.up) ? 'text-emerald-700' : 'text-rose-600')}>{delta.up ? '↑' : '↓'} {delta.value}</span>}
         {hint && <span className="text-muted truncate">{hint}</span>}

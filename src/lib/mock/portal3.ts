@@ -5,7 +5,7 @@
 // Session-persistent, in-memory.
 
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react'
-import { Square, Volume2 } from 'lucide-react'
+import { Square, Volume2 } from '../../components/icons'
 import { at, RPM } from '../data'
 import { useToast } from '../hooks'
 import { cn, sleep } from '../utils'

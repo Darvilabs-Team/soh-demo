@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowUp, BookOpenText, Check, ClipboardList, Copy, FileText, FilePlus2, FolderOpen, Layers, Loader2, Pill, RotateCcw, Route, Search, ShieldAlert, Sparkles,
   SquarePen, ThumbsDown, ThumbsUp, Upload, Users, CircleAlert,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Badge, Button, Card, Drawer, Field, Input, Modal, PageHeader, Progress, Select, Skeleton,
 } from '../../components/ui'
@@ -11,6 +11,7 @@ import { api } from '../../lib/api'
 import { useAsync, useBrand, useSession, ROLE_USER, useToast } from '../../lib/hooks'
 import { adminApi, COLLECTIONS, SOURCE_EXCERPTS, SUGGESTED_PROMPTS, type KnowledgeSource } from '../../lib/mock/admin'
 import { ago, cn, onTone } from '../../lib/utils'
+import { useExitValue } from '../../components/motion'
 
 type Source = { title: string; section: string; page: number }
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; full?: string; sources?: Source[]; streaming?: boolean; pending?: boolean; feedback?: 'up' | 'down'; confidence?: number }
@@ -285,7 +286,10 @@ function AssistantMessage({ m, onCite, onCopy, onInsert, onFeedback, onRetry }: 
   )
 }
 
-function CitationDrawer({ src, onClose, onInsert }: { src: Source | null; onClose: () => void; onInsert: (t: string) => void }) {
+function CitationDrawer({ src: live, onClose, onInsert }: { src: Source | null; onClose: () => void; onInsert: (t: string) => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const src = useExitValue(live)
   const toast = useToast()
   if (!src) return null
   const ex = SOURCE_EXCERPTS[src.title] ?? {
@@ -294,7 +298,7 @@ function CitationDrawer({ src, onClose, onInsert }: { src: Source | null; onClos
     after: ' Refer to the full document for context, exceptions and version history.',
   }
   return (
-    <Drawer open onClose={onClose} width={600} title={src.title} subtitle={`${src.section} · page ${src.page}`}
+    <Drawer open={!!live} onClose={onClose} width={600} title={src.title} subtitle={`${src.section} · page ${src.page}`}
       footer={<>
         <Button variant="secondary" icon={<Copy className="size-4" />} onClick={() => { navigator.clipboard?.writeText(ex.highlight).catch(() => {}); toast.success('Passage copied with citation') }}>Copy passage</Button>
         <Button icon={<SquarePen className="size-4" />} onClick={() => onInsert(`${ex.highlight} [${src.title}, ${src.section}, p.${src.page}]`)}>Insert into note</Button>

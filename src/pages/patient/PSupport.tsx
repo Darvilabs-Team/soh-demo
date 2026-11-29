@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle, ArrowRight, Building2, Check, ChevronDown, Clock, Headset, MessageCircle, Paperclip, Phone, PhoneCall, Route, Send, Siren, Stethoscope,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Select, SkeletonRows, StatusBadge,
 } from '../../components/ui'

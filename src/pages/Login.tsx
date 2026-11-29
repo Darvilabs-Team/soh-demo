@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, Fingerprint, Globe, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Stethoscope, Video } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Fingerprint, Globe, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Stethoscope, Video } from '../components/icons'
 import { Avatar, Button, Field, Input, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
+import { HospitalMark, SohLogoMark } from '../components/HospitalLogo'
+import { NETWORK } from '../lib/mock/network'
 import { api } from '../lib/api'
 import { ROLE_USER, useBrand, useSession, useToast, type Role } from '../lib/hooks'
 import { cn } from '../lib/utils'
@@ -103,11 +105,17 @@ export default function Login() {
     <div className="min-h-full grid lg:grid-cols-[1fr_1.05fr] bg-surface">
       {/* Left — calm architectural hospital identity */}
       <section className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-panel text-white p-11 grain">
-        <div className="relative flex items-center gap-3">
-          <BrandMark dark size={38} />
-          <div>
-            <div className="font-semibold text-[16px] leading-tight">{brand.name}</div>
-            <div className="text-[12.5px] text-white/50">Second Option Health · Clinical Network</div>
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <BrandMark dark size={42} />
+            <div>
+              <div className="font-semibold text-[16px] leading-tight">{brand.name}</div>
+              <div className="text-[12.5px] text-white/60">Flagship Multispeciality Campus</div>
+            </div>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-lg bg-white/[0.05] border border-white/10 px-2.5 py-1.5 text-[11.5px] text-white/80">
+            <SohLogoMark size={20} />
+            <span>Second Option Health</span>
           </div>
         </div>
 
@@ -150,9 +158,27 @@ export default function Login() {
             ].map(([v, l]) => (
               <div key={l}>
                 <div className="text-[20px] font-semibold tabular-nums">{v}</div>
-                <div className="text-[12px] text-white/50 mt-0.5">{l}</div>
+                <div className="text-[12px] text-white/60 mt-0.5">{l}</div>
               </div>
             ))}
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-white/10">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-white/60 mb-2.5">
+              Partner hospitals on Second Option Health
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {NETWORK.filter((h) => h.status === 'live').slice(0, 6).map((h) => (
+                <span
+                  key={h.id}
+                  title={`${h.name} · ${h.city}`}
+                  className="inline-flex items-center gap-1.5 h-7 pl-1.5 pr-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[11.5px] text-white/80"
+                >
+                  <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={20} rounded="md" />
+                  <span className="truncate max-w-[110px]">{h.short}</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

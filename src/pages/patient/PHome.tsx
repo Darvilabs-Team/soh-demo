@@ -4,7 +4,7 @@ import { Area, AreaChart, ResponsiveContainer, YAxis } from 'recharts'
 import {
   Activity, AlertTriangle, ArrowRight, Bell, CalendarDays, Check, ChevronRight, CircleDot, Clock, CreditCard, Droplet, FileHeart, FileText, FlaskConical,
   Gauge, HeartPulse, Link2, MapPin, Zap, MessageCircle, Pill, RefreshCw, Scale, ShieldCheck, Sparkles, Stethoscope, Upload, Users, Video, Watch,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, PhaseBadge, Progress, Skeleton, SkeletonRows, Toggle } from '../../components/ui'
 import { PortalHero, usePortalMember, useT, type Member } from '../../components/PatientShell'
 import { DashboardHealthLogCard } from '../../components/DailyHealthLogger'

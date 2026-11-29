@@ -3,13 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity, Baby, Bandage, BellRing, Bluetooth, CalendarClock, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard,
   Droplet, Gauge, HeartPulse, Package, PencilLine, RefreshCw, ShieldCheck, Smartphone, Sparkles, Star, Stethoscope, Truck, Users, Wallet, Watch, Wind,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, Checkbox, EmptyState, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton, Toggle } from '../../components/ui'
 import { PortalHero, usePortalMember, type Member } from '../../components/PatientShell'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, money, onTone } from '../../lib/utils'
 import { membershipBenefit } from '../../lib/mock/portal1'
 import { PROGRAMMES, myProgrammes, saveReminders, setAutoRenew, subscribeProgramme, type Enrolment, type Programme, type Reminder } from '../../lib/mock/portal3'
+import { Mounted } from '../../components/motion'
 
 const ICONS: Record<Programme['icon'], ReactNode> = {
   glucose: <Droplet />, bp: <Gauge />, pregnancy: <Baby />, heart: <HeartPulse />, lungs: <Wind />, recovery: <Bandage />,
@@ -64,7 +65,7 @@ export default function PPrograms() {
         </div>
       </section>
 
-      {subscribe && <SubscribeModal p={subscribe} member={member} onClose={() => setSubscribe(null)} onDone={mine.reload} />}
+      <Mounted value={subscribe}>{(subscribe, isOpen) => <SubscribeModal open={isOpen} p={subscribe} member={member} onClose={() => setSubscribe(null)} onDone={mine.reload} />}</Mounted>
     </div>
   )
 }
@@ -183,19 +184,19 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
         footer={<><Button variant="ghost" onClick={() => setConfirmOff(false)}>Keep auto-renew</Button><Button variant="danger" loading={saving} onClick={async () => { await save(false); setAuto(false); setConfirmOff(false); toast.info(`Auto-renew off — we’ll remind you before ${fmtDate(e.renews)}`) }}>Turn off</Button></>}>
         <p className="text-[13px] text-muted">You can switch it back on any time before the end date.</p>
       </Modal>
-      {editOpen && <RemindersModal e={e} member={member} onClose={() => setEditOpen(false)} onSaved={onChange} />}
+      <Mounted value={editOpen}>{(editOpen, isOpen) => <RemindersModal open={isOpen} e={e} member={member} onClose={() => setEditOpen(false)} onSaved={onChange} />}</Mounted>
     </Card>
   )
 }
 
 const DAY_OPTIONS = ['Every day', 'Weekdays', 'Mon, Wed, Fri', 'Sundays', 'Saturdays']
-function RemindersModal({ e, member, onClose, onSaved }: { e: Enrolment; member: Member; onClose: () => void; onSaved: () => void }) {
+function RemindersModal({ open, e, member, onClose, onSaved }: { open: boolean; e: Enrolment; member: Member; onClose: () => void; onSaved: () => void }) {
   const [rows, setRows] = useState<Reminder[]>(() => structuredClone(e.reminders))
   const [notice, setNotice] = useState<Enrolment['renewalNotice']>(e.renewalNotice)
   const [save, saving] = useAction(() => saveReminders(member.id, e.id, rows, notice), { success: 'Reminder schedule saved' })
   const set = (id: string, patch: Partial<Reminder>) => setRows((x) => x.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   return (
-    <Modal open onClose={onClose} size="lg" title="Reminder schedule" subtitle={`${e.name} · reminders go to ${member.relation === 'Self' ? 'your' : `${first(member.name)}’s`} phone`}
+    <Modal open={open} onClose={onClose} size="lg" title="Reminder schedule" subtitle={`${e.name} · reminders go to ${member.relation === 'Self' ? 'your' : `${first(member.name)}’s`} phone`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={saving} onClick={async () => { await save(); onSaved(); onClose() }}>Save schedule</Button></>}>
       <div className="space-y-3">
         {rows.map((r) => (
@@ -276,7 +277,7 @@ const CONSENTS = [
   { id: 'research', text: 'Use my anonymised readings to improve care programmes (optional).', req: false },
 ]
 
-function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: Member; onClose: () => void; onDone: () => void }) {
+function SubscribeModal({ open, p, member, onClose, onDone }: { open: boolean; p: Programme; member: Member; onClose: () => void; onDone: () => void }) {
   const nav = useNavigate()
   const toast = useToast()
   const [step, setStep] = useState(0)
@@ -308,7 +309,7 @@ function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: 
 
   if (done)
     return (
-      <Modal open onClose={() => { onDone(); onClose() }} size="lg" title="You’re enrolled" subtitle={`${p.name} · ${member.relation === 'Self' ? 'for you' : `for ${first(member.name)}`} · ref ${done.ref}`}
+      <Modal open={open} onClose={() => { onDone(); onClose() }} size="lg" title="You’re enrolled" subtitle={`${p.name} · ${member.relation === 'Self' ? 'for you' : `for ${first(member.name)}`} · ref ${done.ref}`}
         footer={<><Button variant="ghost" onClick={() => { onDone(); onClose() }}>Done</Button><Button onClick={() => { onDone(); onClose(); nav('/portal/health') }} icon={<Activity className="size-4" />}>Go to My health</Button></>}>
         <div className="flex items-center gap-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 animate-fade-up">
           <span className="size-12 rounded-full bg-emerald-500 text-white grid place-items-center shrink-0"><Check className="size-6" strokeWidth={3} /></span>
@@ -336,7 +337,7 @@ function SubscribeModal({ p, member, onClose, onDone }: { p: Programme; member: 
     )
 
   return (
-    <Modal open onClose={onClose} size="lg" title={<span className="inline-flex items-center gap-2.5"><span className="size-8 rounded-xl grid place-items-center [&>svg]:size-4" style={onTone(p.color)}>{ICONS[p.icon]}</span>{p.name}</span>}
+    <Modal open={open} onClose={onClose} size="lg" title={<span className="inline-flex items-center gap-2.5"><span className="size-8 rounded-xl grid place-items-center [&>svg]:size-4" style={onTone(p.color)}>{ICONS[p.icon]}</span>{p.name}</span>}
       subtitle={`Subscribing ${member.relation === 'Self' ? 'yourself' : first(member.name)} · ${p.duration}`}
       footer={<>
         {step > 0 && <Button variant="ghost" icon={<ChevronLeft className="size-4" />} onClick={() => setStep((s) => s - 1)}>Back</Button>}

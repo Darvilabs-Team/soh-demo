@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarPlus, Check, ChevronDown, Coffee, GraduationCap, Headset, ListChecks, PhoneIncoming, PhoneOff, Radio, Wifi } from 'lucide-react'
+import { CalendarPlus, Check, ChevronDown, Coffee, GraduationCap, Headset, ListChecks, PhoneIncoming, PhoneOff, Radio, Wifi } from '../../../components/icons'
 import { Avatar, Button, Card, PageHeader, Skeleton } from '../../../components/ui'
 import { ROLE_USER, useAsync, useToast } from '../../../lib/hooks'
 import {

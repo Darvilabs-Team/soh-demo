@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, CheckCircle2, Columns3, List, Plus, Rocket, Timer, Trophy } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CheckCircle2, Columns3, List, Plus, Rocket, Timer, Trophy } from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Field, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton, Stat, Table, Td } from '../../../components/ui'
 import { useAsync, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

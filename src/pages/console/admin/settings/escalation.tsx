@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, BellRing, ChevronDown, Copy, FlaskConical, Mail, MessageCircle, Phone, Plus, Radio, Smartphone, Trash2 } from 'lucide-react'
+import { ArrowDown, BellRing, ChevronDown, Copy, FlaskConical, Mail, MessageCircle, Phone, Plus, Radio, Smartphone, Trash2 } from '../../../../components/icons'
 import { Badge, Button, Input, Modal, Select, Toggle } from '../../../../components/ui'
 import { DEPARTMENTS } from '../../../../lib/data'
 import { cn } from '../../../../lib/utils'

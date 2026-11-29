@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle, ArrowLeft, Ban, CalendarClock, Check, CheckCircle2, ChevronRight, Clock, FileText, Image as ImageIcon, Inbox, Info, Lock,
   MessageSquareText, MoreHorizontal, Paperclip, Pill, RefreshCw, Search, Send, ShieldCheck, Sparkles, Stethoscope, Trash2, UserRound, Video, X, XCircle,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, Confidence, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, PageHeader, Select, Skeleton,
   SkeletonRows, StatusBadge, Textarea, Toggle,
@@ -13,6 +13,7 @@ import { PATIENTS, type Message, type TextConsult } from '../../lib/data'
 import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
 import { ago, cn, fmtTime, money } from '../../lib/utils'
 import * as M from '../../lib/mock/clinical'
+import { MenuCatcher, MenuPanel } from '../../components/motion'
 
 type Filter = 'all' | 'open' | 'awaiting-patient' | 'closed' | 'urgent'
 const patientOf = (id: string) => PATIENTS.find((p) => p.id === id)!
@@ -212,15 +213,13 @@ function Conversation({ c, onUpdate, onBack, onContext }: { c: TextConsult; onUp
           <button onClick={onContext} className="xl:hidden size-8 grid place-items-center rounded-lg hover:bg-stone-100 cursor-pointer" aria-label="Patient context"><UserRound className="size-4" /></button>
           <div className="relative">
             <button onClick={() => setMenu(menu === 'more' ? null : 'more')} className="size-8 grid place-items-center rounded-lg hover:bg-stone-100 cursor-pointer" aria-label="More actions"><MoreHorizontal className="size-4" /></button>
-            {menu === 'more' && (
-              <Menu onClose={() => setMenu(null)}>
+              <Menu open={menu === 'more'} onClose={() => setMenu(null)}>
                 {c.status === 'open' && <MenuItem className="md:hidden" icon={<Clock />} onClick={async () => { setMenu(null); onUpdate(await api.setConsultStatus(c.id, 'awaiting-patient')); toast.success(`Response requested from ${first}`) }}>Request response from patient</MenuItem>}
                 {!closed && <MenuItem className="sm:hidden" icon={<Video />} onClick={() => { setMenu(null); setModal('video') }}>Convert to video consult</MenuItem>}
                 <MenuItem icon={<CalendarClock />} onClick={() => { setMenu(null); setModal('extend') }}>Extend follow-up window</MenuItem>
                 {!closed && <MenuItem icon={<CheckCircle2 />} onClick={() => { setMenu(null); setModal('close') }}>Close consultation</MenuItem>}
                 {!closed && <MenuItem danger icon={<Ban />} onClick={() => { setMenu(null); setModal('cancel') }}>Cancel & refund</MenuItem>}
               </Menu>
-            )}
           </div>
         </div>
       </div>
@@ -298,8 +297,7 @@ function Conversation({ c, onUpdate, onBack, onContext }: { c: TextConsult; onUp
               <div className="flex items-center gap-1 px-2 pb-2">
                 <div className="relative">
                   <button onClick={() => setMenu(menu === 'attach' ? null : 'attach')} className="size-8 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-stone-100 cursor-pointer" aria-label="Attach"><Paperclip className="size-4" /></button>
-                  {menu === 'attach' && (
-                    <Menu onClose={() => setMenu(null)} up left>
+                    <Menu open={menu === 'attach'} onClose={() => setMenu(null)} up left>
                       <div className="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Patient education library</div>
                       {M.ATTACHABLE.map((a) => (
                         <MenuItem key={a.name} icon={<FileText />} onClick={async () => { setMenu(null); await M.attachFile(a.name); setFiles((x) => (x.includes(a.name) ? x : [...x, a.name])) }}>
@@ -308,7 +306,6 @@ function Conversation({ c, onUpdate, onBack, onContext }: { c: TextConsult; onUp
                       ))}
                       <MenuItem icon={<ImageIcon />} onClick={async () => { setMenu(null); await M.attachFile('Photo.jpg'); setFiles((x) => [...x, 'Annotated image.jpg']) }}>Upload image from device</MenuItem>
                     </Menu>
-                  )}
                 </div>
                 <span className="text-[11.5px] text-stone-400 ml-1 hidden sm:inline">⌘ + Enter to send</span>
                 <div className="flex-1" />
@@ -386,11 +383,21 @@ function ImageTriage({ att }: { att: (typeof M.CONSULT_ATTACHMENTS)[string] }) {
   )
 }
 
-function Menu({ children, onClose, up, left }: { children: ReactNode; onClose: () => void; up?: boolean; left?: boolean }) {
+/**
+ * Takes `open` rather than being mounted conditionally by the caller: an exit
+ * animation can only run if the element is still mounted while it plays.
+ */
+function Menu({ open, children, onClose, up, left }: { open: boolean; children: ReactNode; onClose: () => void; up?: boolean; left?: boolean }) {
   return (
     <>
-      <div className="fixed inset-0 z-30" onClick={onClose} />
-      <div className={cn('absolute z-40 w-72 bg-surface rounded-2xl shadow-pop border border-line p-1.5 animate-fade-up', up ? 'bottom-full mb-2' : 'top-full mt-2', left ? 'left-0' : 'right-0')}>{children}</div>
+      <MenuCatcher open={open} onClose={onClose} className="z-30" />
+      <MenuPanel
+        open={open}
+        origin={up ? (left ? 'bottom-left' : 'bottom-right') : left ? 'top-left' : 'top-right'}
+        className={cn('absolute z-40 w-72 bg-surface rounded-2xl shadow-pop border border-line p-1.5', up ? 'bottom-full mb-2' : 'top-full mt-2', left ? 'left-0' : 'right-0')}
+      >
+        {children}
+      </MenuPanel>
     </>
   )
 }

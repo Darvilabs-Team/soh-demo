@@ -1,7 +1,7 @@
 // Shared building blocks for the Settings & configuration hub.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardCopy, Clock3, Eye, EyeOff, History, KeyRound, Loader2, Lock, ShieldAlert, Users, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, ClipboardCopy, Clock3, Eye, EyeOff, History, KeyRound, Loader2, Lock, ShieldAlert, Users, XCircle } from '../../../../components/icons'
 import { Badge, Button, Card, Input, Modal, Skeleton, Textarea } from '../../../../components/ui'
 import { useAsync, useBrand, useSession, useToast, ROLE_USER } from '../../../../lib/hooks'
 import { ago, cn } from '../../../../lib/utils'

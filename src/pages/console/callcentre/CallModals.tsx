@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRightLeft, CalendarCheck2, CalendarClock, Check, ClipboardList, CreditCard, Headset, MapPin, MessageCircle, MessageSquareText, PhoneForwarded, Send, ShieldCheck, Stethoscope, UserPlus, Users, Video } from 'lucide-react'
+import { ArrowRightLeft, CalendarCheck2, CalendarClock, Check, ClipboardList, CreditCard, Headset, MapPin, MessageCircle, MessageSquareText, PhoneForwarded, Send, ShieldCheck, Stethoscope, UserPlus, Users, Video } from '../../../components/icons'
 import { Avatar, Badge, Button, Field, Input, Modal, Segmented, Select, Skeleton, StatusBadge, Textarea } from '../../../components/ui'
 import { api } from '../../../lib/api'
 import type { Appointment, Mode } from '../../../lib/data'

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle, ArrowRight, Bell, CalendarClock, CheckCircle2, ChevronDown, Copy, GitBranch, GitCompare, History, Layers, Loader2, Minus, Plus, RefreshCw, RotateCcw, Send, Undo2, XCircle,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Progress, Select, Skeleton, Stat, Table, Tabs, Td, Textarea, Toggle } from '../../../components/ui'
 import { useAsync, useToast } from '../../../lib/hooks'
 import { cn, onTone } from '../../../lib/utils'

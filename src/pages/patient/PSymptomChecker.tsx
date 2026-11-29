@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Activity, AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronRight, Globe, Info, Layers, Mic, Phone, RotateCcw, Send, Share2, ShieldAlert, Stethoscope, User, Watch,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, Confidence, PageHeader } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { useTwinStore } from '../../lib/mock/bodyTwin'

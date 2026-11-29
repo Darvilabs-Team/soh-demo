@@ -1,6 +1,6 @@
 // Shared building blocks for the SOH platform super-admin console.
 import { useEffect, useState, type ReactNode } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from '../../../components/icons'
 import { Button, Field, Input, Modal, Textarea } from '../../../components/ui'
 import { cn } from '../../../lib/utils'
 import { ROLE_USER, useSession } from '../../../lib/hooks'

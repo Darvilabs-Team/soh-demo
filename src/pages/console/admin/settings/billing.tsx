@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CreditCard, Landmark, Plus, ReceiptText, RefreshCw, Trash2 } from 'lucide-react'
+import { CreditCard, Landmark, Plus, ReceiptText, RefreshCw, Trash2 } from '../../../../components/icons'
 import { Badge, Button, Checkbox, Input, Segmented, Select, Table, Td, Toggle } from '../../../../components/ui'
 import { useToast } from '../../../../lib/hooks'
 import { money, sleep } from '../../../../lib/utils'

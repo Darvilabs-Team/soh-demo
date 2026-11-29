@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle, Bike, Check, CheckCircle2, Clock, Download, FileText, FlaskConical, Home, Info, MapPin, MessageCircle, Package, Phone, Pill, RotateCcw, ShieldCheck,
   ShoppingBag, Smartphone, Sparkles, Star, Store, Truck, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Modal, PageHeader, PhaseBadge, Segmented, Select, SkeletonRows, StatusBadge, Tabs, Toggle,
 } from '../../components/ui'
@@ -14,6 +14,7 @@ import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { ago, cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { labReports, memberships, orderExtras, refundableAmount, type LabReport } from '../../lib/mock/commerce'
 import * as M from '../../lib/mock/portal2'
+import { Mounted, useExitValue } from '../../components/motion'
 
 type Tab = 'meds' | 'lab' | 'orders'
 // Rajesh is on Heart Care Plus (m2). Reading the live plan means an admin editing
@@ -73,21 +74,21 @@ export default function POrders() {
           <NotifyPrefs />
         </div>
       )}
-      {report && <PatientReportModal o={report} onClose={() => setReport(null)} />}
-      {cancelling && <CancelOrderModal o={cancelling} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); force((x) => x + 1) }} />}
+      <Mounted value={report}>{(report, isOpen) => <PatientReportModal open={isOpen} o={report} onClose={() => setReport(null)} />}</Mounted>
+      <Mounted value={cancelling}>{(cancelling, isOpen) => <CancelOrderModal open={isOpen} o={cancelling} onClose={() => setCancelling(null)} onDone={() => { setCancelling(null); force((x) => x + 1) }} />}</Mounted>
     </div>
   )
 }
 
 // ------------------------------------------------------------------ Report
-function PatientReportModal({ o, onClose }: { o: Order; onClose: () => void }) {
+function PatientReportModal({ open, o, onClose }: { open: boolean; o: Order; onClose: () => void }) {
   const nav = useNavigate()
   const [r] = useState<LabReport>(() => labReports.get(o))
   const [dl, downloading] = useAction(labReports.download, { success: (x) => `${x.file} saved to your device` })
   const flat = r.panels.flatMap((p) => p.analytes)
   const out = flat.filter((a) => a.flag !== 'normal')
   return (
-    <Modal open onClose={onClose} size="lg" title="Your lab report" subtitle={`${o.id} · ${o.partner} · ${fmtDate(r.reported)}`}
+    <Modal open={open} onClose={onClose} size="lg" title="Your lab report" subtitle={`${o.id} · ${o.partner} · ${fmtDate(r.reported)}`}
       footer={<>
         <Button variant="ghost" loading={downloading} icon={<Download className="size-4" />} onClick={() => dl(o.id)}>Download</Button>
         <span className="flex-1" />
@@ -140,14 +141,14 @@ function PatientReportModal({ o, onClose }: { o: Order; onClose: () => void }) {
 }
 
 // ------------------------------------------------------------------ Cancel
-function CancelOrderModal({ o, onClose, onDone }: { o: Order; onClose: () => void; onDone: () => void }) {
+function CancelOrderModal({ open, o, onClose, onDone }: { open: boolean; o: Order; onClose: () => void; onDone: () => void }) {
   const REASONS = ['I no longer need it', 'I ordered by mistake', 'My doctor changed my prescription', 'It is taking too long', 'I will collect it myself']
   const [reason, setReason] = useState(REASONS[0])
   const [refundTo, setRefundTo] = useState('Original payment method')
   const refund = refundableAmount(o)
   const [run, pending] = useAction(orderExtras.cancel, { success: (c) => `${c.orderId} cancelled · ${money(c.refund)} on the way back to you` })
   return (
-    <Modal open onClose={onClose} size="sm" title={`Cancel ${o.kind === 'lab' ? 'this booking' : 'this order'}`} subtitle={`${o.id} · ${o.partner}`}
+    <Modal open={open} onClose={onClose} size="sm" title={`Cancel ${o.kind === 'lab' ? 'this booking' : 'this order'}`} subtitle={`${o.id} · ${o.partner}`}
       footer={<><Button variant="ghost" onClick={onClose}>Keep it</Button><Button variant="danger" loading={pending} onClick={async () => { await run(o, reason, refundTo, 'Patient'); onDone() }}>Cancel & refund</Button></>}>
       <div className="space-y-4">
         {refund < o.total && (
@@ -345,10 +346,13 @@ function LabFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
   )
 }
 
-function SuccessModal({ o, onClose }: { o: Order | null; onClose: () => void }) {
+function SuccessModal({ o: live, onClose }: { o: Order | null; onClose: () => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const o = useExitValue(live)
   if (!o) return null
   return (
-    <Modal open onClose={onClose} size="sm" title="" footer={<Button onClick={onClose}>Track order</Button>}>
+    <Modal open={!!live} onClose={onClose} size="sm" title="" footer={<Button onClick={onClose}>Track order</Button>}>
       <div className="text-center -mt-4">
         <div className="mx-auto size-16 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center animate-fade-up"><CheckCircle2 className="size-9" /></div>
         <h3 className="font-display text-2xl mt-4">{o.kind === 'lab' ? 'Collection booked' : 'Order placed'}</h3>

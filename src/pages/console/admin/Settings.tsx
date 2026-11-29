@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, ArrowRight, Building2, CornerDownLeft, FileClock, History, Palette, ScrollText, Search, ShieldCheck, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Building2, CornerDownLeft, FileClock, History, Palette, ScrollText, Search, ShieldCheck, Users } from '../../../components/icons'
 import { Badge, Button, Card, Modal, PageHeader, Select, Skeleton } from '../../../components/ui'
 import { useAsync, useBrand } from '../../../lib/hooks'
 import { ago, cn } from '../../../lib/utils'

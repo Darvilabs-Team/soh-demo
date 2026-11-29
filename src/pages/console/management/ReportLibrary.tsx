@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, CalendarClock, CheckCircle2, Download, FileBarChart2, Lock, Pause, Pencil, Play, Plus, Search, Star, Trash2, Wand2 } from 'lucide-react'
+import { AlertCircle, CalendarClock, CheckCircle2, Download, FileBarChart2, Lock, Pause, Pencil, Play, Plus, Search, Star, Trash2, Wand2 } from '../../../components/icons'
 import { Badge, Button, Card, EmptyState, IconButton, Input, Modal, PageHeader, PhaseBadge, Skeleton, StatusBadge, Table, Tabs, Td } from '../../../components/ui'
 import { ROLE_USER, useAsync, useBrand, useSession, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'
 import { HISTORY_ERRORS, REPORTS, REPORT_CATS, deleteSchedule, getHistory, getSchedules, setScheduleStatus, type ReportDef, type Schedule } from '../../../lib/mock/insights'
 import { RunModal, ScheduleModal, type ScheduleDraft } from './ReportDialogs'
 import { ReportBuilder } from './ReportBuilder'
+import { Mounted } from '../../../components/motion'
 
 type Tab = 'catalogue' | 'schedules' | 'history' | 'builder'
 const STAR_KEY = 'soh.reportStars'
@@ -137,7 +138,7 @@ export default function ReportLibrary() {
       {tab === 'builder' && <ReportBuilder onSaved={() => { setVersion((v) => v + 1); setCat('My reports'); setTab('catalogue') }} />}
 
       <RunModal def={running} onClose={() => setRunning(null)} aggregate={aggregate} user={user.name} roleLabel={role === 'admin' ? 'Practice admin' : 'CEO'} onSchedule={openSchedule} />
-      {schedDraft && <ScheduleModal draft={schedDraft} owner={user.name} onClose={() => setSchedDraft(null)} onSaved={(s) => { sched.setData((xs) => (xs?.some((x) => x.id === s.id) ? xs.map((x) => (x.id === s.id ? s : x)) : [s, ...(xs ?? [])])); setSchedDraft(null) }} />}
+      <Mounted value={schedDraft}>{(schedDraft, isOpen) => <ScheduleModal open={isOpen} draft={schedDraft} owner={user.name} onClose={() => setSchedDraft(null)} onSaved={(s) => { sched.setData((xs) => (xs?.some((x) => x.id === s.id) ? xs.map((x) => (x.id === s.id ? s : x)) : [s, ...(xs ?? [])])); setSchedDraft(null) }} />}</Mounted>
     </div>
   )
 }

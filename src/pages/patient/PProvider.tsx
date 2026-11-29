@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, Award, BadgeCheck, Banknote, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, CreditCard, FileUp,
   Globe, GraduationCap, MapPin, MessageSquareText, Paperclip, Plus, ShieldCheck, Smartphone, Star, Trash2, Users, Video, Wallet,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, Select, Skeleton, SkeletonRows, Textarea } from '../../components/ui'
 import { usePortalMember, type Member } from '../../components/PatientShell'
 import { api } from '../../lib/api'

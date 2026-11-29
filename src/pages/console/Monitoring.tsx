@@ -4,7 +4,7 @@ import { Line, LineChart, ResponsiveContainer, YAxis } from 'recharts'
 import {
   Activity, AlertTriangle, BellRing, Bluetooth, BrainCircuit, CheckCircle2, ChevronRight, ClipboardCheck, Droplet, Filter, Gauge, HeartPulse,
   Phone, Plus, RefreshCw, Scale, Search, Siren, Smartphone, Sparkles, TrendingUp, Video, Watch, Wifi,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, Drawer, EmptyState, Field, Input, Modal, PageHeader, Progress,
   Segmented, Select, Skeleton, SkeletonRows, Stat, StatusBadge, Table, Td, Tabs, Textarea, Toggle,

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Bot, CalendarPlus, Check, CheckCheck, ChevronDown, Clock, CreditCard, Grid3x3, Headset, MessageCircle, MessagesSquare, Mic, MicOff,
   Pause, Phone, PhoneCall, PhoneIncoming, PhoneOff, Play, RefreshCw, Route, Send, ShieldAlert, Sparkles, Stethoscope, UserPlus, Users, X, Zap,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, Confidence, EmptyState, Field, HumanReviewNote, Input, Modal, PageHeader, Segmented, Select, Skeleton,
   SkeletonRows, StatusBadge, Textarea,
@@ -16,6 +16,7 @@ import {
   CANNED, FACILITIES, JOURNEYS, SPECIALTIES, regenerateSupportReply, sendSupportMessage, supportAction, supportThreads, updateThread,
   type Channel, type SupportThread,
 } from '../../lib/mock/care'
+import { MenuCatcher, MenuPanel } from '../../components/motion'
 
 const patientOf = (id: string) => PATIENTS.find((p) => p.id === id) ?? PATIENTS[0]
 // WhatsApp's header green: its brand #25d366 only scores 2:1 under white.
@@ -103,10 +104,9 @@ export default function Support() {
               {STATUS[status].label}
               <ChevronDown className="size-4 text-muted" />
             </button>
-            {statusOpen && (
-              <>
-                <div className="fixed inset-0 z-30" onClick={() => setStatusOpen(false)} />
-                <div className="absolute right-0 mt-2 w-60 z-40 bg-surface rounded-2xl border border-line shadow-pop p-1.5 animate-fade-up">
+            <MenuCatcher open={statusOpen} onClose={() => setStatusOpen(false)} className="z-30" />
+            <MenuPanel open={statusOpen} origin="top-right" className="absolute right-0 mt-2 w-60 z-40 bg-surface rounded-2xl border border-line shadow-pop p-1.5">
+
                   {(Object.keys(STATUS) as AgentStatus[]).map((s) => (
                     <button key={s} onClick={() => { setStatus(s); setStatusOpen(false); toast.info(s === 'available' ? 'You are available · new conversations will be routed to you' : s === 'busy' ? 'Busy · only urgent conversations will be routed' : 'Away · conversations re-routed to Ravi Kumar') }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm hover:bg-stone-50 cursor-pointer', status === s && 'bg-stone-50')}>
                       <span className={cn('size-2.5 rounded-full', STATUS[s].dot)} />
@@ -114,9 +114,7 @@ export default function Support() {
                       {status === s && <Check className="size-4 text-brand" />}
                     </button>
                   ))}
-                </div>
-              </>
-            )}
+                </MenuPanel>
           </div>
         }
       />
@@ -332,19 +330,16 @@ function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportTh
           <div className="flex items-center justify-between px-2 pb-2">
             <div className="relative">
               <button onClick={() => setCannedOpen((o) => !o)} className="h-8 px-2.5 rounded-lg text-[12.5px] font-medium text-muted hover:text-ink hover:bg-stone-100 inline-flex items-center gap-1.5 cursor-pointer"><Zap className="size-3.5" /> Canned responses</button>
-              {cannedOpen && (
-                <>
-                  <div className="fixed inset-0 z-30" onClick={() => setCannedOpen(false)} />
-                  <div className="absolute bottom-10 left-0 z-40 w-[320px] bg-surface rounded-2xl border border-line shadow-pop p-1.5 animate-fade-up">
+              <MenuCatcher open={cannedOpen} onClose={() => setCannedOpen(false)} className="z-30" />
+              <MenuPanel open={cannedOpen} origin="top-left" className="absolute bottom-10 left-0 z-40 w-[320px] bg-surface rounded-2xl border border-line shadow-pop p-1.5">
+
                     {CANNED.map((c) => (
                       <button key={c.id} onClick={() => { setDraft((d) => (d ? `${d} ${c.text}` : c.text)); setCannedOpen(false) }} className="w-full text-left px-3 py-2 rounded-xl hover:bg-stone-50 cursor-pointer">
                         <div className="text-[13px] font-medium">{c.title}</div>
                         <div className="text-[12px] text-muted line-clamp-1">{c.text}</div>
                       </button>
                     ))}
-                  </div>
-                </>
-              )}
+                  </MenuPanel>
             </div>
             <button onClick={doSend} disabled={!draft.trim() || sending} className={cn('size-9 rounded-xl grid place-items-center text-white transition disabled:opacity-40 cursor-pointer', !wa && 'bg-brand hover:bg-brand-600')} style={wa ? { background: WA } : undefined} aria-label="Send">
               {sending ? <RefreshCw className="size-4 animate-spin" /> : <Send className="size-4" />}

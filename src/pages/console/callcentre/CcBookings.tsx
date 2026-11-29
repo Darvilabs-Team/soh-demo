@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, CalendarCheck2, Check, Headset, Search, Sparkles, Stethoscope, UserPlus, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, CalendarCheck2, Check, Headset, Search, Sparkles, Stethoscope, UserPlus, UserRound, Wallet } from '../../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Segmented, Select, Skeleton } from '../../../components/ui'
 import type { Mode } from '../../../lib/data'
 import { useToast } from '../../../lib/hooks'
@@ -8,7 +8,8 @@ import {
   CC_PATIENTS, LIVE, PLAYBOOKS, PROFILES, canTakeCalls, ccApi, fee, hospitalNow, maskPhone, slotIso, slotsFor, type CcDoctor, type CcPatient, type SearchHit,
 } from '../../../lib/mock/callcentre'
 import { NETWORK, hospitalById } from '../../../lib/mock/network'
-import { cn, fmtDate, fmtTime, onTone } from '../../../lib/utils'
+import { HospitalMark } from '../../../components/HospitalLogo'
+import { cn, fmtDate, fmtTime } from '../../../lib/utils'
 import { bookAppointment, smsPreview, type BookResult } from './booking'
 import { BookDone } from './CallModals'
 import { HospitalTag } from './shared'
@@ -141,7 +142,7 @@ export default function CcBookings() {
                       const ok = canTakeCalls(x)
                       return (
                         <button key={x.id} type="button" disabled={!ok} onClick={() => { setHid(x.id); setDept(''); setDoc(null); setPatient(null); setNp(null); setSlot(''); setStep(1) }} className={cn('text-left rounded-2xl border p-3.5 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-55', hid === x.id ? 'border-brand ring-2 ring-brand/15' : 'border-line hover:border-stone-300')}>
-                          <div className="flex items-center gap-2"><span className="size-8 rounded-lg grid place-items-center font-bold text-[13px]" style={onTone(x.brand)}>{x.short[0]}</span><div className="min-w-0"><div className="font-semibold text-[13.5px] truncate">{x.short}</div><div className="text-[12px] text-muted">{x.city} · {hospitalNow(x)}</div></div></div>
+                          <div className="flex items-center gap-2.5"><HospitalMark id={x.id} brandColor={x.brand} shortName={x.short} size={32} rounded="lg" /><div className="min-w-0"><div className="font-semibold text-[13.5px] truncate">{x.short}</div><div className="text-[12px] text-muted">{x.city} · {hospitalNow(x)}</div></div></div>
                           <div className="mt-2 flex flex-wrap gap-1">{ok ? <><Badge tone="success" dot>{x.status === 'pilot' ? 'Pilot' : 'Live'}</Badge><Badge>{PROFILES[x.id].doctors.length} doctors</Badge></> : <Badge tone={x.status === 'onboarding' ? 'warning' : 'neutral'}>{x.status === 'onboarding' ? 'Onboarding: not bookable yet' : 'Suspended'}</Badge>}</div>
                         </button>
                       )

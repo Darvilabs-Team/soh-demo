@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Activity, ArrowRight, Droplets, Trash2, Utensils, Watch,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Badge, Button, Card, PageHeader } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import {

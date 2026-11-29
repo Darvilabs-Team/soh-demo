@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Plug, Plus, Search, Settings2, Trash2, Wifi } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Plug, Plus, Search, Settings2, Trash2, Wifi } from '../../../../components/icons'
 import { Badge, Button, Drawer, EmptyState, Input, Modal, Select, Tabs, Textarea, Toggle } from '../../../../components/ui'
 import { useToast } from '../../../../lib/hooks'
 import { ago, cn } from '../../../../lib/utils'

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Ear, Gauge, Headphones, Hourglass, Megaphone, MessageSquare, Mic, Pause, PhoneCall, PhoneMissed, Play, Radio, Timer, Users, Volume2, X } from 'lucide-react'
+import { AlertTriangle, Ear, Gauge, Headphones, Hourglass, Megaphone, MessageSquare, Mic, Pause, PhoneCall, PhoneMissed, Play, Radio, Timer, Users, Volume2, X } from '../../../components/icons'
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge, Button, Card, CardHeader, Field, Modal, PageHeader, Select, Skeleton, Tabs, Textarea } from '../../../components/ui'
 import { useAsync, useToast } from '../../../lib/hooks'

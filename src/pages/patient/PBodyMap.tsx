@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Watch } from 'lucide-react'
+import { Watch } from '../../components/icons'
 import { Button, PageHeader } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { BodyTwinWorkspace } from '../../components/BodyTwinWorkspace'

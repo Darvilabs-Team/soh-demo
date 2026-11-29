@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight, Brain, Camera, Check, Coffee, Droplets, Dumbbell, Flame, HeartPulse,
   Moon, Plus, Smile, Stethoscope, Trash2, Utensils,
-} from 'lucide-react'
+} from './icons'
 import { Badge, Button, Card, Field, Input, Progress } from './ui'
 import { useT } from './PatientShell'
 import {

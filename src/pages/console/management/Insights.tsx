@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarClock, CheckCircle2, FileDown, FileText, Presentation, Target } from 'lucide-react'
+import { CalendarClock, CheckCircle2, FileDown, FileText, Presentation, Target } from '../../../components/icons'
 import { Badge, Button, Card, Checkbox, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, Tabs, Toggle } from '../../../components/ui'
 import { useAsync, useBrand, useSession, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

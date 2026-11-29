@@ -3,12 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, BadgeCheck, Building2, CalendarCheck, CheckCircle2, Globe, Lock, MapPin, MessageSquareText,
   Search, ShieldCheck, SlidersHorizontal, Star, Stethoscope, UserPlus, Video, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, Drawer, EmptyState, Input, Select, ThemeToggle, Toggle } from '../../components/ui'
 import { BrandMark } from '../../components/ConsoleShell'
+import { HospitalMark, SohLogoMark } from '../../components/HospitalLogo'
 import { isStaff, useBrand, useSession } from '../../lib/hooks'
 import { at, DEPARTMENTS, type Mode } from '../../lib/data'
-import { cn, fmtDay, fmtTime, money, onTone } from '../../lib/utils'
+import { cn, fmtDay, fmtTime, money } from '../../lib/utils'
 import {
   getLiveSlotTimes,
   getVisiblePublicDoctors,
@@ -80,11 +81,9 @@ export function PublicHeader({
           <div className="flex items-center gap-3 min-w-0">
             <Link to="/doctors" className="flex items-center gap-2.5 shrink-0">
               {scope === 'network' ? (
-                <span className="size-9 rounded-xl bg-panel text-white grid place-items-center font-display font-bold text-[15px]">
-                  S
-                </span>
+                <SohLogoMark size={36} />
               ) : (
-                <BrandMark size={34} />
+                <BrandMark size={36} />
               )}
               <span className="leading-tight">
                 <span className="block font-semibold text-[14.5px] text-ink truncate">
@@ -587,12 +586,7 @@ function PublicDoctorCard({
       {showHospital && (
         <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-line/70 text-[12px]">
           <span className="inline-flex items-center gap-2 min-w-0 font-medium text-ink/85 truncate">
-            <span
-              className="size-5 rounded-md grid place-items-center text-[10.5px] font-bold shrink-0"
-              style={onTone(doc.hospitalBrand)}
-            >
-              {doc.hospitalShort[0]}
-            </span>
+            <HospitalMark id={doc.hospitalId} brandColor={doc.hospitalBrand} shortName={doc.hospitalShort} size={22} rounded="md" />
             <span className="truncate">{doc.hospitalName}</span>
           </span>
           <span className="text-muted shrink-0">{doc.hospitalCity}</span>

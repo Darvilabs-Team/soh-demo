@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   BadgeDollarSign, BadgePercent, BookOpen, Boxes, Building2, Check, CheckCircle2, CircleDollarSign, Gauge, HandCoins, Package, Plus, Receipt, Send, TrendingUp, Users, XCircle,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Drawer, Field, Input, Modal, PageHeader, PhaseBadge, Select, Skeleton, Stat, Table, Tabs, Td, Textarea, Toggle } from '../../../components/ui'
 import { VENDOR, useAsync, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

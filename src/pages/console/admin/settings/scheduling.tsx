@@ -1,4 +1,4 @@
-import { CalendarClock, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, Plus, Trash2 } from '../../../../components/icons'
 import { Button, Checkbox, Input, Segmented, Select, Table, Td, Textarea, Toggle } from '../../../../components/ui'
 import { money } from '../../../../lib/utils'
 import type { Scheduling } from '../../../../lib/mock/settings'

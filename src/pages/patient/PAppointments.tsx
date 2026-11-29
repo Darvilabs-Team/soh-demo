@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Building2, CalendarDays, CalendarPlus, CalendarX2, Clock, FileText, MapPin, MessageSquareText, Navigation, Pill, Receipt, RefreshCw, ShieldCheck,
   Star, Stethoscope, Video, XCircle,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Select, Skeleton, SkeletonRows, StatusBadge, Tabs, Textarea } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
@@ -11,6 +11,7 @@ import { useAction, useAsync } from '../../lib/hooks'
 import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { at, type Appointment, type Provider } from '../../lib/data'
 import { addToCalendar, cancelPolicy, memberAppointments, pidOf, submitFeedback, updateAppt } from '../../lib/mock/portal1'
+import { Mounted } from '../../components/motion'
 
 type Tab = 'upcoming' | 'past' | 'cancelled'
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
@@ -71,10 +72,10 @@ export default function PAppointments() {
         </div>
       )}
 
-      {resched && <RescheduleModal a={resched} p={pm[resched.providerId]} onClose={() => setResched(null)} onDone={(a) => { patch(a); setResched(null) }} />}
-      {cancel && <CancelModal a={cancel} p={pm[cancel.providerId]} onClose={() => setCancel(null)} onDone={(a) => { patch(a); setCancel(null); setTab('cancelled') }} />}
-      {notes && <DocModal a={notes.a} p={pm[notes.a.providerId]} kind={notes.kind} pid={pid} onClose={() => setNotes(null)} />}
-      {feedback && <FeedbackModal a={feedback} p={pm[feedback.providerId]} onClose={() => setFeedback(null)} onDone={(n) => { setRated((r) => ({ ...r, [feedback.id]: n })); setFeedback(null) }} />}
+      <Mounted value={resched}>{(resched, isOpen) => <RescheduleModal open={isOpen} a={resched} p={pm[resched.providerId]} onClose={() => setResched(null)} onDone={(a) => { patch(a); setResched(null) }} />}</Mounted>
+      <Mounted value={cancel}>{(cancel, isOpen) => <CancelModal open={isOpen} a={cancel} p={pm[cancel.providerId]} onClose={() => setCancel(null)} onDone={(a) => { patch(a); setCancel(null); setTab('cancelled') }} />}</Mounted>
+      <Mounted value={notes}>{(notes, isOpen) => <DocModal open={isOpen} a={notes.a} p={pm[notes.a.providerId]} kind={notes.kind} pid={pid} onClose={() => setNotes(null)} />}</Mounted>
+      <Mounted value={feedback}>{(feedback, isOpen) => <FeedbackModal open={isOpen} a={feedback} p={pm[feedback.providerId]} onClose={() => setFeedback(null)} onDone={(n) => { setRated((r) => ({ ...r, [feedback.id]: n })); setFeedback(null) }} />}</Mounted>
     </div>
   )
 }
@@ -193,14 +194,14 @@ function PastCard({ a, p, i, rating, onDoc, onFeedback, onRebook }: { a: Appoint
 }
 
 // ---------------------------------------------------------------------------
-function RescheduleModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provider; onClose: () => void; onDone: (a: Appointment) => void }) {
+function RescheduleModal({ open, a, p, onClose, onDone }: { open: boolean; a: Appointment; p?: Provider; onClose: () => void; onDone: (a: Appointment) => void }) {
   const [day, setDay] = useState(1)
   const [slot, setSlot] = useState('')
   const slots = useAsync(() => api.slots(a.providerId, day), [day])
   const [save, saving] = useAction(() => updateAppt(a.id, { start: at(day, slot), status: 'scheduled' }), { success: (r) => `Rescheduled to ${fmtDay(r.start)}, ${fmtTime(r.start)} — new link sent by SMS` })
   const nowHHMM = new Date().toTimeString().slice(0, 5)
   return (
-    <Modal open onClose={onClose} title="Reschedule appointment" subtitle={`${p?.name ?? ''} · currently ${fmtDay(a.start)}, ${fmtTime(a.start)}`} size="md"
+    <Modal open={open} onClose={onClose} title="Reschedule appointment" subtitle={`${p?.name ?? ''} · currently ${fmtDay(a.start)}, ${fmtTime(a.start)}`} size="md"
       footer={<><Button variant="ghost" onClick={onClose}>Keep current time</Button><Button disabled={!slot} loading={saving} onClick={async () => onDone(await save())}>Confirm new time</Button></>}>
       <div className="flex gap-2 overflow-x-auto scroll-thin pb-2">
         {Array.from({ length: 14 }, (_, i) => i).map((i) => {
@@ -225,13 +226,13 @@ function RescheduleModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provid
 }
 
 const REASONS = ['Feeling better — no longer needed', 'Schedule conflict', 'Want to see a different doctor', 'Booked by mistake', 'Financial reasons', 'Other']
-function CancelModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provider; onClose: () => void; onDone: (a: Appointment) => void }) {
+function CancelModal({ open, a, p, onClose, onDone }: { open: boolean; a: Appointment; p?: Provider; onClose: () => void; onDone: (a: Appointment) => void }) {
   const [reason, setReason] = useState(REASONS[1])
   const [note, setNote] = useState('')
   const policy = useAsync(() => cancelPolicy(a), [a.id])
   const [run, running] = useAction(() => updateAppt(a.id, { status: 'cancelled' }), { success: () => (policy.data?.refundPct ? `Appointment cancelled · ${money((a.fee * policy.data.refundPct) / 100)} refund initiated` : 'Appointment cancelled') })
   return (
-    <Modal open onClose={onClose} title="Cancel appointment?" subtitle={`${p?.name ?? ''} · ${fmtDay(a.start)}, ${fmtTime(a.start)}`} size="sm"
+    <Modal open={open} onClose={onClose} title="Cancel appointment?" subtitle={`${p?.name ?? ''} · ${fmtDay(a.start)}, ${fmtTime(a.start)}`} size="sm"
       footer={<><Button variant="ghost" onClick={onClose}>Keep appointment</Button><Button variant="danger" loading={running} onClick={async () => onDone(await run())}>Cancel appointment</Button></>}>
       <div className="space-y-4">
         <Field label="Reason for cancelling"><Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
@@ -247,14 +248,14 @@ function CancelModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provider; 
   )
 }
 
-function DocModal({ a, p, kind, pid, onClose }: { a: Appointment; p?: Provider; kind: 'notes' | 'rx' | 'invoice'; pid: string; onClose: () => void }) {
+function DocModal({ open, a, p, kind, pid, onClose }: { open: boolean; a: Appointment; p?: Provider; kind: 'notes' | 'rx' | 'invoice'; pid: string; onClose: () => void }) {
   const recs = useAsync(() => api.patientRecords(pid), [pid])
   const note = recs.data?.notes.find((n) => n.provider === a.providerId && n.soap) ?? recs.data?.notes.find((n) => n.soap)
   const rx = recs.data?.prescriptions[0]
   const title = kind === 'notes' ? 'Visit summary' : kind === 'rx' ? 'Prescription' : 'Invoice'
   const discount = Math.round(a.fee * 0.2)
   return (
-    <Modal open onClose={onClose} title={title} subtitle={`${p?.name ?? ''} · ${fmtDate(a.start)}`} size="lg"
+    <Modal open={open} onClose={onClose} title={title} subtitle={`${p?.name ?? ''} · ${fmtDate(a.start)}`} size="lg"
       footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button variant="secondary" onClick={() => window.print()}>Print / save PDF</Button></>}>
       {recs.loading ? <SkeletonRows rows={4} /> : kind === 'notes' ? (
         <div className="space-y-4">
@@ -292,7 +293,7 @@ function DocModal({ a, p, kind, pid, onClose }: { a: Appointment; p?: Provider; 
   )
 }
 
-function FeedbackModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provider; onClose: () => void; onDone: (n: number) => void }) {
+function FeedbackModal({ open, a, p, onClose, onDone }: { open: boolean; a: Appointment; p?: Provider; onClose: () => void; onDone: (n: number) => void }) {
   const [stars, setStars] = useState(0)
   const [hover, setHover] = useState(0)
   const [comment, setComment] = useState('')
@@ -300,7 +301,7 @@ function FeedbackModal({ a, p, onClose, onDone }: { a: Appointment; p?: Provider
   const [send, sending] = useAction(() => submitFeedback(a.id, stars, comment), { success: 'Thank you — your feedback helps us improve care' })
   const labels = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']
   return (
-    <Modal open onClose={onClose} title="How was your visit?" subtitle={`${p?.name ?? ''} · ${fmtDate(a.start)}`} size="sm"
+    <Modal open={open} onClose={onClose} title="How was your visit?" subtitle={`${p?.name ?? ''} · ${fmtDate(a.start)}`} size="sm"
       footer={<><Button variant="ghost" onClick={onClose}>Later</Button><Button disabled={!stars} loading={sending} onClick={async () => { await send(); onDone(stars) }}>Submit feedback</Button></>}>
       <div className="text-center">
         <div className="flex justify-center gap-1.5" onMouseLeave={() => setHover(0)}>

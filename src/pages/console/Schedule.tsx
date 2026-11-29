@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity, AlertCircle, CalendarClock, CalendarDays, CalendarPlus, CalendarX2, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, CreditCard, Gift,
   HeartPulse, List, MapPin, MessageSquareText, Plus, Search, Settings2, Stethoscope, Thermometer, Trash2, UserCheck, UserX, Users, Video, Weight, X, Columns3,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, StatusBadge, Table, Td, Textarea, Toggle,
 } from '../../components/ui'
@@ -14,6 +14,7 @@ import { cn, fmtDate, fmtTime, money } from '../../lib/utils'
 import {
   CANCEL_REASONS, PROVIDER_LOCATION, SERVICES, getAvailability, recordVitals, saveAvailability, type Availability, type Vitals,
 } from '../../lib/mock/patients'
+import { Mounted } from '../../components/motion'
 
 type View = 'day' | 'week' | 'list'
 const START_H = 8
@@ -190,15 +191,17 @@ export default function Schedule() {
         )}
       </div>
 
+      <Mounted value={selectedAppt}>{(selectedAppt, isOpen) => (
       <ApptDrawer
-        appt={selectedAppt} onClose={() => setSelected(null)} patient={selectedAppt ? patientMap[selectedAppt.patientId] : undefined} provider={selectedAppt ? providerMap[selectedAppt.providerId] : undefined}
-        noShow={!!selectedAppt && noShows.has(selectedAppt.id)}
+        open={isOpen} appt={selectedAppt} onClose={() => setSelected(null)} patient={patientMap[selectedAppt.patientId]} provider={providerMap[selectedAppt.providerId]}
+        noShow={noShows.has(selectedAppt.id)}
         onChange={patch}
         onNoShow={(id) => setNoShows((s) => new Set(s).add(id))}
         onStart={(a) => { if (a.mode === 'video') nav(`/app/video/${a.id}`); else if (a.mode === 'text') nav('/app/messages') }}
         onVitals={(id) => setVitalsFor(id)}
         role={role}
       />
+      )}</Mounted>
       <NewAppointment open={newOpen} onClose={() => setNewOpen(false)} patients={pats.data ?? []} providers={provs.data ?? []} defaultProvider={providerFilter !== 'all' ? providerFilter : 'p1'} defaultOffset={Math.max(0, offsetOf(date))}
         onBooked={(a) => { appts.setData((l) => [...(l ?? []), a]); setDate(startOfDay(new Date(a.start))); setSelected(a.id) }} />
       <AvailabilityDrawer providerId={availFor} onClose={() => setAvailFor(null)} providers={provs.data ?? []} onSwitch={setAvailFor} />
@@ -446,8 +449,8 @@ function VitalField({ label, unit, icon, flag, ...rest }: { label: string; unit:
 }
 
 // ---------------- Appointment drawer ----------------
-function ApptDrawer({ appt, onClose, patient, provider, noShow, onChange, onNoShow, onStart, onVitals, role }: {
-  appt: Appointment | null; onClose: () => void; patient?: Patient; provider?: Provider; noShow: boolean; onChange: (a: Appointment) => void; onNoShow: (id: string) => void; onStart: (a: Appointment) => void; onVitals: (id: string) => void; role: string | null
+function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, onNoShow, onStart, onVitals, role }: { open: boolean;
+  appt: Appointment; onClose: () => void; patient?: Patient; provider?: Provider; noShow: boolean; onChange: (a: Appointment) => void; onNoShow: (id: string) => void; onStart: (a: Appointment) => void; onVitals: (id: string) => void; role: string | null
 }) {
   const toast = useToast()
   const nav = useNavigate()
@@ -458,11 +461,10 @@ function ApptDrawer({ appt, onClose, patient, provider, noShow, onChange, onNoSh
   const [method, setMethod] = useState('Cash')
   const [dayOff, setDayOff] = useState(0)
   const [slot, setSlot] = useState<string | null>(null)
-  const slots = useAsync(() => (appt && panel === 'reschedule' ? api.slots(appt.providerId, dayOff) : Promise.resolve([])), [appt?.id, panel, dayOff])
+  const slots = useAsync(() => (panel === 'reschedule' ? api.slots(appt.providerId, dayOff) : Promise.resolve([])), [appt.id, panel, dayOff])
 
-  useEffect(() => { setPanel('none'); setSlot(null); setCancelNote(''); if (appt) setDayOff(Math.max(0, offsetOf(new Date(appt.start)))) }, [appt?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPanel('none'); setSlot(null); setCancelNote(''); setDayOff(Math.max(0, offsetOf(new Date(appt.start)))) }, [appt.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!appt) return <Drawer open={false} onClose={onClose} title=""><span /></Drawer>
   const run = async (key: string, p: Partial<Appointment>, msg: string) => {
     setBusy(key)
     try { const r = await api.updateAppointment(appt.id, p); onChange(r); toast.success(msg); setPanel('none') } finally { setBusy(null) }
@@ -471,7 +473,7 @@ function ApptDrawer({ appt, onClose, patient, provider, noShow, onChange, onNoSh
   const meta = MODE_META[appt.mode]
 
   return (
-    <Drawer open onClose={onClose} width={540} title={patient?.name ?? 'Appointment'} subtitle={`${appt.service} · ${new Date(appt.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
+    <Drawer open={open} onClose={onClose} width={540} title={patient?.name ?? 'Appointment'} subtitle={`${appt.service} · ${new Date(appt.start).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
       footer={!closed ? <>
         <Button variant="ghost" className="mr-auto" onClick={() => nav(`/app/patients/${appt.patientId}`)}>Open chart</Button>
         {appt.status === 'scheduled' && <Button variant="secondary" loading={busy === 'checkin'} icon={<UserCheck className="size-4" />} onClick={() => run('checkin', { status: 'checked-in' }, `${patient?.name} checked in`)}>Check in</Button>}

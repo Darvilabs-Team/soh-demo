@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, Ban, Check, ChevronDown, CircleDot, Download, FileText, Mail, Play, Receipt, Wallet } from 'lucide-react'
+import { AlertTriangle, Ban, Check, ChevronDown, CircleDot, Download, FileText, Mail, Play, Receipt, Wallet } from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Drawer, Field, Input, Modal, Progress, Select, Table, Td } from '../../../components/ui'
 import { useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'
 import { H, TAX, daysUntil, fmtCur, monthLabel, nprShort, op, toNpr, type DunningStep, type Invoice, type InvoiceStatus } from '../../../lib/mock/operator'
 import { ConfirmTyped, HospitalCell, MiniStat, fmtD, fmtDY } from './kit'
+import { useExitValue } from '../../../components/motion'
 
 const STATUS_TONE: Record<InvoiceStatus, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = { paid: 'success', partial: 'warning', overdue: 'danger', due: 'info', draft: 'neutral', void: 'neutral' }
 const DUNNING: { id: DunningStep; label: string; day: string }[] = [
@@ -95,7 +96,10 @@ export function LinesTable({ inv }: { inv: Invoice }) {
   )
 }
 
-function InvoiceDrawer({ inv, onClose, onChange }: { inv: Invoice | null; onClose: () => void; onChange: (i: Invoice) => void }) {
+function InvoiceDrawer({ inv: live, onClose, onChange }: { inv: Invoice | null; onClose: () => void; onChange: (i: Invoice) => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const inv = useExitValue(live)
   const toast = useToast()
   const [pay, setPay] = useState(false)
   const [amt, setAmt] = useState('')
@@ -120,7 +124,7 @@ function InvoiceDrawer({ inv, onClose, onChange }: { inv: Invoice | null; onClos
   }
   return (
     <>
-      <Drawer open={!!inv} onClose={onClose} width={640} title={inv.id} subtitle={`${h.name} · ${inv.period}`}
+      <Drawer open={!!live} onClose={onClose} width={640} title={inv.id} subtitle={`${h.name} · ${inv.period}`}
         footer={<>
           <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success(`${inv.id}.pdf generated with ${TAX[inv.cur].regNo.split(' ')[0]} details`)}>PDF</Button>
           {inv.status !== 'paid' && <Button icon={<Wallet className="size-4" />} onClick={() => { setAmt(String(bal)); setPay(true) }}>Record payment</Button>}

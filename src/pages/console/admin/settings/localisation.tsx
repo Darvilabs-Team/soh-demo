@@ -1,4 +1,4 @@
-import { Globe2 } from 'lucide-react'
+import { Globe2 } from '../../../../components/icons'
 import { Badge, Segmented, Select, Table, Td } from '../../../../components/ui'
 import { LANG_NAME, type Lang, type Localisation } from '../../../../lib/mock/settings'
 import { Chips, ManagedElsewhere, Panel, Row, SectionShell, useSettingsForm, type Errors } from './kit'

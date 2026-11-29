@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Bell, CheckCircle2, Mail, MessageCircle, MessagesSquare, PenLine, Send, Smartphone } from 'lucide-react'
+import { Bell, CheckCircle2, Mail, MessageCircle, MessagesSquare, PenLine, Send, Smartphone } from '../../../../components/icons'
 import { Badge, Button, Checkbox, Drawer, Input, Segmented, Textarea, Toggle } from '../../../../components/ui'
 import { useBrand, useToast } from '../../../../lib/hooks'
 import { cn, fmtDate } from '../../../../lib/utils'

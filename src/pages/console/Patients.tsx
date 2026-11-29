@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, Ban, Check, CheckCircle2, ChevronRight, Download, Eraser, FileSpreadsheet, Fingerprint, HeartPulse,
   Mail, MessageSquare, Search, ShieldAlert, Tag, Upload, UserPlus, Users, UserRoundCog, X, AlertTriangle, SlidersHorizontal, Sparkles, Crown,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Progress, Select, SkeletonRows, Stat, StatusBadge, Toggle,
 } from '../../components/ui'

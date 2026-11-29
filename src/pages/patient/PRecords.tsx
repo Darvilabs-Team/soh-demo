@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle, ArrowRight, BadgeCheck, CalendarClock, Check, CheckCircle2, ClipboardList, Download, FileHeart, FileText, FileUp,
   HeartPulse, Languages, Pill, Plus, QrCode, ScanLine, Share2, ShieldCheck, Sparkles, Stethoscope, Trash2, UploadCloud, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, EmptyState, Field, Input, Modal, PageHeader, Progress,
   Segmented, Select, Skeleton, Tabs,
@@ -15,6 +15,7 @@ import { fromAiLang, toAiLang, useAction, useAsync, useLang, useToast } from '..
 import { cn, fmtDate, fmtTime } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 import { ListenButton } from '../../lib/mock/portal3'
+import { Mounted } from '../../components/motion'
 
 type Tab = 'notes' | 'rx' | 'labs' | 'docs' | 'profile' | 'forms'
 const prov = (id: string) => PROVIDERS.find((p) => p.id === id)!
@@ -578,11 +579,11 @@ function FormsTab() {
           </Card>
         ))}
       </div>
-      {active && <QuestionnaireModal q={active} onClose={() => { setActive(null); force((x) => x + 1) }} />}
+      <Mounted value={active}>{(active, isOpen) => <QuestionnaireModal open={isOpen} q={active} onClose={() => { setActive(null); force((x) => x + 1) }} />}</Mounted>
     </>
   )
 }
-function QuestionnaireModal({ q, onClose }: { q: (typeof M.QUESTIONNAIRES)[number]; onClose: () => void }) {
+function QuestionnaireModal({ open, q, onClose }: { open: boolean; q: (typeof M.QUESTIONNAIRES)[number]; onClose: () => void }) {
   const qs = q.id === 'q1' ? M.KCCQ : M.PHQ2
   const [i, setI] = useState(0)
   const [ans, setAns] = useState<Record<string, number>>({})
@@ -591,7 +592,7 @@ function QuestionnaireModal({ q, onClose }: { q: (typeof M.QUESTIONNAIRES)[numbe
   const cur = qs[i]
   const last = i === qs.length - 1
   return (
-    <Modal open onClose={onClose} size="lg" title={q.short} subtitle={result ? undefined : `${cur.section} · question ${i + 1} of ${qs.length}`}
+    <Modal open={open} onClose={onClose} size="lg" title={q.short} subtitle={result ? undefined : `${cur.section} · question ${i + 1} of ${qs.length}`}
       footer={result ? <Button onClick={onClose}>Done</Button> : <>
         <Button variant="ghost" disabled={i === 0} onClick={() => setI(i - 1)}>Back</Button>
         {last

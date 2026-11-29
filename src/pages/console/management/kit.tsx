@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, YAxis } from 'recharts'
-import { ArrowDownRight, ArrowUpRight, Building2, Filter, Layers, Users, Wallet } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Building2, Filter, Layers, Users, Wallet } from '../../../components/icons'
 import { Badge, Card, Drawer, Progress, Select, Skeleton, Segmented } from '../../../components/ui'
 import { cn, money } from '../../../lib/utils'
 import { DEPTS, LOCS, PAYERS, PERIODS, drill as drillApi, type Drill, type Filters, type Kpi, type MeasureKind, type Period } from '../../../lib/mock/insights'

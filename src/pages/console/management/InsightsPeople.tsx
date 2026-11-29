@@ -1,5 +1,5 @@
 import { Bar, BarChart, Cell, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
-import { Accessibility, Briefcase, Clock, Crown, Globe2, Languages, Map, Megaphone, MessageCircleWarning, Moon, Smartphone, Sparkles, Star, ThumbsDown, ThumbsUp, Timer, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Accessibility, Briefcase, Clock, Crown, Globe2, Languages, Map, Megaphone, MessageCircleWarning, Moon, Smartphone, Sparkles, Star, ThumbsDown, ThumbsUp, Timer, TrendingUp, UserPlus, Users } from '../../../components/icons'
 import { AIBadge, Badge, Card, PhaseBadge, Progress, Skeleton, StatusBadge, Table, Td } from '../../../components/ui'
 import { useAsync } from '../../../lib/hooks'
 import { cn, money } from '../../../lib/utils'

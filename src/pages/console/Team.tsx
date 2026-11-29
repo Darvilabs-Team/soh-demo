@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   BadgeCheck, CalendarOff, Check, Eraser, ExternalLink, Eye, Globe, GripVertical, KeyRound, Languages, Lock, Mail, MapPin, MessageSquare, PenLine, Plus, RotateCcw,
   Search, ShieldCheck, Star, Trash2, Upload, UserPlus, Users, Video, Building2, GraduationCap, X, ArrowUpDown, Stethoscope,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, Drawer, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, SkeletonRows,
   Stat, StatusBadge, Table, Tabs, Td, Textarea, Toggle,

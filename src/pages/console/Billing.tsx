@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import {
   ArrowDownLeft, ArrowUpRight, Banknote, Building2, CheckCircle2, ChevronRight, Copy, CreditCard, Download, FileText, Gift, Landmark, Link2, Mail,
   MessageCircle, Minus, Plus, Printer, Receipt, RefreshCcw, Search, Smartphone, Undo2, Wallet, Zap,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, Progress, Segmented, Select, SkeletonRows, Skeleton, Stat,
   StatusBadge, Table, Tabs, Td, Textarea, Toggle,
@@ -17,6 +17,7 @@ import { ORG, PATIENTS, PROVIDERS, type Invoice } from '../../lib/data'
 import {
   BILLABLE_SERVICES, DISCOUNT_RULES, TAX_OPTIONS, billing, invoiceSubtotal, invoiceTotal, patientName, patientOf, type Gateway, type LedgerEntry,
 } from '../../lib/mock/commerce'
+import { Mounted } from '../../components/motion'
 
 // ---------------------------------------------------------------------------
 type TipProps = { active?: boolean; payload?: { name?: string | number; value?: number | string; color?: string }[]; label?: string | number; fmt?: (v: number) => string }
@@ -217,7 +218,7 @@ export default function Billing() {
         {tab === 'gateways' && <Gateways />}
       </Card>
 
-      {open && <InvoiceDrawer inv={open} refundedAmount={refunded[open.id]} onClose={() => setOpen(null)} onUpdate={update} onRefunded={(id, amt) => setRefunded((m) => ({ ...m, [id]: amt }))} canRefund={!isProvider} />}
+      <Mounted value={open}>{(open, isOpen) => <InvoiceDrawer open={isOpen} inv={open} refundedAmount={refunded[open.id]} onClose={() => setOpen(null)} onUpdate={update} onRefunded={(id, amt) => setRefunded((m) => ({ ...m, [id]: amt }))} canRefund={!isProvider} />}</Mounted>
       <CreateInvoiceModal open={creating} onClose={() => setCreating(false)} onCreated={(inv) => { invs.setData((d) => [inv, ...(d ?? [])]); setStatus('all'); setCreating(false); setOpen(inv) }} />
     </div>
   )
@@ -470,7 +471,7 @@ function InvoiceDoc({ inv, refundedAmount }: { inv: Invoice; refundedAmount?: nu
   )
 }
 
-function InvoiceDrawer({ inv, onClose, onUpdate, onRefunded, refundedAmount, canRefund }: { inv: Invoice; onClose: () => void; onUpdate: (i: Invoice) => void; onRefunded: (id: string, amt: number) => void; refundedAmount?: number; canRefund: boolean }) {
+function InvoiceDrawer({ open, inv, onClose, onUpdate, onRefunded, refundedAmount, canRefund }: { open: boolean; inv: Invoice; onClose: () => void; onUpdate: (i: Invoice) => void; onRefunded: (id: string, amt: number) => void; refundedAmount?: number; canRefund: boolean }) {
   const toast = useToast()
   const [modal, setModal] = useState<null | 'link' | 'offline' | 'refund' | 'credit'>(null)
   const [pdf, setPdf] = useState(false)
@@ -483,7 +484,7 @@ function InvoiceDrawer({ inv, onClose, onUpdate, onRefunded, refundedAmount, can
     toast.success(`${inv.id}.pdf saved to Downloads`)
   }
   return (
-    <Drawer open onClose={onClose} width={640} title={<span className="flex items-center gap-2">{inv.id} <StatusBadge status={inv.status} /></span>} subtitle={`${patientName(inv.patientId)} · ${fmtDate(inv.date)}`}
+    <Drawer open={open} onClose={onClose} width={640} title={<span className="flex items-center gap-2">{inv.id} <StatusBadge status={inv.status} /></span>} subtitle={`${patientName(inv.patientId)} · ${fmtDate(inv.date)}`}
       footer={
         <div className="flex flex-wrap gap-2 w-full justify-between">
           <div className="flex gap-2">

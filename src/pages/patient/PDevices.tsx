@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity, ArrowRight, BatteryCharging, Check, CircleDot, Droplet, Gauge, HeartPulse,
   Layers, Link2, Plus, RefreshCw, ShieldCheck, SlidersHorizontal, Stethoscope, Watch, Wifi,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Badge, Button, Card, Modal, PageHeader, Toggle,
 } from '../../components/ui'

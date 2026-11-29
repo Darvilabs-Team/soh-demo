@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bot, Check, Copy, CreditCard, Fingerprint, Headset, MessageSquareText, Network, Terminal, Watch, Webhook } from 'lucide-react'
+import { Bot, Check, Copy, CreditCard, Fingerprint, Headset, MessageSquareText, Network, Terminal, Watch, Webhook } from '../../../../components/icons'
 import { Badge } from '../../../../components/ui'
 import { useToast } from '../../../../lib/hooks'
 import type { LogSource, LogStatus } from '../../../../lib/mock/logs'
 import { cn } from '../../../../lib/utils'
+import { MenuPanel } from '../../../../components/motion'
 
 export const SOURCE_ICON: Record<LogSource, ReactNode> = {
   api: <Terminal />, webhooks: <Webhook />, hl7: <Network />, payments: <CreditCard />, messaging: <MessageSquareText />, nhid: <Fingerprint />, devices: <Watch />, ai: <Bot />, telephony: <Headset />,
@@ -115,11 +116,13 @@ export function Popover({ trigger, children, align = 'right', width = 280 }: { t
   return (
     <div ref={ref} className="relative">
       {trigger(open, () => setOpen((o) => !o))}
-      {open && (
-        <div role="menu" className={cn('absolute z-40 mt-2 rounded-2xl bg-surface border border-line shadow-pop p-1.5 animate-fade-up max-w-[calc(100vw-2rem)]', align === 'right' ? 'right-0' : 'left-0')} style={{ width }}>
-          {children(() => setOpen(false))}
-        </div>
-      )}
+      <MenuPanel
+        open={open} role="menu" origin={align === 'right' ? 'top-right' : 'top-left'}
+        className={cn('absolute z-40 mt-2 rounded-2xl bg-surface border border-line shadow-pop p-1.5 max-w-[calc(100vw-2rem)]', align === 'right' ? 'right-0' : 'left-0')}
+        style={{ width }}
+      >
+        {children(() => setOpen(false))}
+      </MenuPanel>
     </div>
   )
 }

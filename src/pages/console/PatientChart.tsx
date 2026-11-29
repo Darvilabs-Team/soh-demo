@@ -5,7 +5,7 @@ import {
   Activity, AlertTriangle, ArrowLeft, BadgeCheck, CalendarPlus, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Copy, Crown, Download, FileText,
   FlaskConical, Fingerprint, HeartPulse, Loader2, Mail, MessageSquareText, Pencil, Phone, Pill, Plus, Receipt, RefreshCw, Search, Send, ShieldAlert,
   Sparkles, Stethoscope, Trash2, Upload, Users, Video, X, Droplet, Footprints, Scale, Wind, Gauge, MapPin, Ban, ExternalLink, ListChecks,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, PhaseBadge, Progress,
   Segmented, Select, Skeleton, SkeletonRows, StatusBadge, Table, Tabs, Td, Textarea, Toggle,

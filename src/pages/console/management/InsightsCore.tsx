@@ -1,5 +1,5 @@
 import { Area, Bar, BarChart, Cell, ComposedChart, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, PhoneCall, BedDouble, Building2, CalendarClock, ClipboardCheck, Clock, Coins, CreditCard, Gauge, HeartPulse, LineChart as LineIcon, MessageSquareText, Pill, Receipt, Scale, Send, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
+import { Activity, AlertTriangle, PhoneCall, BedDouble, Building2, CalendarClock, ClipboardCheck, Clock, Coins, CreditCard, Gauge, HeartPulse, LineChart as LineIcon, MessageSquareText, Pill, Receipt, Scale, Send, ShieldCheck, Sparkles, Wallet } from '../../../components/icons'
 import { AIBadge, Badge, Card, Progress, Skeleton, Table, Td } from '../../../components/ui'
 import { useAsync } from '../../../lib/hooks'
 import { cn, money } from '../../../lib/utils'

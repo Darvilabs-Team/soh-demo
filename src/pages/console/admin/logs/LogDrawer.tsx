@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Eye, EyeOff, GitBranch, Link2, Lock, RotateCcw, ShieldAlert, Siren, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CheckCircle2, Clock, Eye, EyeOff, GitBranch, Link2, Lock, RotateCcw, ShieldAlert, Siren, XCircle } from '../../../../components/icons'
 import { Badge, Button, Drawer, Field, Input, Modal, Segmented, Select, SkeletonRows, Textarea } from '../../../../components/ui'
 import { useAsync, useToast } from '../../../../lib/hooks'
 import { createIncident, redeliver, relatedLogs, revealPhi, sourceLabel, stripPhi, type LogEvent, type Payload } from '../../../../lib/mock/logs'
 import { cn } from '../../../../lib/utils'
 import { amount, CopyBtn, fmtMs, fmtStamp, JsonView, LogStatusBadge, Phi, SourceGlyph, SubStatus, unwrapPhi } from './shared'
+import { Mounted } from '../../../../components/motion'
 
 const STAGE_LABEL = { received: 'Received', validated: 'Validated', transformed: 'Transformed', delivered: 'Delivered', ack: 'Acknowledged' } as const
 
@@ -16,7 +17,7 @@ export const actionFor = (e: LogEvent): { mode: ActMode; label: string } | null 
         : e.source === 'telephony' ? (e.d.direction === 'outbound' && e.status !== 'success' ? { mode: 'retry', label: 'Dial again now' } : null)
           : e.status === 'failed' || e.status === 'retrying' ? { mode: 'retry', label: 'Retry now' } : null
 
-export function LogDrawer({ ev, onClose, onOpen, onNewEvent, canAct, isPlatform, tenantName }: {
+export function LogDrawer({ open, ev, onClose, onOpen, onNewEvent, canAct, isPlatform, tenantName }: { open: boolean;
   ev: LogEvent; onClose: () => void; onOpen: (e: LogEvent) => void; onNewEvent: (e: LogEvent) => void; canAct: boolean; isPlatform: boolean; tenantName: string
 }) {
   const toast = useToast()
@@ -37,7 +38,7 @@ export function LogDrawer({ ev, onClose, onOpen, onNewEvent, canAct, isPlatform,
   const hasPhi = (ev.request.body + ev.response.body + ev.request.headers.join()).includes('«')
 
   return (
-    <Drawer open onClose={onClose} width={760}
+    <Drawer open={open} onClose={onClose} width={760}
       title={<span className="flex items-center gap-2.5"><SourceGlyph s={ev.source} />{stripPhi(ev.summary)}</span>}
       subtitle={`${sourceLabel(ev.source)} · ${fmtStamp(ev.at)} · ${tenantName}`}
       footer={<div className="flex flex-wrap items-center justify-end gap-2 w-full">
@@ -130,7 +131,7 @@ export function LogDrawer({ ev, onClose, onOpen, onNewEvent, canAct, isPlatform,
       </div>
 
       <RevealModal open={revealOpen} onClose={() => setRevealOpen(false)} ev={ev} onDone={(ref) => { setReveal({ ref, until: Date.now() + 5 * 60e3 }); setNow(Date.now()) }} />
-      {confirm && <ConfirmAction ev={ev} mode={confirm} onClose={() => setConfirm(null)} onDone={(ne) => { onNewEvent(ne); setConfirm(null); related.reload() }} />}
+      <Mounted value={confirm}>{(confirm, isOpen) => <ConfirmAction open={isOpen} ev={ev} mode={confirm} onClose={() => setConfirm(null)} onDone={(ne) => { onNewEvent(ne); setConfirm(null); related.reload() }} />}</Mounted>
       <IncidentModal open={incident} onClose={() => setIncident(false)} ev={ev} />
     </Drawer>
   )
@@ -268,7 +269,7 @@ function RevealModal({ open, onClose, ev, onDone }: { open: boolean; onClose: ()
   )
 }
 
-function ConfirmAction({ ev, mode, onClose, onDone }: { ev: LogEvent; mode: ActMode; onClose: () => void; onDone: (e: LogEvent) => void }) {
+function ConfirmAction({ open, ev, mode, onClose, onDone }: { open: boolean; ev: LogEvent; mode: ActMode; onClose: () => void; onDone: (e: LogEvent) => void }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const title = mode === 'redeliver' ? 'Redeliver webhook' : mode === 'replay' ? 'Replay message' : 'Retry now'
@@ -284,7 +285,7 @@ function ConfirmAction({ ev, mode, onClose, onDone }: { ev: LogEvent; mode: ActM
     onDone(ne)
   }
   return (
-    <Modal open onClose={onClose} size="sm" title={`${title}?`} subtitle={`${sourceLabel(ev.source)} · ${ev.id}`}
+    <Modal open={open} onClose={onClose} size="sm" title={`${title}?`} subtitle={`${sourceLabel(ev.source)} · ${ev.id}`}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={<RotateCcw className="size-4" />} loading={busy} onClick={go}>{title}</Button></>}>
       <p className="text-[13.5px] text-ink/80 leading-relaxed">{body}</p>
     </Modal>

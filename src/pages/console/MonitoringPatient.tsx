@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Too
 import {
   ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Clock, Eye, EyeOff, MessageSquareText, Pause, Phone, Play, Plus, Receipt, RefreshCw,
   Search, Smartphone, Sparkles, Video, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, EmptyState, HumanReviewNote, Input, Modal, Progress, Segmented,
   Skeleton, SkeletonRows, Textarea, Toggle,

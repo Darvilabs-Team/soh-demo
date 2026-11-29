@@ -5,7 +5,7 @@ import {
   AlertTriangle, ArrowDown, ArrowUp, BarChart3, BookMarked, Check, CheckCircle2, ChevronRight, Clock, Database, Download, FileJson, FileSpreadsheet,
   FileText, Filter, GitCompareArrows, History, Link2, Loader2, Lock, MessageSquareWarning, Pencil, Plus, RefreshCw, Save, ScrollText, Search,
   ShieldCheck, Sparkles, Star, Stethoscope, Tags, Trash2, Undo2, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, PageHeader,
   Progress, Segmented, Select, Skeleton, SkeletonRows, Stat, Table, Tabs, Td, Textarea, Toggle,
@@ -17,6 +17,7 @@ import {
   type CodeKind, type CodeSuggestion, type CodeStatus, type Encounter, type EncounterStatus, type ExportFormat, type Favourite, type Sec,
 } from '../../lib/mock/coding'
 import { ago, cn, fmtDate, fmtTime, money } from '../../lib/utils'
+import { Mounted } from '../../components/motion'
 
 // ===========================================================================
 // Shared code-review building blocks (also used by AI Scribe studio)
@@ -277,7 +278,7 @@ export default function Coding() {
       {tab === 'favourites' && <FavouritesTab />}
       {tab === 'analytics' && <AnalyticsTab onOpen={(id) => { setTab('queue'); setOpenId(id) }} />}
 
-      {open && <EncounterDrawer key={open.id} enc={open} onClose={() => setOpenId(null)} onSaved={(e) => { queue.setData((l) => l?.map((x) => (x.id === e.id ? e : x))); summary.reload() }} />}
+      <Mounted value={open}>{(open, isOpen) => <EncounterDrawer open={isOpen} key={open.id} enc={open} onClose={() => setOpenId(null)} onSaved={(e) => { queue.setData((l) => l?.map((x) => (x.id === e.id ? e : x))); summary.reload() }} />}</Mounted>
     </div>
   )
 }
@@ -332,7 +333,7 @@ function QueueTab({ rows, loading, onOpen }: { rows?: Encounter[]; loading: bool
   )
 }
 
-function EncounterDrawer({ enc, onClose, onSaved }: { enc: Encounter; onClose: () => void; onSaved: (e: Encounter) => void }) {
+function EncounterDrawer({ open, enc, onClose, onSaved }: { open: boolean; enc: Encounter; onClose: () => void; onSaved: (e: Encounter) => void }) {
   const toast = useToast()
   const { role } = useSession()
   const [codes, setCodes] = useState<CodeSuggestion[]>(enc.codes)
@@ -356,7 +357,7 @@ function EncounterDrawer({ enc, onClose, onSaved }: { enc: Encounter; onClose: (
   }
 
   return (
-    <Drawer open onClose={onClose} width={1120} title={<span className="flex items-center gap-2 flex-wrap">{p.name} <span className="font-mono text-[13px] font-normal text-muted">{enc.id}</span></span>}
+    <Drawer open={open} onClose={onClose} width={1120} title={<span className="flex items-center gap-2 flex-wrap">{p.name} <span className="font-mono text-[13px] font-normal text-muted">{enc.id}</span></span>}
       subtitle={`${fmtDate(enc.date)} · ${fmtTime(enc.date)} · ${enc.service} · ${providerName(enc.providerId)}`}
       footer={locked ? <><span className="mr-auto text-[12.5px] text-muted inline-flex items-center gap-1.5"><Lock className="size-3.5" /> Exported — corrections create a replacement claim</span><Button onClick={onClose}>Close</Button></> : <>
         <Button variant="ghost" className="mr-auto" icon={<MessageSquareWarning className="size-4" />} onClick={() => setQueryOpen(true)}><span className="hidden sm:inline">Query provider</span><span className="sm:hidden">Query</span></Button>

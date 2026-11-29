@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Eraser, Fingerprint, Mail, PenLine, Phone, ShieldCheck, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eraser, Fingerprint, Mail, PenLine, Phone, ShieldCheck, Users } from '../components/icons'
 import { Badge, Button, Checkbox, Field, Input, Select, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
 import { useBrand, useSession, useToast } from '../lib/hooks'

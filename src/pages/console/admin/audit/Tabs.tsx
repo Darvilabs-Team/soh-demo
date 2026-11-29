@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Bot, Building2, CheckCircle2, Clock, Download, FileOutput, Globe2, KeyRound, LifeBuoy, Search, ShieldAlert, Siren, Video, XCircle } from 'lucide-react'
+import { Bot, Building2, CheckCircle2, Clock, Download, FileOutput, Globe2, KeyRound, LifeBuoy, Search, ShieldAlert, Siren, Video, XCircle } from '../../../../components/icons'
 import { AIBadge, Badge, Button, Card, CardHeader, Confidence, EmptyState, Field, Input, Modal, Segmented, Select, Skeleton, SkeletonRows, Textarea } from '../../../../components/ui'
 import { useAsync, useToast } from '../../../../lib/hooks'
 import { adminApi } from '../../../../lib/mock/admin'
@@ -10,6 +10,7 @@ import {
 } from '../../../../lib/mock/auditx'
 import { ago, cn, fmtDate, fmtTime } from '../../../../lib/utils'
 import { Actor, DiffView, FlagBadges, LiveTag, maskName, MiniStat, OutcomeBadge, PagedTable, When } from './shared'
+import { Mounted } from '../../../../components/motion'
 
 type Open = (e: AuditX) => void
 const patientCell = (e: AuditX, redact: boolean) => e.patient ? <div className="whitespace-nowrap"><div className="text-[13px] font-medium flex items-center gap-1.5">{redact ? maskName(e.patient.name) : e.patient.name}{e.patient.vip && <Badge tone="dark" className="h-5 text-[10.5px]">VIP</Badge>}</div><div className="text-[11.5px] text-muted font-mono">{e.patient.mrn}</div></div> : <span className="text-muted">—</span>
@@ -211,17 +212,17 @@ export function AccessTab({ rows, onOpen, canAct }: { rows: AuditX[]; onOpen: Op
           </div>
         )}
       </section>
-      {rev && <BgReviewModal e={rev} onClose={() => setRev(null)} onDone={(st) => { setRev(null); force((x) => x + 1); toast.success(`Break-glass review recorded as ${st}`) }} />}
+      <Mounted value={rev}>{(rev, isOpen) => <BgReviewModal open={isOpen} e={rev} onClose={() => setRev(null)} onDone={(st) => { setRev(null); force((x) => x + 1); toast.success(`Break-glass review recorded as ${st}`) }} />}</Mounted>
     </div>
   )
 }
 
-function BgReviewModal({ e, onClose, onDone }: { e: AuditX; onClose: () => void; onDone: (s: BgReview) => void }) {
+function BgReviewModal({ open, e, onClose, onDone }: { open: boolean; e: AuditX; onClose: () => void; onDone: (s: BgReview) => void }) {
   const [st, setSt] = useState<BgReview>('appropriate')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   return (
-    <Modal open onClose={onClose} title="Post-hoc break-glass review" subtitle={`${e.actor} → ${e.patient?.name} · ${fmtDate(e.at)} ${fmtTime(e.at)}`}
+    <Modal open={open} onClose={onClose} title="Post-hoc break-glass review" subtitle={`${e.actor} → ${e.patient?.name} · ${fmtDate(e.at)} ${fmtTime(e.at)}`}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={note.trim().length < 10} loading={busy} onClick={async () => { setBusy(true); await reviewBreakGlass(e, st, note.trim()); setBusy(false); onDone(st) }}>Record review</Button></>}>
       <div className="space-y-4">
         <blockquote className="text-[13px] text-ink/80 border-l-2 border-rose-200 pl-3 italic">“{e.reason}”</blockquote>

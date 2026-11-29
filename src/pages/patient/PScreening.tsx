@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Activity, AlertTriangle, Brain, Camera, CameraOff, Check, Droplets, FileHeart, HeartPulse, ImagePlus, Lightbulb, RotateCcw, ScanFace, Send,
   ShieldAlert, Sparkles, Stethoscope, Upload, Wind, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Badge, Button, Card, Confidence, PageHeader, Segmented } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'

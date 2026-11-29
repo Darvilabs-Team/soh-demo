@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight, Database, Download, FileStack, Gavel, Gauge, Library, Loader2, MapPin,
   Percent, Presentation, RefreshCw, Share2, ShieldAlert, Sparkles, Tag, Trophy, Users,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { AIBadge, Badge, Button, Card, CardHeader, Checkbox, Confidence, Modal, PageHeader, Segmented, Skeleton, Table, Td, Textarea, Toggle } from '../../../components/ui'
 import { ROLE_USER, useAsync, useBrand, useToast } from '../../../lib/hooks'
 import { cn } from '../../../lib/utils'

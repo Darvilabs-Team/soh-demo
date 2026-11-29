@@ -4,7 +4,7 @@ import {
   Activity, AlertTriangle, Archive, ArchiveRestore, ArrowDown, ArrowUp, Baby, Bone, BookOpen, Brain, Building2, Check, CheckCircle2, Copy, Droplets,
   ExternalLink, FileSignature, FileText, Flower2, HeartPulse, Keyboard, Languages, Library, Loader2, Lock, Mic, MicOff, Pause, Pencil, Play, Plus,
   Radio, ScanFace, ShieldCheck, Sparkles, Square, Star, Stethoscope, Trash2, Undo2, User, Users, Wand2, WifiOff, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, PageHeader, Segmented,
   Select, Skeleton, SkeletonRows, StatusBadge, Table, Tabs, Td, Textarea, Toggle,
@@ -18,6 +18,7 @@ import {
 } from '../../lib/mock/coding'
 import { ago, cn, fmtDate, fmtTime } from '../../lib/utils'
 import { CodePanel, Highlighted, isAccepted, LinkSummary } from './Coding'
+import { Mounted } from '../../components/motion'
 
 type TabId = 'ambient' | 'templates' | 'macros' | 'reliability'
 const SECS: Sec[] = ['S', 'O', 'A', 'P']
@@ -542,12 +543,12 @@ function TemplatesTab() {
           </div>
         )}
       </Card>
-      {edit && <TemplateEditor key={edit.id || 'new'} tpl={edit} onClose={() => setEdit(null)} onSaved={(r) => { data.setData(r); setEdit(null) }} />}
+      <Mounted value={edit}>{(edit, isOpen) => <TemplateEditor open={isOpen} key={edit.id || 'new'} tpl={edit} onClose={() => setEdit(null)} onSaved={(r) => { data.setData(r); setEdit(null) }} />}</Mounted>
     </div>
   )
 }
 
-function TemplateEditor({ tpl, onClose, onSaved }: { tpl: NoteTemplate; onClose: () => void; onSaved: (r: NoteTemplate[]) => void }) {
+function TemplateEditor({ open, tpl, onClose, onSaved }: { open: boolean; tpl: NoteTemplate; onClose: () => void; onSaved: (r: NoteTemplate[]) => void }) {
   const toast = useToast()
   const { role } = useSession()
   const [t, setT] = useState<NoteTemplate>(() => structuredClone(tpl))
@@ -559,7 +560,7 @@ function TemplateEditor({ tpl, onClose, onSaved }: { tpl: NoteTemplate; onClose:
   const move = (i: number, d: -1 | 1) => setT((x) => { const s = [...x.sections]; const j = i + d; if (j < 0 || j >= s.length) return x; [s[i], s[j]] = [s[j], s[i]]; return { ...x, sections: s } })
   const valid = t.name.trim().length > 2 && t.sections.length > 0 && t.sections.every((s) => s.title.trim())
   return (
-    <Drawer open onClose={onClose} width={760} title={isNew ? 'New template' : t.name} subtitle={`${t.specialty} · ${t.scope === 'org' ? 'Organisation library' : 'Personal library'}`}
+    <Drawer open={open} onClose={onClose} width={760} title={isNew ? 'New template' : t.name} subtitle={`${t.specialty} · ${t.scope === 'org' ? 'Organisation library' : 'Personal library'}`}
       footer={<>
         <span className="mr-auto text-[12px] text-muted hidden sm:inline">{orgLocked ? 'Changes go to the Documentation Committee for approval' : 'Available on your next encounter'}</span>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
@@ -695,7 +696,7 @@ function MacrosTab() {
         </div>
       </div>
       {d && <TryDictation settings={d} macros={macros.data ?? []} />}
-      {edit && <MacroModal macro={edit} onClose={() => setEdit(null)} onSaved={(r) => { macros.setData(r); setEdit(null) }} />}
+      <Mounted value={edit}>{(edit, isOpen) => <MacroModal open={isOpen} macro={edit} onClose={() => setEdit(null)} onSaved={(r) => { macros.setData(r); setEdit(null) }} />}</Mounted>
     </div>
   )
 }
@@ -758,14 +759,14 @@ function TryDictation({ settings, macros }: { settings: DictationSettings; macro
   )
 }
 
-function MacroModal({ macro, onClose, onSaved }: { macro: Macro; onClose: () => void; onSaved: (r: Macro[]) => void }) {
+function MacroModal({ open, macro, onClose, onSaved }: { open: boolean; macro: Macro; onClose: () => void; onSaved: (r: Macro[]) => void }) {
   const toast = useToast()
   const [m, setM] = useState<Macro>({ ...macro })
   const [busy, setBusy] = useState<'save' | 'del' | null>(null)
   const isNew = !macro.id
   const valid = /^\.[a-z0-9]{2,}$/i.test(m.trigger) && m.name.trim().length > 1 && m.expansion.trim().length > 3
   return (
-    <Modal open onClose={onClose} size="lg" title={isNew ? 'New text macro' : `Edit ${macro.trigger}`} subtitle="Placeholders in braces are filled from the current encounter."
+    <Modal open={open} onClose={onClose} size="lg" title={isNew ? 'New text macro' : `Edit ${macro.trigger}`} subtitle="Placeholders in braces are filled from the current encounter."
       footer={<>
         {!isNew && <Button variant="ghost" className="mr-auto text-rose-600" loading={busy === 'del'} icon={<Trash2 className="size-4" />} onClick={async () => { setBusy('del'); const r = await scribeApi.deleteMacro(m.id); toast.success(`${m.trigger} deleted`); onSaved(r) }}>Delete</Button>}
         <Button variant="ghost" onClick={onClose}>Cancel</Button>

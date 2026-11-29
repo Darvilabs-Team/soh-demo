@@ -4,10 +4,12 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import {
   Bell, BookOpenText, CalendarDays, Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, Globe, HeartPulse, Image, KeyRound, Languages, Loader2,
   Palette, Pill, Plus, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Stethoscope, TriangleAlert, Video, Webhook, Code2, Ban, Pencil,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Badge, Button, Card, CardHeader, Field, Input, Modal, PageHeader, Progress, Select, Skeleton, StatusBadge, Table, Tabs, Td, Textarea, ThemeChoice, Toggle,
 } from '../../components/ui'
+import { BrandMark } from '../../components/ConsoleShell'
+import { SohLogoMark } from '../../components/HospitalLogo'
 import { useAsync, useBrand, useToast } from '../../lib/hooks'
 import { adminApi, BANNERS, BRAND_PRESETS, LANGUAGES, RATE_LIMITS, TRAFFIC, WEBHOOKS, WEBSITE_PAGES } from '../../lib/mock/admin'
 import { ORG, PROVIDERS } from '../../lib/data'
@@ -69,6 +71,22 @@ function WhiteLabel() {
         <Card>
           <CardHeader icon={<Palette />} title="Brand identity" subtitle="Changes apply instantly across the whole product — try a colour." action={<Badge tone="brand" dot>Live preview</Badge>} />
           <div className="px-5 pb-5 space-y-6">
+            <div className="flex items-center gap-4 rounded-2xl bg-stone-50 border border-line p-4">
+              <BrandMark size={52} />
+              <div className="flex-1 min-w-0">
+                <div className="text-[13.5px] font-semibold text-ink">{brand.name} · Vector Emblem</div>
+                <div className="text-[12px] text-muted mt-0.5">
+                  Scales across console, patient portal, invoices & mobile apps — recolours live with your brand swatch.
+                </div>
+              </div>
+              <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-line">
+                <SohLogoMark size={34} />
+                <div className="text-[11.5px] leading-tight">
+                  <div className="font-semibold text-ink">SOH Network</div>
+                  <div className="text-muted">Co-brand</div>
+                </div>
+              </div>
+            </div>
             <div className="grid sm:grid-cols-[1fr_1fr_120px] gap-4">
               <Field label="Hospital name"><Input value={brand.name} onChange={(e) => setBrand({ name: e.target.value })} /></Field>
               <Field label="Short name" hint="Sidebar, app icon, SMS sender"><Input value={brand.short} onChange={(e) => setBrand({ short: e.target.value })} maxLength={18} /></Field>
@@ -162,7 +180,7 @@ function PhonePreview() {
           <div className="absolute -right-4 top-16 size-24 rounded-full bg-white/5" />
           <div className="flex items-center justify-between relative">
             <div className="flex items-center gap-2">
-              <span className="size-8 rounded-lg bg-white/20 grid place-items-center font-display font-bold">{brand.logoText}</span>
+              <BrandMark size={30} className="ring-1 ring-white/25" />
               <span className="text-[13px] font-semibold">{brand.short}</span>
             </div>
             <Bell className="size-4" />

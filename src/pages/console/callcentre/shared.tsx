@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom'
 import { hospitalById, type NetworkHospital } from '../../../lib/mock/network'
 import type { AgentState } from '../../../lib/mock/callcentre'
-import { cn, onTone } from '../../../lib/utils'
+import { HospitalMark } from '../../../components/HospitalLogo'
+import { cn } from '../../../lib/utils'
+import { MenuCatcher, MenuPanel } from '../../../components/motion'
 
 /** Re-render every `ms`; interval is cleared on unmount. */
 export function useNow(ms = 1000, enabled = true) {
@@ -63,7 +65,7 @@ export function HospitalTag({ id, h: hh, size = 'sm', full }: { id?: string; h?:
   if (!h) return null
   return (
     <span className={cn('inline-flex items-center gap-1.5 min-w-0 font-medium', size === 'sm' ? 'text-[12.5px]' : 'text-[14px]')}>
-      <span className={cn('shrink-0 rounded-[4px] grid place-items-center font-bold', size === 'sm' ? 'size-4 text-[9px]' : 'size-6 text-[11px]')} style={onTone(h.brand)}>{h.short[0]}</span>
+      <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={size === 'sm' ? 18 : 24} rounded="sm" />
       <span className="truncate">{full ? h.name : h.short}</span>
     </span>
   )
@@ -127,11 +129,19 @@ export function Dropdown({ open, onClose, children, className, anchor, align = '
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [open, onClose])
-  if (!open || !pos) return null
+  // Only `pos` gates the render now: the menu has to stay mounted while it is
+  // closing so its exit animation can play. `pos` keeps its last value after
+  // close, which is what the exiting panel should animate from.
+  if (!pos) return null
   return createPortal(
     <>
-      <div className="fixed inset-0 z-[60]" onClick={onClose} />
-      <div role="menu" className={cn('fixed z-[61] bg-surface rounded-2xl border border-line shadow-pop p-1.5 animate-fade-up max-h-[70vh] overflow-y-auto scroll-thin', className)} style={pos}>{children}</div>
+      <MenuCatcher open={open} onClose={onClose} className="z-[60]" />
+      <MenuPanel
+        open={open} role="menu" origin="top" style={pos}
+        className={cn('fixed z-[61] bg-surface rounded-2xl border border-line shadow-pop p-1.5 max-h-[70vh] overflow-y-auto scroll-thin', className)}
+      >
+        {children}
+      </MenuPanel>
     </>,
     document.body,
   )

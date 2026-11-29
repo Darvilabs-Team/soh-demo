@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle, ArrowLeft, Bell, CalendarDays, Camera, Check, CheckCheck, CreditCard, FileText, FlaskConical, Image as ImageIcon,
   Lock, MessageCircle, MoreHorizontal, Package, Paperclip, Plus, Receipt, Reply, Send, ShieldCheck, Stethoscope, Activity, X, XCircle,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Skeleton, SkeletonRows, StatusBadge, Tabs, Textarea,
 } from '../../components/ui'
@@ -12,6 +12,7 @@ import { PROVIDERS } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { ago, cn, fmtDay, fmtTime, money, onTone, sleep } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
+import { MenuCatcher, MenuPanel } from '../../components/motion'
 
 const prov = (id: string) => PROVIDERS.find((p) => p.id === id)!
 type Tab = 'consults' | 'notifications'
@@ -125,14 +126,13 @@ function Conversation({ t, onBack, onUpdate }: { t: M.PThread; onBack: () => voi
         <div className="flex-1 min-w-0"><div className="font-semibold text-[14.5px] truncate">{t.subject}</div><div className="text-[12px] text-muted truncate">{p.name} · {p.specialty}{p.online ? ' · online now' : ''}</div></div>
         <div className="relative">
           <button onClick={() => setMenu((m) => !m)} className="size-9 rounded-xl grid place-items-center hover:bg-ink/5 cursor-pointer" aria-label="More"><MoreHorizontal className="size-5" /></button>
-          {menu && <>
-            <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-            <div className="absolute right-0 mt-1 w-60 z-20 bg-surface rounded-xl shadow-pop border border-line p-1 animate-fade-up">
+          <MenuCatcher open={menu} onClose={() => setMenu(false)} className="z-10" />
+          <MenuPanel open={menu} origin="top-right" className="absolute right-0 mt-1 w-60 z-20 bg-surface rounded-xl shadow-pop border border-line p-1">
+
               <button onClick={followUp} disabled={statusPending} className="w-full flex items-center gap-2.5 px-3 h-10 rounded-lg text-sm hover:bg-stone-50 cursor-pointer"><Reply className="size-4" /> Request follow-up</button>
               <button onClick={() => { setMenu(false); toast.success('Conversation exported as PDF') }} className="w-full flex items-center gap-2.5 px-3 h-10 rounded-lg text-sm hover:bg-stone-50 cursor-pointer"><FileText className="size-4" /> Download transcript</button>
               {t.status !== 'closed' && <button onClick={() => { setMenu(false); setCancelOpen(true) }} className="w-full flex items-center gap-2.5 px-3 h-10 rounded-lg text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"><XCircle className="size-4" /> Cancel consultation</button>}
-            </div>
-          </>}
+            </MenuPanel>
         </div>
       </header>
 

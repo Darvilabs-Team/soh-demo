@@ -3,8 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, BarChart3, Building, BrainCircuit, ServerCog, Rocket, LockKeyhole, KeySquare, Gauge, Library, Settings2, ScrollText, Bell, BookOpenText, Building2, CalendarDays, ChevronDown, ChevronsUpDown, CreditCard, FileClock, Globe2,
   HeartPulse, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, Palette, Pill, Search, Send, ShieldCheck, Sparkles, Stethoscope, Headset, UserCog, Mic, Tags, Users, Video, Crown, X,
-} from 'lucide-react'
+} from './icons'
 import { Avatar, Badge, Button, Card, Kbd, ThemeSegment, ThemeToggle } from './ui'
+import { MenuCatcher, MenuPanel, PageTransition } from './motion'
+import { RouteSkeleton } from './skeletons'
+import { MeridianLogoMark, SohLogoMark, VendorLogoMark } from './HospitalLogo'
 import { NETWORK_ROLES, OPERATOR, ROLE_USER, VENDOR, useAiOutage, useAsync, useBrand, useSession, useToast, type Role } from '../lib/hooks'
 import { supportOpenCount } from '../lib/mock/care'
 import { api } from '../lib/api'
@@ -68,12 +71,16 @@ const NAV: { section: string; items: NavItem[] }[] = [
   ] },
 ]
 
-export function BrandMark({ size = 36, dark }: { size?: number; dark?: boolean }) {
+export function BrandMark({ size = 36, dark, className }: { size?: number; dark?: boolean; className?: string }) {
   const { brand } = useBrand()
+  const isCustomMonogram = brand.logoText.toUpperCase() !== 'M' && brand.short !== ORG.short
   return (
-    <span className={cn('grid place-items-center rounded-xl font-display font-bold shrink-0', dark ? 'bg-white/10 text-white ring-1 ring-white/15' : 'bg-brand text-white')} style={{ width: size, height: size, fontSize: size * 0.48 }}>
-      <span style={{ color: dark ? 'var(--brand)' : undefined, filter: dark ? 'brightness(1.6) saturate(1.1)' : undefined }}>{brand.logoText}</span>
-    </span>
+    <MeridianLogoMark
+      size={size}
+      dark={dark}
+      customMonogram={isCustomMonogram ? brand.logoText : undefined}
+      className={className}
+    />
   )
 }
 
@@ -112,6 +119,7 @@ export function ConsoleShell() {
 
   const match = NAV.flatMap((s) => s.items).filter((i) => i.to !== '/app' && loc.pathname.startsWith(i.to)).sort((a, b) => b.to.length - a.to.length)[0]
   const restricted = match?.roles && !match.roles.includes(role ?? 'provider') ? match : null
+  const skeletonPreview = useSkeletonPreview()
   const sections = NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.roles || i.roles.includes(role ?? 'provider')) })).filter((s) => s.items.length)
 
   const sidebar = (
@@ -119,16 +127,15 @@ export function ConsoleShell() {
       <div className="px-4 pt-5 pb-4">
         <div className="relative">
           <button onClick={() => !isNetwork && setCampusOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={campusOpen} className="w-full flex items-center gap-3 p-2 -m-2 rounded-xl hover:bg-white/5 transition text-left cursor-pointer">
-            <BrandMark dark />
+            {role === 'superadmin' ? <VendorLogoMark size={36} /> : role === 'operator' || role === 'callcentre' ? <SohLogoMark size={36} /> : <BrandMark dark />}
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' || role === 'callcentre' ? OPERATOR.name : brand.short}</span>
               <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : role === 'callcentre' ? 'Contact centre · all hospitals' : campusName}</span>
             </span>
             <ChevronsUpDown className="size-4 text-white/60" />
           </button>
-          {campusOpen && <>
-            <div className="fixed inset-0 z-40" onClick={() => setCampusOpen(false)} />
-            <div role="listbox" aria-label="Location" className="absolute left-0 right-0 top-full mt-3 z-50 rounded-xl bg-surface text-ink shadow-pop border border-line p-1.5 animate-fade-up">
+          <MenuCatcher open={campusOpen} onClose={() => setCampusOpen(false)} />
+          <MenuPanel open={campusOpen} origin="top" role="listbox" label="Location" className="absolute left-0 right-0 top-full mt-3 z-50 rounded-xl bg-surface text-ink shadow-pop border border-line p-1.5">
               <div className="px-2.5 pt-1.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">Switch location</div>
               {[{ id: 'all', name: 'All locations' }, ...ORG.locations].map((l) => (
                 <button key={l.id} role="option" aria-selected={campus === l.id} onClick={() => {
@@ -139,8 +146,7 @@ export function ConsoleShell() {
                   <Building2 className="size-4 text-muted shrink-0" /><span className="flex-1 truncate">{l.name.replace(`${ORG.short} `, '')}</span>{campus === l.id && <span className="size-1.5 rounded-full bg-brand" />}
                 </button>
               ))}
-            </div>
-          </>}
+          </MenuPanel>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 pb-4">
@@ -204,7 +210,11 @@ export function ConsoleShell() {
         </header>
         <main className="flex-1 overflow-y-auto scroll-thin">
           <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
-            {restricted ? <Restricted label={restricted.label} /> : <Suspense fallback={<ContentFallback />}><Outlet /></Suspense>}
+            {restricted
+              ? <Restricted label={restricted.label} />
+              : skeletonPreview
+                ? <ContentFallback />
+                : <Suspense fallback={<ContentFallback />}><PageTransition><Outlet /></PageTransition></Suspense>}
           </div>
         </main>
       </div>
@@ -223,10 +233,8 @@ function Notifications() {
         <Bell className="size-5 text-ink/70" />
         {unread > 0 && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-rose-500 ring-2 ring-surface" />}
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-[380px] max-w-[calc(100vw-2rem)] z-50 bg-surface rounded-2xl shadow-pop border border-line animate-fade-up overflow-hidden">
+      <MenuCatcher open={open} onClose={() => setOpen(false)} />
+      <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-[380px] max-w-[calc(100vw-2rem)] z-50 bg-surface rounded-2xl shadow-pop border border-line overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-line">
               <span className="font-semibold text-sm">Notifications</span>
               <button className="text-[12.5px] text-brand font-medium cursor-pointer" onClick={async () => setData(await api.markAllRead())}>Mark all read</button>
@@ -244,9 +252,7 @@ function Notifications() {
               ))}
             </div>
             <div className="px-4 py-2.5 border-t border-line text-[12px] text-muted flex items-center gap-1.5"><Globe2 className="size-3.5" /> Delivered via in-app, push, SMS & WhatsApp per your preferences</div>
-          </div>
-        </>
-      )}
+      </MenuPanel>
     </div>
   )
 }
@@ -263,10 +269,8 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
         </span>
         <ChevronDown className="size-4 text-muted hidden md:block" />
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5 animate-fade-up">
+      <MenuCatcher open={open} onClose={() => setOpen(false)} />
+      <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5">
             <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: view as</div>
             {(['operator', 'callcentre', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'patient', 'family', 'guest'] as Role[]).map((r) => (
               <button key={r} onClick={() => { setOpen(false); onSwitch(r) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm hover:bg-stone-50 cursor-pointer', r === role && 'bg-brand-50')}>
@@ -280,9 +284,7 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
             <div className="px-2.5 pb-1.5"><ThemeSegment /></div>
             <div className="h-px bg-line my-1.5" />
             <button onClick={onSignOut} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"><LogOut className="size-4" /> Sign out</button>
-          </div>
-        </>
-      )}
+      </MenuPanel>
     </div>
   )
 }
@@ -355,13 +357,28 @@ function Restricted({ label }: { label: string }) {
   )
 }
 
+/**
+ * The placeholder shown while a lazy route's chunk loads. It reads the route
+ * about to mount and picks the skeleton whose shape matches it, so a table
+ * page is held open by a table and a chart page by a chart — the layout does
+ * not reflow when the real screen arrives. Shared with PatientShell.
+ */
 export function ContentFallback() {
-  return (
-    <div className="space-y-4">
-      <div className="skeleton h-4 w-32" />
-      <div className="skeleton h-9 w-72" />
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 pt-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-28 !rounded-2xl" />)}</div>
-      <div className="skeleton h-80 !rounded-2xl" />
-    </div>
-  )
+  const { pathname, search } = useLocation()
+  return <RouteSkeleton pathname={pathname} template={new URLSearchParams(search).get('skeleton')} />
+}
+
+/**
+ * In development, `?skeleton` on any route holds that route's placeholder on
+ * screen instead of loading the page, and `?skeleton=<name>` pins a specific
+ * template (dashboard, index, detail, form, calendar, conversation, board,
+ * report, portal, auth). Loading states are otherwise visible for a few dozen
+ * milliseconds, which makes them impossible to review or show anyone.
+ *
+ * `import.meta.env.DEV` is a compile-time constant, so this and the query
+ * parsing are removed entirely from production builds.
+ */
+export function useSkeletonPreview() {
+  const { search } = useLocation()
+  return import.meta.env.DEV && new URLSearchParams(search).has('skeleton')
 }

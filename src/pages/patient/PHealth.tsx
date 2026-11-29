@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Too
 import {
   Activity, AlertTriangle, ArrowRight, Bell, BookHeart, CalendarCheck, Check, CheckCircle2, ChevronRight, CircleDot, Droplet, Footprints, Gauge, HeartPulse,
   Link2, MessageSquareHeart, Pill, Plus, Scale, Search, Sparkles, Watch, Wind,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Segmented, Skeleton, Toggle,
 } from '../../components/ui'
@@ -16,6 +16,7 @@ import { fromAiLang, toAiLang, useAction, useAsync, useLang, useToast } from '..
 import { AiLangSwitch, coachInLang, ListenButton } from '../../lib/mock/portal3'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
+import { useExitValue } from '../../components/motion'
 
 type Point = { date: string; value: number }
 type Tracker = { key: string; label: string; unit: string; data: Point[]; min: number; max: number }
@@ -170,7 +171,10 @@ function ChartTip({ active, payload, unit }: { active?: boolean; payload?: { val
   if (!active || !payload?.length) return null
   return <div className="rounded-xl bg-surface shadow-pop border border-line px-3 py-2 text-[12.5px]"><div className="text-muted">{fmtDate(payload[0].payload.date, { day: 'numeric', month: 'short' })}</div><div className="font-semibold tabular-nums">{payload[0].value} {unit}</div></div>
 }
-function TrackerDetail({ t, onClose }: { t: Tracker | null; onClose: () => void }) {
+function TrackerDetail({ t: live, onClose }: { t: Tracker | null; onClose: () => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const t = useExitValue(live)
   const [range, setRange] = useState<'7' | '30'>('7')
   if (!t) return null
   const pts = t.data.slice(range === '7' ? -7 : -30)
@@ -178,7 +182,7 @@ function TrackerDetail({ t, onClose }: { t: Tracker | null; onClose: () => void 
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length
   const out = pts.filter((p) => statusOf(t, p.value) !== 'ok').length
   return (
-    <Modal open onClose={onClose} size="lg" title={t.label} subtitle={`Personal range set by your care team: ${fmtVal(t, t.min)}–${fmtVal(t, t.max)} ${t.unit}`}>
+    <Modal open={!!live} onClose={onClose} size="lg" title={t.label} subtitle={`Personal range set by your care team: ${fmtVal(t, t.min)}–${fmtVal(t, t.max)} ${t.unit}`}>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
         <Segmented value={range} onChange={setRange} options={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }]} />
         <div className="flex gap-5 text-[13px]">

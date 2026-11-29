@@ -5,7 +5,7 @@ import {
   FlaskConical, Hand, Info, Lightbulb, Link2, Loader2, Lock, Mic, MicOff, MonitorUp, Pause, PanelRight, Pencil, Phone, PhoneOff, Pill, Play,
   Plus, ScanLine, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Stethoscope, Timer, User, UserPlus, Users, Video, Wifi, X, BookOpen,
   ScrollText, Undo2, Eye, Wand2,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   AIBadge, Avatar, Badge, Button, Card, Checkbox, Confidence, HumanReviewNote, Input, Modal, PhaseBadge, Select, Skeleton, Tabs, Toggle,
 } from '../../components/ui'
@@ -15,6 +15,9 @@ import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtTime, gradFor } from '../../lib/utils'
 import { webcamFeedFor } from '../../lib/media'
 import * as M from '../../lib/mock/clinical'
+// This file already has a local <Overlay> (a video tile chrome layer),
+// so the motion primitive is imported under a distinct name.
+import { MenuCatcher, MenuPanel, Overlay as MotionOverlay } from '../../components/motion'
 
 type Stage = 'connecting' | 'call' | 'generating' | 'review' | 'signed'
 type PanelTab = 'scribe' | 'notes' | 'patient' | 'cds'
@@ -224,22 +227,18 @@ export default function VideoRoom() {
             {sharing ? <SharedScreen /> : <PatientTile name={patient.name} speaking={patientSpeaking} degraded={reconnecting} />}
 
             {/* overlays */}
-            {reconnecting && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 h-10 px-4 rounded-xl bg-amber-500/95 text-ink text-[13px] font-semibold shadow-pop animate-fade-up whitespace-nowrap">
+            <MotionOverlay open={reconnecting} from="top" className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2.5 h-10 px-4 rounded-xl bg-amber-500/95 text-ink text-[13px] font-semibold shadow-pop whitespace-nowrap">
                 <Loader2 className="size-4 animate-spin" /> Connection unstable — reconnecting…
                 <span className="hidden sm:inline font-normal opacity-75">Audio kept alive</span>
-              </div>
-            )}
-            {paused && (
-              <div className="absolute inset-0 z-10 grid place-items-center bg-scrim/70 backdrop-blur-sm text-white animate-fade-up">
+            </MotionOverlay>
+            <MotionOverlay open={paused} from="fade" className="absolute inset-0 z-10 grid place-items-center bg-scrim/70 backdrop-blur-sm text-white">
                 <div className="text-center">
                   <span className="mx-auto size-14 rounded-2xl bg-white/10 grid place-items-center"><Pause className="size-6" /></span>
                   <div className="mt-4 font-display text-xl">Call on hold</div>
                   <div className="text-sm text-white/60 mt-1">{first} sees a hold screen · timer and scribe paused</div>
                   <Button className="mt-5" variant="secondary" icon={<Play className="size-4" />} onClick={() => setPaused(false)}>Resume call</Button>
                 </div>
-              </div>
-            )}
+            </MotionOverlay>
             <div className="absolute left-4 bottom-4 flex items-center gap-2 h-9 pl-2 pr-3 rounded-xl bg-black/35 backdrop-blur text-white text-[13px]">
               <Mic className="size-4 text-white/70" />
               <span className="font-medium">{sharing ? 'Your screen' : patient.name}</span>
@@ -293,13 +292,13 @@ export default function VideoRoom() {
               <div className="w-px h-10 bg-white/10 mx-1 shrink-0" />
               <button onClick={() => setModal('end')} className="shrink-0 h-12 px-5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-[13.5px] font-semibold inline-flex items-center gap-2 cursor-pointer transition"><PhoneOff className="size-4" /> End call</button>
             </div>
-            {pop === 'devices' && <DevicesPopover value={devices} onChange={(k, v) => { setDevices((d) => ({ ...d, [k]: v })); toast.success(`Switched ${k} to ${v}`) }} onClose={() => setPop(null)} />}
-            {pop === 'waiting' && <WaitingPopover list={waitingList} onClose={() => setPop(null)} onAdmit={async (p) => {
+            <DevicesPopover open={pop === 'devices'} value={devices} onChange={(k, v) => { setDevices((d) => ({ ...d, [k]: v })); toast.success(`Switched ${k} to ${v}`) }} onClose={() => setPop(null)} />
+            <WaitingPopover open={pop === 'waiting'} list={waitingList} onClose={() => setPop(null)} onAdmit={async (p) => {
               await M.admitParticipant(p.id)
               setWaitingList((l) => l.filter((x) => x.id !== p.id))
               setTiles((t) => [...t, { id: p.id, name: p.name, role: p.role.split(' · ')[0] }])
               toast.success(`${p.name} admitted to the call`)
-            }} />}
+            }} />
           </div>
         </div>
         {panel}
@@ -431,26 +430,31 @@ function Ctl({ icon, label, onClick, off, active, rec, badge }: { icon: ReactNod
   )
 }
 
-function Popover({ children, onClose, title }: { children: ReactNode; onClose: () => void; title: string }) {
+/**
+ * Takes `open` rather than being mounted conditionally: the exit animation
+ * needs the element to survive until it has played. Anchored above the call
+ * toolbar, so it unfolds upward from its button.
+ */
+function Popover({ open, children, onClose, title }: { open: boolean; children: ReactNode; onClose: () => void; title: string }) {
   return (
     <>
-      <div className="fixed inset-0 z-10" onClick={onClose} />
-      <div className="absolute z-20 bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(380px,calc(100vw-2rem))] rounded-2xl bg-panel-2 text-white ring-1 ring-white/10 shadow-pop p-4 animate-fade-up">
+      <MenuCatcher open={open} onClose={onClose} className="z-10" />
+      <MenuPanel open={open} origin="bottom" className="absolute z-20 bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(380px,calc(100vw-2rem))] rounded-2xl bg-panel-2 text-white ring-1 ring-white/10 shadow-pop p-4">
         <div className="flex items-center justify-between mb-3"><span className="text-[13px] font-semibold">{title}</span><button onClick={onClose} className="text-white/50 hover:text-white cursor-pointer" aria-label="Close"><X className="size-4" /></button></div>
         {children}
-      </div>
+      </MenuPanel>
     </>
   )
 }
 
-function DevicesPopover({ value, onChange, onClose }: { value: { camera: string; mic: string; speaker: string }; onChange: (k: 'camera' | 'mic' | 'speaker', v: string) => void; onClose: () => void }) {
+function DevicesPopover({ open, value, onChange, onClose }: { open: boolean; value: { camera: string; mic: string; speaker: string }; onChange: (k: 'camera' | 'mic' | 'speaker', v: string) => void; onClose: () => void }) {
   const groups: { k: 'camera' | 'mic' | 'speaker'; label: string; icon: ReactNode }[] = [
     { k: 'camera', label: 'Camera', icon: <Video className="size-3.5" /> },
     { k: 'mic', label: 'Microphone', icon: <Mic className="size-3.5" /> },
     { k: 'speaker', label: 'Speaker', icon: <Phone className="size-3.5" /> },
   ]
   return (
-    <Popover title="Audio & video sources" onClose={onClose}>
+    <Popover open={open} title="Audio & video sources" onClose={onClose}>
       <div className="space-y-3.5">
         {groups.map((g) => (
           <div key={g.k}>
@@ -468,10 +472,10 @@ function DevicesPopover({ value, onChange, onClose }: { value: { camera: string;
   )
 }
 
-function WaitingPopover({ list, onAdmit, onClose }: { list: typeof M.WAITING_PARTICIPANTS; onAdmit: (p: (typeof M.WAITING_PARTICIPANTS)[number]) => Promise<void>; onClose: () => void }) {
+function WaitingPopover({ open, list, onAdmit, onClose }: { open: boolean; list: typeof M.WAITING_PARTICIPANTS; onAdmit: (p: (typeof M.WAITING_PARTICIPANTS)[number]) => Promise<void>; onClose: () => void }) {
   const [busy, setBusy] = useState<string | null>(null)
   return (
-    <Popover title={`Waiting room · ${list.length}`} onClose={onClose}>
+    <Popover open={open} title={`Waiting room · ${list.length}`} onClose={onClose}>
       {list.length ? (
         <div className="space-y-2">
           {list.map((p) => (

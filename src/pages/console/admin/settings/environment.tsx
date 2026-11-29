@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, ArrowRightLeft, Download, FileJson, FlaskConical, Info, Megaphone, RefreshCw, Upload, X } from 'lucide-react'
+import { AlertTriangle, ArrowRightLeft, Download, FileJson, FlaskConical, Info, Megaphone, RefreshCw, Upload, X } from '../../../../components/icons'
 import { Badge, Button, Input, Progress, Segmented, Select, Skeleton, Textarea, Toggle } from '../../../../components/ui'
 import { brandSlug, useAsync, useToast } from '../../../../lib/hooks'
 import { ago, cn } from '../../../../lib/utils'

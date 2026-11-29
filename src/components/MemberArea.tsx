@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Activity, BellRing, Check, CreditCard, FileText, Pill, Receipt, Send, ShieldCheck, Sparkles, Truck } from 'lucide-react'
+import { Activity, BellRing, Check, CreditCard, FileText, Pill, Receipt, Send, ShieldCheck, Sparkles, Truck } from './icons'
 import { Avatar, Badge, Button, Card, CardHeader, Modal, StatusBadge, Textarea } from './ui'
 import { useToast } from '../lib/hooks'
 import { cn, sleep } from '../lib/utils'

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle, Archive, Bell, CheckCircle2, ChevronRight, CircleDot, ClipboardCheck, FileText, FolderSearch, Hash, Loader2, Lock, Radio, Send, ServerCog, ShieldCheck, UserX,
-} from 'lucide-react'
+} from '../../../../components/icons'
 import { Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, Progress, Select, SkeletonRows, Textarea, Toggle } from '../../../../components/ui'
 import { useAsync, useToast } from '../../../../lib/hooks'
 import { RETENTION } from '../../../../lib/mock/admin'
@@ -12,6 +12,7 @@ import {
 import { PATIENTS } from '../../../../lib/data'
 import { ago, cn, fmtDate, fmtTime } from '../../../../lib/utils'
 import { Actor, FlagBadges, maskName, OutcomeBadge, When } from './shared'
+import { Mounted, useExitValue } from '../../../../components/motion'
 
 // ---------------------------------------------------------------------------
 // Compliance frameworks
@@ -39,14 +40,14 @@ export function FrameworkCards() {
           )
         })}
       </div>
-      {open && <FrameworkDrawer f={open} onClose={() => setOpen(null)} />}
+      <Mounted value={open}>{(open, isOpen) => <FrameworkDrawer open={isOpen} f={open} onClose={() => setOpen(null)} />}</Mounted>
     </>
   )
 }
-function FrameworkDrawer({ f, onClose }: { f: Framework; onClose: () => void }) {
+function FrameworkDrawer({ open, f, onClose }: { open: boolean; f: Framework; onClose: () => void }) {
   const toast = useToast()
   return (
-    <Drawer open onClose={onClose} width={680} title={f.name} subtitle={`${f.full} · ${f.jurisdiction}`}
+    <Drawer open={open} onClose={onClose} width={680} title={f.name} subtitle={`${f.full} · ${f.jurisdiction}`}
       footer={<Button onClick={onClose}>Done</Button>}>
       <div className="grid grid-cols-3 gap-3 mb-5 text-[12.5px]">
         <div className="rounded-xl bg-stone-50 p-3"><div className="text-muted">Control owner</div><div className="font-medium mt-0.5">{f.owner}</div></div>
@@ -77,6 +78,8 @@ export function ReviewsTab({ canAct }: { canAct: boolean }) {
   const toast = useToast()
   const data = useAsync(() => accessReviews())
   const [open, setOpen] = useState<ReviewManager | null>(null)
+  // Keeps the drawer's contents around while it slides out; see useExitValue.
+  const shown = useExitValue(open)
   const [busy, setBusy] = useState<string | null>(null)
   const camp = CAMPAIGNS[0]
   const all = data.data?.flatMap((g) => g.items) ?? []
@@ -129,17 +132,17 @@ export function ReviewsTab({ canAct }: { canAct: boolean }) {
       <div className="mt-4 rounded-xl border border-line divide-y divide-line">
         {CAMPAIGNS.slice(1).map((c) => <div key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13px]"><ClipboardCheck className="size-4 text-emerald-600" /><span className="font-medium">{c.name}</span><span className="text-muted">closed {fmtDate(c.due, { day: 'numeric', month: 'short', year: 'numeric' })} · 100% complete · {c.revoked} accesses revoked</span><Badge tone="success" className="ml-auto">Evidence filed</Badge></div>)}
       </div>
-      {open && (
-        <Drawer open onClose={() => setOpen(null)} width={720} title={`${open.dept} · access review`} subtitle={`Manager ${open.manager} · ${open.items.filter((i) => i.decision !== 'pending').length} of ${open.items.length} reviewed`} footer={<Button onClick={() => setOpen(null)}>Done</Button>}>
+      {shown && (
+        <Drawer open={!!open} onClose={() => setOpen(null)} width={720} title={`${shown.dept} · access review`} subtitle={`Manager ${shown.manager} · ${shown.items.filter((i) => i.decision !== 'pending').length} of ${shown.items.length} reviewed`} footer={<Button onClick={() => setOpen(null)}>Done</Button>}>
           {!canAct && <p className="text-[12.5px] text-muted mb-3 flex items-center gap-1.5"><Lock className="size-3.5" />Read-only — attestations are made by the department manager or practice admin.</p>}
           <div className="rounded-xl border border-line divide-y divide-line">
-            {[...open.items].sort((a, b) => Number(!!b.flag) - Number(!!a.flag) || (a.decision === 'pending' ? -1 : 1)).map((i) => (
+            {[...shown.items].sort((a, b) => Number(!!b.flag) - Number(!!a.flag) || (a.decision === 'pending' ? -1 : 1)).map((i) => (
               <div key={i.id} className="flex flex-col sm:flex-row sm:items-center gap-2 px-4 py-3">
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-medium flex flex-wrap items-center gap-2">{i.user}{i.flag && <Badge tone={i.flag.startsWith('Dormant') ? 'danger' : 'warning'} className="h-5 text-[11px]">{i.flag}</Badge>}</div>
                   <div className="text-[12px] text-muted">{i.access} · last active {ago(i.lastActive)}</div>
                 </div>
-                {i.decision === 'pending' ? (canAct ? <div className="flex gap-2"><Button size="sm" variant="secondary" loading={busy === i.id + 'keep'} onClick={() => decide(open, i.id, 'keep')}>Keep</Button><Button size="sm" variant="danger" icon={<UserX className="size-3.5" />} loading={busy === i.id + 'revoke'} onClick={() => decide(open, i.id, 'revoke')}>Revoke</Button></div> : <Badge tone="warning">Pending</Badge>)
+                {i.decision === 'pending' ? (canAct ? <div className="flex gap-2"><Button size="sm" variant="secondary" loading={busy === i.id + 'keep'} onClick={() => decide(shown, i.id, 'keep')}>Keep</Button><Button size="sm" variant="danger" icon={<UserX className="size-3.5" />} loading={busy === i.id + 'revoke'} onClick={() => decide(shown, i.id, 'revoke')}>Revoke</Button></div> : <Badge tone="warning">Pending</Badge>)
                   : i.decision === 'keep' ? <Badge tone="success" dot>Attested</Badge> : <Badge tone="danger" dot>Revoked</Badge>}
               </div>
             ))}
@@ -229,17 +232,17 @@ export function InvestigationsTab({ rows, canAct, onOpenEvent, redact }: { rows:
         )}
       </section>
 
-      {newCase && <NewCaseModal init={newCase} onClose={() => setNewCase(null)} onDone={(c) => { cases.setData((x) => [c, ...(x ?? [])]); setNewCase(null); setOpenC(c); toast.success(`${c.id} opened — you are the case owner`) }} />}
-      {openC && <CaseDrawer c={openC} canAct={canAct} onClose={() => setOpenC(null)} onChange={(c) => { cases.setData((x) => x?.map((y) => (y.id === c.id ? c : y))); setOpenC(c) }} />}
+      <Mounted value={newCase}>{(newCase, isOpen) => <NewCaseModal open={isOpen} init={newCase} onClose={() => setNewCase(null)} onDone={(c) => { cases.setData((x) => [c, ...(x ?? [])]); setNewCase(null); setOpenC(c); toast.success(`${c.id} opened — you are the case owner`) }} />}</Mounted>
+      <Mounted value={openC}>{(openC, isOpen) => <CaseDrawer open={isOpen} c={openC} canAct={canAct} onClose={() => setOpenC(null)} onChange={(c) => { cases.setData((x) => x?.map((y) => (y.id === c.id ? c : y))); setOpenC(c) }} />}</Mounted>
     </div>
   )
 }
-function NewCaseModal({ init, onClose, onDone }: { init: { title: string; subject: string; anomalyId?: string }; onClose: () => void; onDone: (c: Case) => void }) {
+function NewCaseModal({ open, init, onClose, onDone }: { open: boolean; init: { title: string; subject: string; anomalyId?: string }; onClose: () => void; onDone: (c: Case) => void }) {
   const [title, setTitle] = useState(init.title)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   return (
-    <Modal open onClose={onClose} title="Open investigation" subtitle={`Subject: ${init.subject}${init.anomalyId ? ` · from ${init.anomalyId}` : ''}`}
+    <Modal open={open} onClose={onClose} title="Open investigation" subtitle={`Subject: ${init.subject}${init.anomalyId ? ` · from ${init.anomalyId}` : ''}`}
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button loading={busy} disabled={title.trim().length < 6} onClick={async () => { setBusy(true); const c = await openCase({ ...init, title: title.trim(), note: note.trim() }); setBusy(false); onDone(c) }}>Open case</Button></>}>
       <div className="space-y-4">
         <Field label="Title"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
@@ -249,7 +252,7 @@ function NewCaseModal({ init, onClose, onDone }: { init: { title: string; subjec
     </Modal>
   )
 }
-function CaseDrawer({ c, canAct, onClose, onChange }: { c: Case; canAct: boolean; onClose: () => void; onChange: (c: Case) => void }) {
+function CaseDrawer({ open, c, canAct, onClose, onChange }: { open: boolean; c: Case; canAct: boolean; onClose: () => void; onChange: (c: Case) => void }) {
   const toast = useToast()
   const [note, setNote] = useState('')
   const [outcome, setOutcome] = useState<NonNullable<Case['outcome']>>('substantiated')
@@ -258,7 +261,7 @@ function CaseDrawer({ c, canAct, onClose, onChange }: { c: Case; canAct: boolean
   const next = CASE_FLOW[idx + 1]
   const run = async (k: string, patch: Parameters<typeof updateCase>[1]) => { setBusy(k); const r = await updateCase(c.id, patch); setBusy(null); setNote(''); onChange(r); toast.success(patch.status ? `${c.id} → ${patch.status}` : 'Note added to case') }
   return (
-    <Drawer open onClose={onClose} width={600} title={c.title} subtitle={`${c.id} · subject ${c.subject} · owner ${c.owner}`} footer={<Button onClick={onClose}>Done</Button>}>
+    <Drawer open={open} onClose={onClose} width={600} title={c.title} subtitle={`${c.id} · subject ${c.subject} · owner ${c.owner}`} footer={<Button onClick={onClose}>Done</Button>}>
       <div className="flex items-center gap-1 mb-5 overflow-x-auto scroll-thin">
         {CASE_FLOW.map((s, i) => <div key={s} className="flex items-center gap-1 shrink-0"><span className={cn('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium capitalize', i < idx ? 'bg-emerald-50 text-emerald-700' : i === idx ? 'bg-panel text-white' : 'bg-stone-100 text-muted')}>{i < idx ? <CheckCircle2 className="size-3.5" /> : <CircleDot className="size-3.5" />}{s}</span>{i < CASE_FLOW.length - 1 && <ChevronRight className="size-3.5 text-muted" />}</div>)}
       </div>
@@ -365,16 +368,16 @@ export function IntegrityTab({ canEdit }: { canEdit: boolean }) {
           </table>
         </div>
       </Card>
-      {edit && <SiemModal s={edit} onClose={() => setEdit(null)} onSaved={(list) => { siem.setData(list); setEdit(null); toast.success('SIEM configuration saved — change recorded with before/after diff') }} />}
+      <Mounted value={edit}>{(edit, isOpen) => <SiemModal open={isOpen} s={edit} onClose={() => setEdit(null)} onSaved={(list) => { siem.setData(list); setEdit(null); toast.success('SIEM configuration saved — change recorded with before/after diff') }} />}</Mounted>
     </div>
   )
 }
-function SiemModal({ s, onClose, onSaved }: { s: Siem; onClose: () => void; onSaved: (l: Siem[]) => void }) {
+function SiemModal({ open, s, onClose, onSaved }: { open: boolean; s: Siem; onClose: () => void; onSaved: (l: Siem[]) => void }) {
   const [v, setV] = useState(s)
   const [busy, setBusy] = useState(false)
   const valid = /^(https|tls):\/\/[^\s]+$/.test(v.endpoint)
   return (
-    <Modal open onClose={onClose} title={`Configure ${s.name}`} subtitle="Changes take effect within a minute and are audited."
+    <Modal open={open} onClose={onClose} title={`Configure ${s.name}`} subtitle="Changes take effect within a minute and are audited."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!valid} loading={busy} onClick={async () => { setBusy(true); const l = await saveSiem(v); setBusy(false); onSaved(l) }}>Save</Button></>}>
       <div className="space-y-4">
         <Toggle checked={v.enabled} onChange={(b) => setV({ ...v, enabled: b })} label="Stream audit events" description="All categories, including PHI access (identifiers only, never clinical content)" />

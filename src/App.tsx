@@ -2,7 +2,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { ConsoleShell } from './components/ConsoleShell'
 import { PatientShell } from './components/PatientShell'
-import { Skeleton, Toaster } from './components/ui'
+import { Toaster } from './components/ui'
+import { AuthSkeleton, DetailSkeleton, IndexSkeleton } from './components/skeletons'
 import { isStaff, useSession } from './lib/hooks'
 const Dashboard = lazy(() => import('./pages/console/Dashboard'))
 const Schedule = lazy(() => import('./pages/console/Schedule'))
@@ -164,13 +165,19 @@ export default function App() {
   )
 }
 
+/**
+ * The outer Suspense covers the routes that sit outside both shells —
+ * registration, guest join and the public directory. Each gets the skeleton
+ * matching its own shape; the console and portal have their own route-aware
+ * fallback inside their shells.
+ */
 function PageFallback() {
-  return (
-    <div className="p-8 space-y-4 max-w-[1200px] mx-auto">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-9 w-80" />
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
-      <Skeleton className="h-72 rounded-2xl" />
-    </div>
-  )
+  const { pathname } = useLocation()
+  if (/^\/doctors\/[^/]+/.test(pathname)) {
+    return <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-8"><DetailSkeleton /></div>
+  }
+  if (pathname.startsWith('/doctors')) {
+    return <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-8"><IndexSkeleton cols={4} rows={6} /></div>
+  }
+  return <AuthSkeleton />
 }

@@ -5,7 +5,7 @@ import {
   Activity, ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, FileText, FileUp, Flame, FlaskConical,
   Focus, HeartPulse, Layers, Link2, Loader2, Pause, Pill, Play, RotateCcw, Share2, ShieldAlert, ShieldCheck,
   Stethoscope, Trash2, Watch,
-} from 'lucide-react'
+} from './icons'
 import {
   AIBadge, Badge, Button, Card, HumanReviewNote, Input, Progress, Skeleton, Tabs,
 } from './ui'

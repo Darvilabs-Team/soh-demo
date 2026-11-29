@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ClipboardCheck, Download, FileClock, FolderSearch, Gauge, Lock, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, ClipboardCheck, Download, FileClock, FolderSearch, Gauge, Lock, ShieldCheck } from '../../components/icons'
 import { Badge, Button, Card, PageHeader, SkeletonRows, Stat, Tabs } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAsync, useSession } from '../../lib/hooks'
@@ -9,6 +9,7 @@ import { ago } from '../../lib/utils'
 import { FrameworkCards, fwScore, IntegrityTab, InvestigationsTab, ReviewsTab } from './admin/audit/Governance'
 import { AuditDrawer } from './admin/audit/shared'
 import { AccessTab, AdminTab, AiTab, EventsTab, ExportModal, ExportsTab, LoginsTab, PhiTab } from './admin/audit/Tabs'
+import { Mounted } from '../../components/motion'
 
 type TabId = 'all' | 'phi' | 'logins' | 'admin' | 'exports' | 'access' | 'ai' | 'reviews' | 'investigations' | 'integrity'
 const TAB_LABEL: Record<TabId, string> = {
@@ -99,7 +100,7 @@ export default function Audit() {
 
       <p className="text-[12px] text-muted flex items-center gap-1.5 animate-fade-up"><FileClock className="size-3.5" />Viewing this page is itself recorded. Events from your current session appear with a “This session” tag.</p>
 
-      {open && <AuditDrawer e={open} chain={chain} redact={redact} onClose={() => setOpen(null)} />}
+      <Mounted value={open}>{(open, isOpen) => <AuditDrawer open={isOpen} e={open} chain={chain} redact={redact} onClose={() => setOpen(null)} />}</Mounted>
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} defaultScope={tab === 'all' || !['phi', 'logins', 'admin', 'exports', 'access', 'ai'].includes(tab) ? 'All events' : TAB_LABEL[tab].replace('Admin & config changes', 'Admin & configuration changes').replace('Break-glass & support', 'Break-glass & support access')} total={Math.max(1, rows.length)} onDone={() => { if (tab !== 'exports' && isAdmin) setTab('exports') }} />
     </div>
   )

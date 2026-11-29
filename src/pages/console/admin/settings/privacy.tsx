@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, Database, FileText, Globe2, Lock, PenLine, ShieldCheck, UserCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, Database, FileText, Globe2, Lock, PenLine, ShieldCheck, UserCheck, XCircle } from '../../../../components/icons'
 import { Badge, Button, Drawer, Segmented, Select, SkeletonRows, StatusBadge, Table, Td, Textarea, Toggle } from '../../../../components/ui'
 import { useAsync, useToast } from '../../../../lib/hooks'
 import { cn, fmtDate } from '../../../../lib/utils'

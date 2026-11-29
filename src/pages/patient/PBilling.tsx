@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowRight, BadgeCheck, Building2, Check, CheckCircle2, CreditCard, Download, History, Lock, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Wallet,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Progress, Segmented, Skeleton, SkeletonRows, StatusBadge, Table, Td,
 } from '../../components/ui'
@@ -11,6 +11,7 @@ import type { Invoice } from '../../lib/data'
 import { useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtDate, money, onTone } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
+import { Mounted, useExitValue } from '../../components/motion'
 
 type Cur = keyof typeof M.FX
 const total = (i: Invoice) => i.items.reduce((a, b) => a + b.amount, 0) - i.discount + i.tax
@@ -95,7 +96,7 @@ export default function PBilling() {
       </div>
 
       <InvoiceModal inv={view} onClose={() => setView(null)} onPay={(i) => { setView(null); setPaying([i]) }} />
-      {paying && <PayModal invoices={paying} credits={credits} onClose={() => setPaying(null)} onPaid={onPaid} />}
+      <Mounted value={paying}>{(paying, isOpen) => <PayModal open={isOpen} invoices={paying} credits={credits} onClose={() => setPaying(null)} onPaid={onPaid} />}</Mounted>
     </div>
   )
 }
@@ -138,13 +139,16 @@ function Refunds() {
   )
 }
 
-function InvoiceModal({ inv, onClose, onPay }: { inv: Invoice | null; onClose: () => void; onPay: (i: Invoice) => void }) {
+function InvoiceModal({ inv: live, onClose, onPay }: { inv: Invoice | null; onClose: () => void; onPay: (i: Invoice) => void }) {
+  // Held so the panel still has something to draw while it animates out;
+  // `live` is the real prop and is what decides whether it is open.
+  const inv = useExitValue(live)
   const toast = useToast()
   if (!inv) return null
   const sub = inv.items.reduce((a, b) => a + b.amount, 0)
   const isDue = ['due', 'overdue', 'partial'].includes(inv.status)
   return (
-    <Modal open onClose={onClose} title={`Invoice ${inv.id}`} subtitle={`Issued ${fmtDate(inv.date)} · Meridian Multispeciality Hospital`}
+    <Modal open={!!live} onClose={onClose} title={`Invoice ${inv.id}`} subtitle={`Issued ${fmtDate(inv.date)} · Meridian Multispeciality Hospital`}
       footer={<><Button variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success(`${inv.id}.pdf downloaded`)}>Download PDF</Button>{isDue ? <Button onClick={() => onPay(inv)}>Pay {money(total(inv))}</Button> : <Button onClick={onClose}>Close</Button>}</>}>
       <div className="flex items-center justify-between mb-4"><StatusBadge status={inv.status} />{inv.method && <span className="text-[13px] text-muted">Paid via {inv.method}</span>}</div>
       <div className="rounded-2xl border border-line divide-y divide-line">
@@ -187,7 +191,7 @@ function FakeQR({ seed }: { seed: string }) {
   )
 }
 
-function PayModal({ invoices, credits, onClose, onPaid }: { invoices: Invoice[]; credits: number; onClose: () => void; onPaid: (p: Invoice[], method: string, credits: number) => void }) {
+function PayModal({ open, invoices, credits, onClose, onPaid }: { open: boolean; invoices: Invoice[]; credits: number; onClose: () => void; onPaid: (p: Invoice[], method: string, credits: number) => void }) {
   const [method, setMethod] = useState<Method>('card')
   const [cur, setCur] = useState<Cur>('NPR')
   const [useCredits, setUseCredits] = useState(true)
@@ -210,7 +214,7 @@ function PayModal({ invoices, credits, onClose, onPaid }: { invoices: Invoice[];
   }
   const valid = method !== 'card' || (card.num.replace(/\s/g, '').length === 16 && card.exp.length === 5 && card.cvc.length >= 3)
   return (
-    <Modal open onClose={stage === 'processing' ? () => {} : onClose} size="lg" title={stage === 'done' ? 'Payment successful' : 'Secure checkout'} subtitle={stage === 'pick' ? `${invoices.length} invoice${invoices.length > 1 ? 's' : ''} · ${invoices.map((i) => i.id).join(', ')}` : undefined}
+    <Modal open={open} onClose={stage === 'processing' ? () => {} : onClose} size="lg" title={stage === 'done' ? 'Payment successful' : 'Secure checkout'} subtitle={stage === 'pick' ? `${invoices.length} invoice${invoices.length > 1 ? 's' : ''} · ${invoices.map((i) => i.id).join(', ')}` : undefined}
       footer={stage === 'pick' ? <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!valid} icon={<Lock className="size-4" />} onClick={pay}>Pay {fx(net, cur)}</Button></>
         : stage === 'done' ? <><Button variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success('Receipt downloaded')}>Receipt PDF</Button><Button onClick={onClose}>Done</Button></> : undefined}>
       {stage === 'pick' && (

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import {
   ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, Crown, FileText, Gift, HeartPulse, Pause, PiggyBank, Play, Receipt, RefreshCw, ShieldCheck, Sparkles,
   UserPlus, Users, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, StatusBadge, Textarea, Toggle,
 } from '../../components/ui'
@@ -13,6 +13,7 @@ import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, money } from '../../lib/utils'
 import { memberships, memberships2, type CoveredPerson, type MemberDetail } from '../../lib/mock/commerce'
 import * as M from '../../lib/mock/portal2'
+import { Mounted } from '../../components/motion'
 
 type Plan = (typeof PLANS)[number]
 /** Rajesh is member mb1 in the practice's membership ledger. */
@@ -151,7 +152,7 @@ export default function PMembership() {
           })}
         </div>
       </section>
-      {checkout && <Checkout plan={checkout} from={cur} onClose={() => setCheckout(null)} onDone={(n) => { setCurrent(n); setEnded(false); setAuto(true) }} />}
+      <Mounted value={checkout}>{(checkout, isOpen) => <Checkout open={isOpen} plan={checkout} from={cur} onClose={() => setCheckout(null)} onDone={(n) => { setCurrent(n); setEnded(false); setAuto(true) }} />}</Mounted>
       <PauseModal open={pausing} renews={m.renews} onClose={() => setPausing(false)} onDone={(until) => { setPaused(until); setPausing(false) }} />
       <CancelModal open={cancelling} plan={current} renews={m.renews} saved={m.savings.total} onClose={() => setCancelling(false)} onDone={() => { setEnded(true); setAuto(false); setCancelling(false) }} />
       <AddMemberModal open={adding} plan={current} onClose={() => setAdding(false)} onAdd={async (c) => { await addCovered(c); setAdding(false) }} />
@@ -261,7 +262,7 @@ function MemberCard({ plan, color, number, since, renews, paused }: { plan: stri
   )
 }
 
-function Checkout({ plan, from, onClose, onDone }: { plan: Plan; from?: Plan; onClose: () => void; onDone: (name: string) => void }) {
+function Checkout({ open, plan, from, onClose, onDone }: { open: boolean; plan: Plan; from?: Plan; onClose: () => void; onDone: (name: string) => void }) {
   const [method, setMethod] = useState<'card' | 'esewa' | 'khalti'>('card')
   const [stage, setStage] = useState<'review' | 'processing' | 'done'>('review')
   const [memNo, setMemNo] = useState('')
@@ -276,7 +277,7 @@ function Checkout({ plan, from, onClose, onDone }: { plan: Plan; from?: Plan; on
     toast.success(`Welcome to ${plan.name}!`)
   }
   return (
-    <Modal open onClose={stage === 'processing' ? () => {} : onClose} title={stage === 'done' ? 'You’re upgraded' : `Switch to ${plan.name}`} subtitle={stage === 'review' ? 'Benefits start immediately' : undefined}
+    <Modal open={open} onClose={stage === 'processing' ? () => {} : onClose} title={stage === 'done' ? 'You’re upgraded' : `Switch to ${plan.name}`} subtitle={stage === 'review' ? 'Benefits start immediately' : undefined}
       footer={stage === 'review' ? <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button icon={<ShieldCheck className="size-4" />} onClick={go}>Pay {money(due)} & switch</Button></> : stage === 'done' ? <Button onClick={onClose}>Done</Button> : undefined}>
       {stage === 'review' && (
         <div className="space-y-4">

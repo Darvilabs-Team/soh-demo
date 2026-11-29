@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Activity, Baby, Bone, Brain, Building2, CalendarCheck, Clock, Droplet, FlaskConical, Globe, Heart, MapPin, MessageSquareText, Phone, Search, ShieldCheck,
   SlidersHorizontal, Smile, Star, Stethoscope, Video, X,
-} from 'lucide-react'
+} from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, Drawer, EmptyState, Input, PageHeader, Select, Skeleton, Toggle } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'

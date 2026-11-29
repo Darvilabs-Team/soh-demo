@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Activity, AlertTriangle, Ban, Bell, Building2, CalendarClock, Check, CheckCircle2, ChevronRight, Clock, Download, FileCheck2, FileText, FlaskConical, Home, MapPin,
   MessageCircle, Network, Phone, Pill, Play, Plug, Plus, Receipt, RotateCcw, Search, Share2, Smartphone, Sparkles, Star, TestTube2, Timer, TrendingUp, Truck, Webhook, Zap,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, Drawer, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Segmented, Select, Skeleton, SkeletonRows,
   Stat, StatusBadge, Table, Tabs, Td, Textarea, label,
@@ -15,6 +15,7 @@ import {
   CANCEL_REASONS, LAB_CATALOG, ORDER_PATIENT_ADDRESS, flowFor, labReports, memberships, orderExtras, orders as ordersMock, partners as partnersMock,
   patientName, patientOf, refundableAmount, type Analyte, type LabReport, type PartnerDetail, type PartnerRow,
 } from '../../lib/mock/commerce'
+import { Mounted } from '../../components/motion'
 
 type Tab = 'pharmacy' | 'lab' | 'partners'
 
@@ -107,7 +108,7 @@ export default function Orders() {
         )}
       </Card>
 
-      {open && <OrderDrawer o={open} onClose={() => setOpen(null)} onUpdate={update} onPlaced={placed} />}
+      <Mounted value={open}>{(open, isOpen) => <OrderDrawer open={isOpen} o={open} onClose={() => setOpen(null)} onUpdate={update} onPlaced={placed} />}</Mounted>
       <RxOrderModal open={rxOpen} onClose={() => setRxOpen(false)} onPlaced={(o) => { setRxOpen(false); placed(o) }} />
       <LabModal open={labOpen} onClose={() => setLabOpen(false)} onPlaced={(o) => { setLabOpen(false); placed(o) }} />
       <AddPartnerModal open={addPartner} onClose={() => setAddPartner(false)} onAdded={(p) => { partners.setData((d) => [...(d ?? []), p]); setAddPartner(false) }} />
@@ -240,7 +241,7 @@ function DeliveryMap({ o }: { o: Order }) {
 
 const channelIcon = (c: string) => (c === 'WhatsApp' ? <MessageCircle className="size-3.5" /> : c === 'SMS' ? <Smartphone className="size-3.5" /> : <Bell className="size-3.5" />)
 
-function OrderDrawer({ o, onClose, onUpdate, onPlaced }: { o: Order; onClose: () => void; onUpdate: (o: Order) => void; onPlaced: (o: Order) => void }) {
+function OrderDrawer({ open, o, onClose, onUpdate, onPlaced }: { open: boolean; o: Order; onClose: () => void; onUpdate: (o: Order) => void; onPlaced: (o: Order) => void }) {
   const [contact, setContact] = useState(false)
   const [report, setReport] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
@@ -254,7 +255,7 @@ function OrderDrawer({ o, onClose, onUpdate, onPlaced }: { o: Order; onClose: ()
   const pct = memberPct(o.patientId, o.kind)
   const showMap = (o.kind === 'pharmacy' || o.homeCollection) && !cancelled
   return (
-    <Drawer open onClose={onClose} width={600} title={<span className="flex items-center gap-2">{o.id}{cancelled ? <StatusBadge status="cancelled" /> : <StatusBadge status={o.status} />}</span>} subtitle={`${patientName(o.patientId)} · ${o.partner}`}
+    <Drawer open={open} onClose={onClose} width={600} title={<span className="flex items-center gap-2">{o.id}{cancelled ? <StatusBadge status="cancelled" /> : <StatusBadge status={o.status} />}</span>} subtitle={`${patientName(o.patientId)} · ${o.partner}`}
       footer={cancelled ? (
         <Button variant="secondary" loading={repeating} icon={<RotateCcw className="size-4" />} onClick={async () => onPlaced(await repeat(orderExtras.repeat(o)))}>Place again</Button>
       ) : (
@@ -326,7 +327,7 @@ function OrderDrawer({ o, onClose, onUpdate, onPlaced }: { o: Order; onClose: ()
         </div>
       </div>
       <ContactPartnerModal open={contact} partner={o.partner} orderId={o.id} onClose={() => setContact(false)} />
-      {report && <LabReportModal o={o} onClose={() => setReport(false)} />}
+      <Mounted value={report}>{(report, isOpen) => <LabReportModal open={isOpen} o={o} onClose={() => setReport(false)} />}</Mounted>
       <CancelOrderModal open={cancelOpen} o={o} onClose={() => setCancelOpen(false)} onCancelled={(c) => { setCancelled(c); setCancelOpen(false); onUpdate({ ...o }) }} />
     </Drawer>
   )
@@ -372,13 +373,13 @@ function ReportTable({ r }: { r: LabReport }) {
   )
 }
 
-function LabReportModal({ o, onClose }: { o: Order; onClose: () => void }) {
+function LabReportModal({ open, o, onClose }: { open: boolean; o: Order; onClose: () => void }) {
   const [r, setR] = useState<LabReport>(() => labReports.get(o))
   const [file, filing] = useAction(labReports.fileToChart, { success: (x) => `Filed to patient chart as ${x.chartRef}` })
   const [share, sharing] = useAction(labReports.share, { success: 'Report shared — patient notified on app & WhatsApp' })
   const [dl, downloading] = useAction(labReports.download, { success: (x) => `${x.file} (${x.size}) downloaded` })
   return (
-    <Modal open onClose={onClose} size="xl" title={<span className="flex items-center gap-2">Lab report · {o.id}{r.abnormal > 0 && <Badge tone="warning">{r.abnormal} outside range</Badge>}</span>}
+    <Modal open={open} onClose={onClose} size="xl" title={<span className="flex items-center gap-2">Lab report · {o.id}{r.abnormal > 0 && <Badge tone="warning">{r.abnormal} outside range</Badge>}</span>}
       subtitle={`${patientName(o.patientId)} · ${o.partner} · accession ${r.accession}`}
       footer={<>
         <Button variant="ghost" loading={downloading} icon={<Download className="size-4" />} onClick={() => dl(o.id)}><span className="hidden sm:inline">Download </span>PDF</Button>
@@ -663,7 +664,7 @@ function PartnersTab({ rows, loading, canManage, onAdd, orders: allOrders }: { r
           ))}
         </Table>
       )}
-      {open && <PartnerDrawer p={open} orders={allOrders} canManage={canManage} onClose={() => setOpen(null)} />}
+      <Mounted value={open}>{(open, isOpen) => <PartnerDrawer open={isOpen} p={open} orders={allOrders} canManage={canManage} onClose={() => setOpen(null)} />}</Mounted>
     </div>
   )
 }
@@ -685,14 +686,14 @@ function Sparkbars({ data }: { data: { month: string; pct: number }[] }) {
   )
 }
 
-function PartnerDrawer({ p, orders: allOrders, canManage, onClose }: { p: PartnerRow; orders: Order[]; canManage: boolean; onClose: () => void }) {
+function PartnerDrawer({ open, p, orders: allOrders, canManage, onClose }: { open: boolean; p: PartnerRow; orders: Order[]; canManage: boolean; onClose: () => void }) {
   const toast = useToast()
   const d = useAsync(() => partnersMock.detail(p.name, allOrders), [p.name])
   const [suspended, setSuspended] = useState(partnersMock.isSuspended(p.name))
   const [run, pending] = useAction(partnersMock.setSuspended, { success: (r) => (r.suspended ? `${r.name} suspended — no new orders will route here` : `${r.name} reinstated · routing resumed`) })
   const hookTone = { ok: 'success', retried: 'warning', failed: 'danger' } as const
   return (
-    <Drawer open onClose={onClose} width={620} title={<span className="flex items-center gap-2">{p.name}{suspended ? <Badge tone="danger">Suspended</Badge> : <StatusBadge status={p.status} />}</span>} subtitle={`${p.type} · ${p.coverage}`}
+    <Drawer open={open} onClose={onClose} width={620} title={<span className="flex items-center gap-2">{p.name}{suspended ? <Badge tone="danger">Suspended</Badge> : <StatusBadge status={p.status} />}</span>} subtitle={`${p.type} · ${p.coverage}`}
       footer={canManage ? (
         <>
           <Button variant="secondary" icon={<Phone className="size-4" />} onClick={() => toast.info(`Dialling ${p.contact} · ${p.phone} through the hospital PBX`)}>Call {p.contact.split(' ')[0]}</Button>

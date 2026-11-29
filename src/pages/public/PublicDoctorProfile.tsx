@@ -3,12 +3,13 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, Award, BadgeCheck, Banknote, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight,
   Clock, CreditCard, Eye, Globe, GraduationCap, Lock, MapPin, MessageSquareText, Phone, ShieldCheck, Smartphone, Star, Users, Video, Wallet,
-} from 'lucide-react'
+} from '../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, SkeletonRows, Textarea } from '../../components/ui'
+import { HospitalMark } from '../../components/HospitalLogo'
 import { isStaff, useAction, useAsync, useBrand, useSession, useToast } from '../../lib/hooks'
 import { at, type Mode } from '../../lib/data'
 import { addToCalendar, providerReviews, ratingBreakdown } from '../../lib/mock/portal1'
-import { cn, fmtDate, fmtDay, fmtTime, money, onTone } from '../../lib/utils'
+import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import {
   bookGuestAppointment,
   getLiveSlotTimes,
@@ -134,11 +135,8 @@ export default function PublicDoctorProfile() {
             {/* Hero */}
             <Card className="overflow-hidden animate-fade-up">
               <div className="h-28 md:h-32 grain bg-panel relative flex items-start justify-between p-4">
-                <span
-                  className="inline-flex items-center gap-2 px-3 h-7 rounded-lg text-[12px] font-semibold shadow-xs"
-                  style={onTone(doc.hospitalBrand)}
-                >
-                  <Building2 className="size-3.5" />
+                <span className="inline-flex items-center gap-2 pl-1.5 pr-3 h-8 rounded-lg bg-white/10 ring-1 ring-white/15 text-white text-[12px] font-semibold">
+                  <HospitalMark id={doc.hospitalId} brandColor={doc.hospitalBrand} shortName={doc.hospitalShort} size={22} rounded="md" />
                   {doc.hospitalName} · {doc.hospitalCity}
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg bg-white/10 text-white text-[11.5px] font-medium">

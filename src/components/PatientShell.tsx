@@ -1,8 +1,9 @@
 import { Suspense, createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Activity, ArrowRight, Bell, BookHeart, ShieldCheck, Syringe, CalendarDays, ChevronDown, CreditCard, FileHeart, Globe, Headset, Home, LogOut, Menu, MessageCircle, Stethoscope, Users, Watch, X, Check } from 'lucide-react'
+import { Activity, ArrowRight, Bell, BookHeart, ShieldCheck, Syringe, CalendarDays, ChevronDown, CreditCard, FileHeart, Globe, Headset, Home, LogOut, Menu, MessageCircle, Stethoscope, Users, Watch, X, Check } from './icons'
 import { Avatar, Badge, Button, Card, PageHeader, StatusBadge, ThemeSegment, ThemeToggle } from './ui'
-import { BrandMark, ContentFallback } from './ConsoleShell'
+import { MenuCatcher, MenuPanel, PageTransition } from './motion'
+import { BrandMark, ContentFallback, useSkeletonPreview } from './ConsoleShell'
 import { LANG_LABELS, ROLE_USER, useBrand, useLang, useSession, type Role } from '../lib/hooks'
 import { ago, cn } from '../lib/utils'
 import { PATIENT_NOTIFICATIONS } from '../lib/mock/portal2'
@@ -100,6 +101,7 @@ export function PatientShell() {
   const user = ROLE_USER[(role as Role) ?? 'patient']
   useEffect(() => { setMenu(false); setMoreOpen(false) }, [loc.pathname])
   const scoped = SCOPED.find((r) => loc.pathname.startsWith(`/portal/${r}`))
+  const skeletonPreview = useSkeletonPreview()
   const inMore = MORE.some((m) => loc.pathname.startsWith(m.to))
 
   return (
@@ -127,10 +129,9 @@ export function PatientShell() {
                 >
                   {t('Services')} <ChevronDown className="size-3.5 text-muted" />
                 </button>
-                {moreOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setMoreOpen(false)} />
-                    <div className="absolute left-0 mt-2 w-60 z-50 bg-surface rounded-xl shadow-pop border border-line p-1.5 animate-fade-up">
+                <MenuCatcher open={moreOpen} onClose={() => setMoreOpen(false)} />
+                <MenuPanel open={moreOpen} origin="top-left" className="absolute left-0 mt-2 w-60 z-50 bg-surface rounded-xl shadow-pop border border-line p-1.5">
+
                       {MORE.map((m) => (
                         <NavLink
                           key={m.to}
@@ -140,25 +141,20 @@ export function PatientShell() {
                           {t(m.label)}
                         </NavLink>
                       ))}
-                    </div>
-                  </>
-                )}
+                    </MenuPanel>
               </div>
             </nav>
             <div className="flex-1" />
             <HeaderDevicesPill />
             <div className="relative hidden md:block">
               <button onClick={() => setLangOpen((o) => !o)} className="h-9 px-2.5 rounded-lg text-[13px] font-medium text-ink/70 hover:bg-ink/5 inline-flex items-center gap-1.5 cursor-pointer"><Globe className="size-4" />{lang}</button>
-              {langOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
-                  <div className="absolute right-0 mt-2 w-44 z-50 bg-surface rounded-xl shadow-pop border border-line p-1 animate-fade-up">
+              <MenuCatcher open={langOpen} onClose={() => setLangOpen(false)} />
+              <MenuPanel open={langOpen} origin="top-right" className="absolute right-0 mt-2 w-44 z-50 bg-surface rounded-xl shadow-pop border border-line p-1">
+
                     {LANGS.map((l) => (
                       <button key={l} onClick={() => { setLang(l); setLangOpen(false) }} className="w-full flex items-center justify-between px-3 h-9 rounded-lg text-sm hover:bg-stone-50 cursor-pointer">{l}{l === lang && <Check className="size-4 text-brand" />}</button>
                     ))}
-                  </div>
-                </>
-              )}
+                  </MenuPanel>
             </div>
             <ThemeToggle />
             <PortalBell onAll={() => nav('/portal/messages')} />
@@ -171,10 +167,9 @@ export function PatientShell() {
                 </span>
                 <ChevronDown className="size-4 text-muted" />
               </button>
-              {switcher && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setSwitcher(false)} />
-                  <div className="absolute right-0 mt-2 w-72 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5 animate-fade-up">
+              <MenuCatcher open={switcher} onClose={() => setSwitcher(false)} />
+              <MenuPanel open={switcher} origin="top-right" className="absolute right-0 mt-2 w-72 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5">
+
                     <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5"><Users className="size-3.5" /> {isFamilyManager ? 'Family you manage' : 'Switch profile'}</div>
                     {members.map((m) => (
                       <button key={m.id} onClick={() => { setMember(m); setSwitcher(false) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-stone-50 cursor-pointer', m.id === member.id && 'bg-brand-50')}>
@@ -192,9 +187,7 @@ export function PatientShell() {
                       <button key={r} onClick={() => { setRole(r); nav(ROLE_USER[r].home) }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-[13px] hover:bg-stone-50 cursor-pointer text-ink/80">Switch to {ROLE_USER[r].title.split(' · ')[0]}</button>
                     ))}
                     <button onClick={() => { setRole(null); nav('/') }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"><LogOut className="size-4" /> Sign out</button>
-                  </div>
-                </>
-              )}
+                  </MenuPanel>
             </div>
           </div>
         </header>
@@ -224,7 +217,11 @@ export function PatientShell() {
         )}
 
         <main className="max-w-[1280px] mx-auto px-4 md:px-6 py-5 md:py-7 pb-24 lg:pb-10">
-          {scoped && member.patientId !== 'u1' ? <MemberSummary member={member} area={scoped} /> : <Suspense fallback={<ContentFallback />}><Outlet /></Suspense>}
+          {scoped && member.patientId !== 'u1'
+            ? <MemberSummary member={member} area={scoped} />
+            : skeletonPreview
+              ? <ContentFallback />
+              : <Suspense fallback={<ContentFallback />}><PageTransition><Outlet /></PageTransition></Suspense>}
         </main>
 
         <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-line grid grid-cols-5 h-15 pb-[env(safe-area-inset-bottom)]">
@@ -390,9 +387,9 @@ function PortalBell({ onAll }: { onAll: () => void }) {
       <button className="relative size-10 grid place-items-center rounded-xl hover:bg-ink/5 cursor-pointer" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
         <Bell className="size-5 text-ink/70" />{unread > 0 && <span className="absolute top-2 right-2 size-2.5 rounded-full bg-rose-500 ring-2 ring-surface" />}
       </button>
-      {open && <>
-        <div className="fixed inset-0 z-40" onClick={close} />
-        <div className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-full sm:mt-2 z-50 sm:w-[360px] rounded-2xl bg-surface shadow-pop border border-line overflow-hidden animate-fade-up">
+      <MenuCatcher open={open} onClose={close} className="z-40" />
+      <MenuPanel open={open} origin="top-right" className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-full sm:mt-2 z-50 sm:w-[360px] rounded-2xl bg-surface shadow-pop border border-line overflow-hidden">
+
           <div className="px-4 py-3 border-b border-line flex items-center justify-between"><span className="font-semibold text-sm">Notifications</span>{unread > 0 && <Badge tone="brand">{unread} new</Badge>}</div>
           <div className="max-h-[360px] overflow-y-auto divide-y divide-line">
             {PATIENT_NOTIFICATIONS.slice(0, 6).map((n) => (
@@ -404,8 +401,7 @@ function PortalBell({ onAll }: { onAll: () => void }) {
             ))}
           </div>
           <button onClick={() => { close(); onAll() }} className="w-full h-11 text-[13px] font-medium text-brand-700 hover:bg-stone-50 border-t border-line cursor-pointer">See all in Messages</button>
-        </div>
-      </>}
+        </MenuPanel>
     </div>
   )
 }

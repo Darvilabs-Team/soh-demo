@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, FileCode2, KeyRound, MonitorSmartphone, Plus, RefreshCw, RotateCw, Trash2, Upload, Wifi } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, FileCode2, KeyRound, MonitorSmartphone, Plus, RefreshCw, RotateCw, Trash2, Upload, Wifi } from '../../../../components/icons'
 import { Badge, Button, Checkbox, Input, Modal, Segmented, Select, Table, Td, Toggle } from '../../../../components/ui'
 import { useBrand, useToast } from '../../../../lib/hooks'
 import { ago, cn, fmtDate } from '../../../../lib/utils'

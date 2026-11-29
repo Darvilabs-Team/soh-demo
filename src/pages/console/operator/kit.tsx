@@ -1,23 +1,23 @@
 // Shared bits for the operator (SOH) business screens.
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from '../../../components/icons'
 import { Badge, Button, Field, Input, Modal } from '../../../components/ui'
-import { cn, onTone } from '../../../lib/utils'
+import { HospitalMark } from '../../../components/HospitalLogo'
+import { cn } from '../../../lib/utils'
 import { H, type Rag } from '../../../lib/mock/operator'
 
 export const AXIS = { fontSize: 12, fill: 'var(--chart-axis)' }
 export const GRID = { stroke: 'var(--chart-grid)', strokeDasharray: '3 3', vertical: false }
 export const tip = { contentStyle: { borderRadius: 12, border: '1px solid var(--color-line)', background: 'var(--color-surface)', color: 'var(--color-ink)', boxShadow: '0 8px 24px -8px rgb(0 0 0 / .35)', fontSize: 12.5 } }
 
-/** Coloured monogram + name for a hospital (or prospect). */
+/** Hospital vector logo + name for a hospital (or prospect). */
 export function HospitalCell({ id, sub, link = false, size = 'md' }: { id: string; sub?: ReactNode; link?: boolean; size?: 'sm' | 'md' }) {
   const nav = useNavigate()
   const h = H(id)
-  const mono = h.short.replace(/[^A-Za-z ]/g, '').split(' ').map((w) => w[0]).slice(0, 2).join('')
   const body = (
     <span className="flex items-center gap-2.5 min-w-0">
-      <span className={cn('shrink-0 rounded-lg grid place-items-center font-semibold', size === 'sm' ? 'size-7 text-[10.5px]' : 'size-8 text-[11.5px]')} style={onTone(h.brand)}>{mono}</span>
+      <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={size === 'sm' ? 28 : 32} rounded="lg" />
       <span className="min-w-0 text-left">
         <span className={cn('block font-medium truncate', link && 'group-hover:text-brand')}>{h.short}</span>
         <span className="block text-[12px] text-muted truncate">{sub ?? `${h.city}, ${h.country}`}</span>

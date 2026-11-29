@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle, ArrowLeft, Ban, Bell, CalendarDays, Check, CheckCircle2, ChevronRight, CircleDot, ClipboardList, Download, ExternalLink, FileSignature, FileText, GanttChart, GraduationCap, LifeBuoy, Lock, Plus, Rocket, ShieldAlert, TestTube2, Upload, Users,
-} from 'lucide-react'
+} from '../../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, Progress, Select, StatusBadge, Table, Tabs, Td, Textarea } from '../../../components/ui'
+import { HospitalMark } from '../../../components/HospitalLogo'
 import { useToast } from '../../../lib/hooks'
-import { cn, onTone } from '../../../lib/utils'
+import { cn } from '../../../lib/utils'
 import { H, STAGES, daysUntil, op, openCritical, wsRag, type Doc, type HyperTicket, type Project, type ProjTask, type RiskItem, type TaskStatus, type TrainingSession, type UatCase } from '../../../lib/mock/operator'
 import { ConfirmTyped, HospitalCell, MiniStat, RagBadge, RagDot, fmtD, fmtDY } from './kit'
 import OnbMigration from './OnbMigration'
@@ -73,7 +74,7 @@ export default function OnbProject({ project: p, onBack, onChange }: { project: 
 
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 animate-fade-up">
         <div className="flex items-start gap-4 min-w-0">
-          <span className="size-14 rounded-2xl grid place-items-center text-lg font-semibold shrink-0" style={onTone(h.brand)}>{h.short.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
+          <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={56} rounded="2xl" />
           <div className="min-w-0">
             <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand mb-1">Onboarding project · {h.plan} · {h.city}, {h.country}</div>
             <h1 className="font-display text-[26px] md:text-[32px] leading-[1.1] font-semibold">{h.name}</h1>

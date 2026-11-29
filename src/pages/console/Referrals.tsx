@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight, Building2, CalendarCheck, Check, CheckCircle2, Clock, FileText, Handshake, KanbanSquare, List, MessageSquareText, Network, Paperclip,
   Plus, Route, Send, ShieldCheck, Timer, UserCheck, Users,
-} from 'lucide-react'
+} from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, Drawer, EmptyState, Field, Input, Modal, PageHeader, Progress, Segmented, Select, Skeleton,
   SkeletonRows, Stat, StatusBadge, Table, Td, Textarea, Toggle,

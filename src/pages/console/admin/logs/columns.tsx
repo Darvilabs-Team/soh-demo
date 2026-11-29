@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CheckCircle2, CircleDashed, RotateCcw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleDashed, RotateCcw, ShieldAlert, ShieldCheck, XCircle } from '../../../../components/icons'
 import { Badge, Confidence } from '../../../../components/ui'
 import { sourceLabel, stripPhi, type LogEvent, type LogSource } from '../../../../lib/mock/logs'
 import { ago, cn } from '../../../../lib/utils'
