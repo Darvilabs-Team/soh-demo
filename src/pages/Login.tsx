@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, Fingerprint, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Video } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Fingerprint, Globe, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Stethoscope, Video } from 'lucide-react'
 import { Avatar, Button, Field, Input, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
 import { api } from '../lib/api'
@@ -35,7 +35,7 @@ const ROLE_LABEL: Record<Role, string> = {
   concierge: 'Care coordinator',
   patient: 'Patient',
   family: 'Family account manager',
-  guest: 'External specialist (guest)',
+  guest: 'Guest visitor / consult',
 }
 
 export default function Login() {
@@ -128,10 +128,18 @@ export default function Login() {
                 <Avatar key={n} name={n} size={34} className="ring-2 ring-panel" />
               ))}
             </div>
-            <div className="min-w-0 text-[12.5px]">
+            <div className="min-w-0 flex-1 text-[12.5px]">
               <div className="font-medium text-white/90">On-call clinical & coordination team</div>
-              <div className="text-white/50 truncate">Cardiology, Internal Medicine, OPD Nursing & 24×7 Care Desk</div>
+              <div className="text-white/60 truncate">Cardiology, Internal Medicine, OPD Nursing & 24×7 Care Desk</div>
             </div>
+            <button
+              type="button"
+              onClick={() => { setRole(null); nav('/doctors') }}
+              className="shrink-0 h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-[12px] font-medium text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Stethoscope className="size-3.5 text-emerald-300" />
+              Search doctors
+            </button>
           </div>
 
           <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
@@ -160,11 +168,19 @@ export default function Login() {
         <div className="flex items-center justify-between px-6 md:px-10 py-4 border-b border-line/60 lg:border-0">
           <div className="flex items-center gap-2.5 lg:hidden"><BrandMark size={32} /><span className="font-semibold text-sm">{brand.short}</span></div>
           <div className="hidden lg:block" />
-          <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Link to="/register" className="text-[13px] text-muted hover:text-ink">
-            New patient? <span className="text-brand-700 font-semibold">Register</span>
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/doctors"
+              onClick={() => setRole(null)}
+              className="inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg border border-line bg-surface hover:bg-stone-50 text-[12.5px] font-medium text-ink transition"
+            >
+              <Globe className="size-3.5 text-brand" />
+              Find doctors
+            </Link>
+            <ThemeToggle />
+            <Link to="/register" className="text-[13px] text-muted hover:text-ink">
+              New patient? <span className="text-brand-700 font-semibold">Register</span>
+            </Link>
           </div>
         </div>
 
@@ -222,10 +238,33 @@ export default function Login() {
                 </div>
 
                 {selected === 'guest' ? (
-                  <div className="mt-5 rounded-xl border border-line p-4 bg-stone-50/70">
-                    <div className="flex items-center gap-2 text-sm font-semibold"><Video className="size-4 text-brand" /> Time-limited external consult link</div>
-                    <p className="text-[12.5px] text-muted mt-1">External specialists, interpreters and family members join directly without creating an account.</p>
-                    <Button className="mt-3.5 w-full" onClick={submit} icon={<ArrowRight className="size-4" />}>Join room · mer-7hq2k</Button>
+                  <div className="mt-4 space-y-2.5">
+                    <div className="rounded-xl border border-line p-4 bg-surface">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Globe className="size-4 text-brand" /> Public doctor directory & guest booking
+                      </div>
+                      <p className="text-[12.5px] text-muted mt-1">
+                        Browse public clinician profiles across Second Option Health hospitals and book slots via SMS OTP without an account.
+                      </p>
+                      <Button
+                        className="mt-3 w-full"
+                        onClick={() => { setRole(null); nav('/doctors') }}
+                        icon={<Stethoscope className="size-4" />}
+                      >
+                        Browse doctors as guest
+                      </Button>
+                    </div>
+                    <div className="rounded-xl border border-line p-3.5 bg-stone-50/70 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold">
+                          <Video className="size-3.5 text-brand" /> External consult invite
+                        </div>
+                        <p className="text-[12px] text-muted truncate">Join a multi-party consult via link (no login)</p>
+                      </div>
+                      <Button size="sm" variant="secondary" onClick={submit} icon={<ArrowRight className="size-3.5" />}>
+                        mer-7hq2k
+                      </Button>
+                    </div>
                   </div>
                 ) : (
                   <form className="mt-4 space-y-3.5" onSubmit={(e) => { e.preventDefault(); submit() }}>

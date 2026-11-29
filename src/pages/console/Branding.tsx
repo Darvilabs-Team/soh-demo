@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Bell, BookOpenText, CalendarDays, Check, CheckCircle2, Copy, ExternalLink, Eye, FileText, Globe, HeartPulse, Image, KeyRound, Languages, Loader2,
@@ -9,8 +10,9 @@ import {
 } from '../../components/ui'
 import { useAsync, useBrand, useToast } from '../../lib/hooks'
 import { adminApi, BANNERS, BRAND_PRESETS, LANGUAGES, RATE_LIMITS, TRAFFIC, WEBHOOKS, WEBSITE_PAGES } from '../../lib/mock/admin'
-import { ORG } from '../../lib/data'
+import { ORG, PROVIDERS } from '../../lib/data'
 import { api } from '../../lib/api'
+import { getProviderPublicSettings, updateTenantPublicConfig, usePublicDirectory } from '../../lib/mock/publicDirectory'
 import { ago, cn, fmtDate, inkOn } from '../../lib/utils'
 
 type TabId = 'brand' | 'website' | 'languages' | 'api'
@@ -219,8 +221,12 @@ const tooltipBox = ({ active, payload, label }: { active?: boolean; payload?: { 
   ) : null
 
 function Website() {
+  const nav = useNavigate()
   const toast = useToast()
   const { brand } = useBrand()
+  const pubStore = usePublicDirectory()
+  const tc = pubStore.tenantConfig
+  const publicCount = PROVIDERS.filter((p) => getProviderPublicSettings(p.id).isPublic).length
   const [pages, setPages] = useState(WEBSITE_PAGES)
   const [busy, setBusy] = useState<string | null>(null)
   const [banners, setBanners] = useState(BANNERS)
@@ -234,6 +240,68 @@ function Website() {
 
   return (
     <div className="grid xl:grid-cols-2 gap-6 animate-fade-up">
+      <Card className="xl:col-span-2">
+        <CardHeader
+          icon={<Globe />}
+          title="Public guest directory & SaaS discovery"
+          subtitle={`${publicCount} of ${PROVIDERS.length} clinicians currently set to public · manage individual profiles in Team & providers`}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => nav('/app/team')}>Manage clinicians</Button>
+              <Button size="sm" icon={<ExternalLink className="size-3.5" />} onClick={() => nav('/doctors?scope=tenant')}>
+                Open {brand.short} directory
+              </Button>
+            </div>
+          }
+        />
+        <div className="px-5 pb-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-line pt-4">
+          <div className="rounded-xl bg-stone-50 border border-line p-3.5">
+            <Toggle
+              checked={tc.publicDirectoryEnabled}
+              onChange={async (v) => {
+                await updateTenantPublicConfig({ publicDirectoryEnabled: v }, true)
+                toast.success(v ? 'Public doctor directory enabled' : 'Public doctor directory paused')
+              }}
+              label="Public doctor directory"
+              description={`Expose /doctors on ${brand.domain}`}
+            />
+          </div>
+          <div className="rounded-xl bg-stone-50 border border-line p-3.5">
+            <Toggle
+              checked={tc.sohMarketplaceSyndication}
+              onChange={async (v) => {
+                await updateTenantPublicConfig({ sohMarketplaceSyndication: v }, true)
+                toast.success(v ? 'Syndicated to Second Option Health network' : 'Removed from SOH network search')
+              }}
+              label="SOH SaaS marketplace"
+              description="List public doctors in network-wide search"
+            />
+          </div>
+          <div className="rounded-xl bg-stone-50 border border-line p-3.5">
+            <Toggle
+              checked={tc.allowGuestBooking}
+              onChange={async (v) => {
+                await updateTenantPublicConfig({ allowGuestBooking: v }, true)
+                toast.success(v ? 'Guest SMS-OTP booking enabled' : 'Guest booking requires account sign-in')
+              }}
+              label="Guest self-booking"
+              description="Book open slots via SMS OTP without login"
+            />
+          </div>
+          <div className="rounded-xl bg-stone-50 border border-line p-3.5">
+            <Toggle
+              checked={tc.showFeesPublicly}
+              onChange={async (v) => {
+                await updateTenantPublicConfig({ showFeesPublicly: v }, true)
+                toast.success(v ? 'Consultation fees visible publicly' : 'Fees hidden until patient sign-in')
+              }}
+              label="Public fee display"
+              description="Show consultation fees to guest visitors"
+            />
+          </div>
+        </div>
+      </Card>
+
       <Card className="overflow-hidden">
         <CardHeader icon={<FileText />} title="Pages" subtitle={`${pages.filter((p) => p.status === 'published').length} published on ${brand.domain}`} />
         <div className="divide-y divide-line border-t border-line">

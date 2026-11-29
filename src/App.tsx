@@ -67,6 +67,8 @@ const PSupport = lazy(() => import('./pages/patient/PSupport'))
 import Login from './pages/Login'
 const Register = lazy(() => import('./pages/Register'))
 const GuestJoin = lazy(() => import('./pages/GuestJoin'))
+const PublicDoctors = lazy(() => import('./pages/public/PublicDoctors'))
+const PublicDoctorProfile = lazy(() => import('./pages/public/PublicDoctorProfile'))
 
 function RequireStaff({ children }: { children: ReactNode }) {
   const { role } = useSession()
@@ -87,6 +89,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/doctors" element={<PublicDoctors />} />
+        <Route path="/doctors/:id" element={<PublicDoctorProfile />} />
         <Route path="/join/:code" element={<GuestJoin />} />
         <Route path="/app" element={<RequireStaff><ConsoleShell /></RequireStaff>}>
           <Route index element={<Dashboard />} />

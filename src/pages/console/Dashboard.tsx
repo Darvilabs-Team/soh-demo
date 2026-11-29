@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Building2, CalendarCheck2, CheckCircle2, Clock, CreditCard, HeartPulse, Headset, MessageSquareText,
-  PhoneCall, Send, ShieldCheck, Sparkles, Stethoscope, Timer, UserCheck, Users, Video, Wallet, Thermometer, ClipboardList,
+  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Building2, CalendarCheck2, CheckCircle2, Clock, Copy, CreditCard, ExternalLink, Globe, HeartPulse, Headset, Lock, MessageSquareText,
+  PenLine, PhoneCall, Send, ShieldCheck, Sparkles, Stethoscope, Timer, UserCheck, Users, Video, Wallet, Thermometer, ClipboardList,
 } from 'lucide-react'
-import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Confidence, Field, Input, Modal, PageHeader, Progress, Skeleton, Stat, StatusBadge, Table, Td } from '../../components/ui'
+import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Confidence, Field, Input, Modal, PageHeader, Progress, Skeleton, Stat, StatusBadge, Table, Td, Textarea, Toggle } from '../../components/ui'
 import { api } from '../../lib/api'
-import { ROLE_USER, useAsync, useSession, useToast } from '../../lib/hooks'
+import { ROLE_USER, useAsync, useBrand, useSession, useToast } from '../../lib/hooks'
 import { ago, cn, fmtTime, money } from '../../lib/utils'
+import { getProviderPublicSettings, updateProviderPublicSettings, usePublicDirectory } from '../../lib/mock/publicDirectory'
 import PlatformHome from './platform/PlatformHome'
 import { DEFAULT_FILTERS, scope } from '../../lib/mock/insights'
 import OperatorHome from './operator/OperatorHome'
@@ -45,7 +46,11 @@ function ProviderHome() {
   return (
     <>
       <PageHeader eyebrow={today()} title={`${greeting()}, Dr. Sharma`} subtitle="You have a full clinic today. Here's what needs you first."
-        actions={<><Button variant="secondary" icon={<CalendarCheck2 className="size-4" />} onClick={() => nav('/app/schedule')}>Schedule</Button><Button icon={<Video className="size-4" />} onClick={() => nav('/app/video')}>Start instant consult</Button></>} />
+        actions={<>
+          <Button variant="secondary" icon={<Globe className="size-4" />} onClick={() => nav('/doctors/p1')}>Public profile</Button>
+          <Button variant="secondary" icon={<CalendarCheck2 className="size-4" />} onClick={() => nav('/app/schedule')}>Schedule</Button>
+          <Button icon={<Video className="size-4" />} onClick={() => nav('/app/video')}>Start instant consult</Button>
+        </>} />
 
       {/* Next up hero */}
       {loading ? <Skeleton className="h-40 rounded-3xl mb-6" /> : waiting && (
@@ -100,6 +105,8 @@ function ProviderHome() {
         </Card>
 
         <div className="space-y-6">
+          <ClinicianPublicProfileCard providerId="p1" />
+
           <Card className="animate-fade-up">
             <CardHeader title="Monitoring alerts" subtitle="AI-prioritised from 214 enrolled patients" icon={<Activity />}
               action={<Button size="sm" variant="ghost" onClick={() => nav('/app/monitoring')}>Open <ArrowRight className="size-3.5" /></Button>} />
@@ -164,6 +171,160 @@ function ProviderHome() {
   )
 }
 
+function ClinicianPublicProfileCard({ providerId }: { providerId: string }) {
+  const nav = useNavigate()
+  const toast = useToast()
+  const { brand } = useBrand()
+  usePublicDirectory()
+  const base = provider(providerId)
+  const cfg = getProviderPublicSettings(providerId)
+  const [editOpen, setEditOpen] = useState(false)
+  const [bioDraft, setBioDraft] = useState(cfg.bioOverride ?? base.bio)
+  const [feeDraft, setFeeDraft] = useState(String(cfg.feeOverride ?? base.fee))
+  const [saving, setSaving] = useState(false)
+
+  const toggle = async (patch: Parameters<typeof updateProviderPublicSettings>[1], msg: string) => {
+    await updateProviderPublicSettings(providerId, patch, true)
+    toast.success(msg)
+  }
+
+  return (
+    <>
+      <Card className="animate-fade-up">
+        <CardHeader
+          icon={<Globe />}
+          title="Public profile & guest search"
+          subtitle={cfg.isPublic ? `Visible on Second Option Health & ${brand.domain}` : 'Hidden from guest directory · internal referrals only'}
+          action={
+            cfg.isPublic ? (
+              <Badge tone="success" dot>Public</Badge>
+            ) : (
+              <Badge tone="neutral"><Lock className="size-3" /> Internal</Badge>
+            )
+          }
+        />
+        <div className="px-5 pb-5 space-y-3.5">
+          <div className="rounded-xl bg-stone-50 border border-line px-3.5 py-3 space-y-3">
+            <Toggle
+              checked={cfg.isPublic}
+              onChange={(v) =>
+                toggle(
+                  { isPublic: v, marketplaceListed: v ? true : false },
+                  v ? 'Your profile is now live in the public guest directory' : 'Profile hidden from public guest search',
+                )
+              }
+              label="Set profile as public"
+              description="Allow prospective patients & guests to view your credentials and reviews without signing in"
+            />
+            {cfg.isPublic && (
+              <div className="pt-2.5 border-t border-line/80 space-y-2.5">
+                <Toggle
+                  checked={cfg.marketplaceListed}
+                  onChange={(v) =>
+                    toggle(
+                      { marketplaceListed: v },
+                      v ? 'Syndicated to Second Option Health network search' : 'Listed on hospital website only',
+                    )
+                  }
+                  label="Second Option Health SaaS network"
+                  description="Appear in cross-hospital specialty search"
+                />
+                <Toggle
+                  checked={cfg.guestBookingEnabled}
+                  onChange={(v) =>
+                    toggle(
+                      { guestBookingEnabled: v },
+                      v ? 'Guests can book open slots via SMS OTP' : 'Direct guest booking disabled',
+                    )
+                  }
+                  label="Allow guest self-booking"
+                  description="Guests reserve open slots via mobile OTP"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-lg bg-stone-50 border border-line px-3 h-9 text-[12px]">
+            <Globe className="size-3.5 text-muted shrink-0" />
+            <span className="font-mono text-muted truncate flex-1">secondoption.health/doctors/{providerId}</span>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(`${window.location.origin}/doctors/${providerId}`).catch(() => {})
+                toast.success('Public profile link copied')
+              }}
+              className="text-brand font-medium inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
+            >
+              <Copy className="size-3" /> Copy
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="flex-1"
+              icon={<PenLine className="size-3.5" />}
+              onClick={() => {
+                setBioDraft(cfg.bioOverride ?? base.bio)
+                setFeeDraft(String(cfg.feeOverride ?? base.fee))
+                setEditOpen(true)
+              }}
+            >
+              Edit bio & fee
+            </Button>
+            <Button
+              size="sm"
+              className="flex-1"
+              icon={<ExternalLink className="size-3.5" />}
+              onClick={() => nav(`/doctors/${providerId}`)}
+            >
+              View as guest
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      <Modal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        size="md"
+        title="Edit public clinician profile"
+        subtitle="Changes publish immediately to your guest profile and the patient portal."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button
+              loading={saving}
+              onClick={async () => {
+                setSaving(true)
+                await updateProviderPublicSettings(providerId, {
+                  bioOverride: bioDraft.trim() || base.bio,
+                  feeOverride: Math.max(0, Number(feeDraft) || base.fee),
+                })
+                setSaving(false)
+                setEditOpen(false)
+                toast.success('Public profile updated')
+              }}
+            >
+              Save changes
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="Standard consultation fee (Rs.)">
+            <Input type="number" value={feeDraft} onChange={(e) => setFeeDraft(e.target.value)} />
+          </Field>
+          <Field label="Public biography" hint="Displayed on /doctors and your hospital profile">
+            <Textarea value={bioDraft} onChange={(e) => setBioDraft(e.target.value)} className="min-h-[110px]" />
+          </Field>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
 function ApptRow({ a, actions }: { a: Appointment; actions?: React.ReactNode }) {
   const nav = useNavigate()
   const p = patient(a.patientId)
@@ -198,11 +359,17 @@ const DEPT_UTIL = [
 ]
 function AdminHome() {
   const nav = useNavigate()
+  usePublicDirectory()
+  const publicCount = PROVIDERS.filter((p) => getProviderPublicSettings(p.id).isPublic).length
   const revenue = useMemo(() => REVENUE_TREND.map((r) => ({ ...r, total: r.video + r.inPerson + r.text + r.rpm })), [])
   return (
     <>
       <PageHeader eyebrow={`${today()} · All locations`} title="Organisation overview" subtitle={`${ORG.name} — 3 campuses, 128 providers, 46,210 active patients.`}
-        actions={<><Button variant="secondary" icon={<Building2 className="size-4" />} onClick={() => nav('/app/organization')}>Settings</Button><Button icon={<ArrowUpRight className="size-4" />} onClick={() => nav('/app/reports')}>Open reports</Button></>} />
+        actions={<>
+          <Button variant="secondary" icon={<Globe className="size-4" />} onClick={() => nav('/doctors')}>Guest directory ({publicCount}/{PROVIDERS.length})</Button>
+          <Button variant="secondary" icon={<Building2 className="size-4" />} onClick={() => nav('/app/organization')}>Settings</Button>
+          <Button icon={<ArrowUpRight className="size-4" />} onClick={() => nav('/app/reports')}>Open reports</Button>
+        </>} />
       <div className="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
         <Stat label="Revenue MTD" value="Rs. 48.3 L" icon={<Wallet />} delta={{ value: '12.4%', up: true }} hint="vs last month" />
         <Stat label="Consultations MTD" value="15,490" icon={<Stethoscope />} delta={{ value: '8.1%', up: true }} hint="31% virtual" />

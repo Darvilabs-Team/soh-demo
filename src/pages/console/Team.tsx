@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
-  BadgeCheck, CalendarOff, Check, Eraser, Eye, GripVertical, KeyRound, Languages, Lock, Mail, MapPin, MessageSquare, PenLine, Plus, RotateCcw,
+  BadgeCheck, CalendarOff, Check, Eraser, ExternalLink, Eye, Globe, GripVertical, KeyRound, Languages, Lock, Mail, MapPin, MessageSquare, PenLine, Plus, RotateCcw,
   Search, ShieldCheck, Star, Trash2, Upload, UserPlus, Users, Video, Building2, GraduationCap, X, ArrowUpDown, Stethoscope,
 } from 'lucide-react'
 import {
@@ -11,6 +12,7 @@ import { api } from '../../lib/api'
 import { DEPARTMENTS, ORG, type Provider } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { adminApi, PERMISSIONS, WEEKDAYS, type PermissionId, type ProviderProfile } from '../../lib/mock/admin'
+import { getProviderPublicSettings, updateProviderPublicSettings, usePublicDirectory } from '../../lib/mock/publicDirectory'
 import { ago, cn, money } from '../../lib/utils'
 
 type TabId = 'providers' | 'users' | 'roles' | 'signature'
@@ -19,11 +21,15 @@ const modeIcon = { video: <Video className="size-3.5" />, 'in-person': <Building
 const modeLabel = { video: 'Video', 'in-person': 'In-person', text: 'Text' }
 
 export default function Team() {
+  const nav = useNavigate()
   const [tab, setTab] = useState<TabId>('providers')
   const [inviteOpen, setInviteOpen] = useState(false)
   const providers = useAsync(() => api.providers())
   const team = useAsync(() => api.team())
+  usePublicDirectory()
 
+  const totalProviders = providers.data?.length ?? 0
+  const publicCount = providers.data?.filter((p) => getProviderPublicSettings(p.id).isPublic).length ?? 0
   const online = providers.data?.filter((p) => p.online).length ?? 0
   const twofa = team.data ? Math.round((team.data.filter((t) => t.twofa).length / team.data.length) * 100) : 0
 
@@ -32,15 +38,15 @@ export default function Team() {
       <PageHeader
         eyebrow="Administration"
         title="Team & providers"
-        subtitle="Manage clinicians, staff accounts, access control and signing — everything a patient sees in the public directory starts here."
+        subtitle="Manage clinicians, public SaaS directory visibility, staff accounts, access control and signing."
         actions={<>
-          <Button variant="secondary" icon={<Eye className="size-4" />} onClick={() => setTab('providers')}>Directory view</Button>
+          <Button variant="secondary" icon={<Globe className="size-4" />} onClick={() => nav('/doctors')}>Open guest directory</Button>
           <Button icon={<UserPlus className="size-4" />} onClick={() => setInviteOpen(true)}>Invite member</Button>
         </>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 animate-fade-up">
-        <Stat label="Listed providers" value={providers.data?.length ?? '—'} icon={<Stethoscope />} hint="across 3 locations" />
+        <Stat label="Public profiles" value={totalProviders ? `${publicCount} / ${totalProviders}` : '—'} icon={<Globe />} hint={`${totalProviders - publicCount} internal-only`} />
         <Stat label="Online now" value={online} icon={<span className="size-2.5 rounded-full bg-emerald-500 animate-pulse" />} tone="success" hint="available for instant video" />
         <Stat label="Staff accounts" value={team.data?.length ?? '—'} icon={<Users />} hint={`${team.data?.filter((t) => t.status === 'invited').length ?? 0} pending invite`} />
         <Stat label="2FA coverage" value={`${twofa}%`} icon={<ShieldCheck />} tone={twofa === 100 ? 'success' : 'warning'} hint="policy: required" />
@@ -72,6 +78,8 @@ export default function Team() {
 // Providers
 // ---------------------------------------------------------------------------
 function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading: boolean }) {
+  const toast = useToast()
+  usePublicDirectory()
   const order = useAsync(() => adminApi.providerOrder())
   const [list, setList] = useState<Provider[]>([])
   const [reorder, setReorder] = useState(false)
@@ -79,6 +87,7 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
   const [overId, setOverId] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [dept, setDept] = useState('')
+  const [vis, setVis] = useState<'all' | 'public' | 'internal'>('all')
   const [open, setOpen] = useState<Provider | null>(null)
   const [saveOrder, saving] = useAction((ids: string[]) => adminApi.saveProviderOrder(ids), { success: 'Directory order published to the patient portal' })
 
@@ -88,7 +97,14 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
     setList([...providers].sort((a, b) => (idx.get(a.id) ?? 99) - (idx.get(b.id) ?? 99)))
   }, [providers, order.data])
 
-  const shown = reorder ? list : list.filter((p) => (!q || (p.name + p.specialty).toLowerCase().includes(q.toLowerCase())) && (!dept || p.department === dept))
+  const shown = reorder
+    ? list
+    : list.filter((p) => {
+        const isPub = getProviderPublicSettings(p.id).isPublic
+        if (vis === 'public' && !isPub) return false
+        if (vis === 'internal' && isPub) return false
+        return (!q || (p.name + p.specialty).toLowerCase().includes(q.toLowerCase())) && (!dept || p.department === dept)
+      })
 
   const move = (from: string, to: string) => {
     if (from === to) return
@@ -110,11 +126,20 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
       <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
         {!reorder ? (
           <>
-            <Input icon={<Search />} placeholder="Search providers or specialty" value={q} onChange={(e) => setQ(e.target.value)} className="md:w-80" />
-            <Select value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-56">
+            <Input icon={<Search />} placeholder="Search providers or specialty" value={q} onChange={(e) => setQ(e.target.value)} className="md:w-72" />
+            <Select value={dept} onChange={(e) => setDept(e.target.value)} className="md:w-52">
               <option value="">All departments</option>
               {DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}
             </Select>
+            <Segmented<'all' | 'public' | 'internal'>
+              value={vis}
+              onChange={setVis}
+              options={[
+                { id: 'all', label: 'All' },
+                { id: 'public', label: 'Public' },
+                { id: 'internal', label: 'Internal only' },
+              ]}
+            />
           </>
         ) : (
           <div className="flex items-center gap-3 px-4 h-10 rounded-xl bg-brand-50 text-brand-700 text-sm font-medium ring-1 ring-inset ring-brand-200">
@@ -136,7 +161,9 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
         <Card><EmptyState icon={<Search />} title="No providers match" body="Try another name, specialty or department." action={<Button variant="secondary" onClick={() => { setQ(''); setDept('') }}>Clear filters</Button>} /></Card>
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {shown.map((p, i) => (
+          {shown.map((p, i) => {
+            const pub = getProviderPublicSettings(p.id)
+            return (
             <div
               key={p.id}
               draggable={reorder}
@@ -159,7 +186,25 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
                 {reorder ? (
                   <span className="flex items-center gap-1.5 text-[12px] font-semibold text-muted tabular-nums"><span className="size-6 grid place-items-center rounded-md bg-stone-100">{i + 1}</span><GripVertical className="size-4" /></span>
                 ) : (
-                  <span className={cn('text-[11.5px] font-medium inline-flex items-center gap-1.5', p.online ? 'text-emerald-700' : 'text-muted')}>{p.online ? 'Online' : 'Offline'}</span>
+                  <button
+                    type="button"
+                    title={pub.isPublic ? 'Click to hide from public directory' : 'Click to set profile as public'}
+                    onClick={async (e) => {
+                      e.stopPropagation()
+                      const next = !pub.isPublic
+                      await updateProviderPublicSettings(p.id, { isPublic: next, marketplaceListed: next }, true)
+                      toast.success(next ? `${p.name} is now public in guest search` : `${p.name} set to internal-only`)
+                    }}
+                    className={cn(
+                      'h-6 px-2 rounded-md text-[11.5px] font-medium inline-flex items-center gap-1 ring-1 ring-inset transition cursor-pointer',
+                      pub.isPublic
+                        ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100'
+                        : 'bg-stone-100 text-stone-700 ring-stone-200 hover:bg-stone-200',
+                    )}
+                  >
+                    {pub.isPublic ? <Globe className="size-3" /> : <Lock className="size-3" />}
+                    {pub.isPublic ? 'Public' : 'Internal'}
+                  </button>
                 )}
               </div>
               <div className="mt-4">
@@ -174,10 +219,10 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
                 <div className="flex gap-1">
                   {p.modes.map((m) => <span key={m} title={modeLabel[m]} className="size-7 grid place-items-center rounded-lg bg-brand-50 text-brand">{modeIcon[m]}</span>)}
                 </div>
-                <span className="text-[13px] font-semibold tabular-nums">{money(p.fee)}</span>
+                <span className="text-[13px] font-semibold tabular-nums">{money(pub.feeOverride ?? p.fee)}</span>
               </div>
             </div>
-          ))}
+          )})}
         </div>
       )}
 
@@ -196,13 +241,33 @@ function ProviderPhoto({ name, size }: { name: string; size: number }) {
 }
 
 function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: () => void }) {
+  const nav = useNavigate()
   const toast = useToast()
+  usePublicDirectory()
+  const pubCfg = getProviderPublicSettings(provider.id)
   const { data, loading, setData } = useAsync(() => adminApi.providerProfile(provider.id), [provider.id])
+  const [isPublic, setIsPublic] = useState(pubCfg.isPublic)
+  const [marketplaceListed, setMarketplaceListed] = useState(pubCfg.marketplaceListed)
+  const [guestBookingEnabled, setGuestBookingEnabled] = useState(pubCfg.guestBookingEnabled)
+  const [acceptingNew, setAcceptingNew] = useState(pubCfg.acceptingNewPatients)
   const [preview, setPreview] = useState(false)
   const [lang, setLang] = useState('')
   const [edu, setEdu] = useState('')
   const [un, setUn] = useState({ from: '', to: '', reason: '' })
-  const [save, saving] = useAction((p: ProviderProfile) => adminApi.saveProviderProfile(p), { success: `${provider.name}'s profile saved and synced to the portal` })
+  const [save, saving] = useAction(async (p: ProviderProfile) => {
+    await updateProviderPublicSettings(provider.id, {
+      isPublic,
+      marketplaceListed: isPublic ? marketplaceListed : false,
+      guestBookingEnabled,
+      acceptingNewPatients: acceptingNew,
+      registration: p.registration,
+      bioOverride: p.bio,
+      feeOverride: p.fee,
+      languagesOverride: p.languages,
+      educationOverride: p.education,
+    }, true)
+    return adminApi.saveProviderProfile({ ...p, listed: isPublic })
+  }, { success: `${provider.name}'s profile & public visibility saved` })
   const set = (patch: Partial<ProviderProfile>) => data && setData({ ...data, ...patch })
   const setLoc = (i: number, patch: Partial<ProviderProfile['locations'][number]>) => data && set({ locations: data.locations.map((l, j) => (j === i ? { ...l, ...patch } : l)) })
 
@@ -213,12 +278,54 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
       width={680}
       title={<span className="flex items-center gap-3"><ProviderPhoto name={provider.name} size={40} /><span><span className="block">{provider.name}</span><span className="block text-[13px] font-normal text-muted">{provider.title} · {provider.specialty}</span></span></span>}
       footer={<>
-        <Button variant="secondary" icon={<Eye className="size-4" />} onClick={() => setPreview(true)} disabled={!data}>Preview public profile</Button>
+        <Button variant="ghost" icon={<ExternalLink className="size-4" />} onClick={() => nav(`/doctors/${provider.id}`)}>Open guest page</Button>
+        <Button variant="secondary" icon={<Eye className="size-4" />} onClick={() => setPreview(true)} disabled={!data}>Preview modal</Button>
         <Button loading={saving} disabled={!data} onClick={() => data && save(data)}>Save profile</Button>
       </>}
     >
       {loading || !data ? <SkeletonRows rows={6} /> : (
         <div className="space-y-8">
+          <section className="rounded-2xl border border-line bg-stone-50/70 p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-[14.5px]">
+                <Globe className="size-4 text-brand" />
+                Public profile & SaaS guest visibility
+              </div>
+              {isPublic ? <Badge tone="success" dot>Public</Badge> : <Badge tone="neutral"><Lock className="size-3" /> Internal only</Badge>}
+            </div>
+            <Toggle
+              checked={isPublic}
+              onChange={(v) => {
+                setIsPublic(v)
+                if (v && !marketplaceListed) setMarketplaceListed(true)
+              }}
+              label="Set profile as public"
+              description={`Show ${provider.name} to unauthenticated guests on ${ORG.domain}/doctors`}
+            />
+            {isPublic && (
+              <div className="pt-3 border-t border-line grid sm:grid-cols-2 gap-3">
+                <Toggle
+                  checked={marketplaceListed}
+                  onChange={setMarketplaceListed}
+                  label="Second Option Health network"
+                  description="Syndicate into multi-hospital SaaS search"
+                />
+                <Toggle
+                  checked={guestBookingEnabled}
+                  onChange={setGuestBookingEnabled}
+                  label="Guest online booking"
+                  description="Allow SMS-OTP booking without prior account"
+                />
+                <Toggle
+                  checked={acceptingNew}
+                  onChange={setAcceptingNew}
+                  label="Accepting new patients"
+                  description="Highlight availability for first-time visits"
+                />
+              </div>
+            )}
+          </section>
+
           <section>
             <SectionTitle icon={<PenLine />} title="Professional profile" />
             <div className="grid sm:grid-cols-2 gap-4">

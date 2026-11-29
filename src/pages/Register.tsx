@@ -40,7 +40,11 @@ export default function Register() {
     <div className="min-h-full bg-canvas">
       <header className="h-16 px-6 md:px-10 flex items-center justify-between bg-surface border-b border-line">
         <Link to="/" className="flex items-center gap-2.5"><BrandMark size={34} /><span className="font-semibold">{brand.short}</span></Link>
-        <div className="flex items-center gap-2"><ThemeToggle /><Link to="/" className="text-sm text-muted hover:text-ink">Already registered? <span className="text-brand font-semibold">Sign in</span></Link></div>
+        <div className="flex items-center gap-3">
+          <Link to="/doctors" className="text-sm font-medium text-ink/80 hover:text-brand">Find doctors</Link>
+          <ThemeToggle />
+          <Link to="/" className="text-sm text-muted hover:text-ink">Already registered? <span className="text-brand font-semibold">Sign in</span></Link>
+        </div>
       </header>
       <div className="max-w-2xl mx-auto px-5 py-10">
         <div className="flex items-center gap-2 mb-8 overflow-x-auto">
