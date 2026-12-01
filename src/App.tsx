@@ -18,6 +18,12 @@ const Referrals = lazy(() => import('./pages/console/Referrals'))
 const Support = lazy(() => import('./pages/console/Support'))
 const Billing = lazy(() => import('./pages/console/Billing'))
 const Orders = lazy(() => import('./pages/console/Orders'))
+const LabOrders = lazy(() => import('./pages/console/LabOrders'))
+const PharmacyOrders = lazy(() => import('./pages/console/PharmacyOrders'))
+const PartnerPortal = lazy(() => import('./pages/console/PartnerPortal'))
+const Approvals = lazy(() => import('./pages/console/Approvals'))
+const Credentials = lazy(() => import('./pages/console/Credentials'))
+const AppointmentOps = lazy(() => import('./pages/console/AppointmentOps'))
 const Memberships = lazy(() => import('./pages/console/Memberships'))
 const Knowledge = lazy(() => import('./pages/console/Knowledge'))
 const ContentReview = lazy(() => import('./pages/console/ContentReview'))
@@ -113,6 +119,12 @@ export default function App() {
           <Route path="support" element={<Support />} />
           <Route path="billing" element={<Billing />} />
           <Route path="orders" element={<Orders />} />
+          <Route path="lab-orders" element={<LabOrders />} />
+          <Route path="pharmacy-orders" element={<PharmacyOrders />} />
+          <Route path="partner" element={<PartnerPortal />} />
+          <Route path="approvals" element={<Approvals />} />
+          <Route path="credentials" element={<Credentials />} />
+          <Route path="attendance" element={<AppointmentOps />} />
           <Route path="memberships" element={<Memberships />} />
           <Route path="knowledge" element={<Knowledge />} />
           <Route path="content-review" element={<ContentReview />} />

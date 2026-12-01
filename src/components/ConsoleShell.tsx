@@ -2,24 +2,33 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity, BarChart3, Building, BrainCircuit, ClipboardCheck, ServerCog, Rocket, LockKeyhole, KeySquare, Gauge, Library, Settings2, ScrollText, Bell, BookOpenText, Building2, CalendarDays, ChevronDown, ChevronsUpDown, CreditCard, FileClock, Globe2,
-  HeartPulse, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, Palette, Pill, Search, Send, ShieldCheck, Sparkles, Stethoscope, Headset, UserCog, Mic, Tags, Users, Video, Crown, X,
+  HeartPulse, LayoutDashboard, FlaskConical, Certificate, UserCheck, CalendarCheck, Package, LogOut, Menu, MessageSquareText, Network, Palette, Pill, Search, Send, ShieldCheck, Sparkles, Stethoscope, Headset, UserCog, Mic, Tags, Users, Video, Crown, X,
 } from './icons'
 import { Avatar, Badge, Button, Card, Kbd, ThemeSegment, ThemeToggle } from './ui'
 import { MenuCatcher, MenuPanel, PageTransition } from './motion'
 import { RouteSkeleton } from './skeletons'
 import { MeridianLogoMark, SohLogoMark, VendorLogoMark } from './HospitalLogo'
-import { NETWORK_ROLES, OPERATOR, ROLE_USER, VENDOR, useAiOutage, useAsync, useBrand, useSession, useToast, type Role } from '../lib/hooks'
+import { NETWORK_ROLES, OPERATOR, PARTNER_ROLES, ROLE_USER, VENDOR, useAiOutage, useAsync, useBrand, useSession, useToast, type Role } from '../lib/hooks'
 import { supportOpenCount } from '../lib/mock/care'
 import { pendingReviewCountSync } from '../lib/mock/content'
+import { labReviewCount, rxReviewCount, LAB_USER, PHARMACY_USER } from '../lib/mock/orderTracking'
+import { pendingRegistrationCount } from '../lib/mock/access'
+import { ConnectivityPill, OfflineBanner, OfflineToggle } from './Offline'
+import { useOffline } from '../lib/mock/offline'
+import { Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { ago, cn } from '../lib/utils'
 import { ORG, PATIENTS } from '../lib/data'
 
-type BadgeKey = 'video' | 'messages' | 'monitoring' | 'support' | 'content'
-type NavItem = { to: string; label: string; icon: ReactNode; roles?: Role[]; badge?: BadgeKey; phase?: number }
+type BadgeKey = 'video' | 'messages' | 'monitoring' | 'support' | 'content' | 'labs' | 'rx' | 'approvals'
+type NavItem = { to: string; label: string; icon: ReactNode; roles?: Role[]; badge?: BadgeKey }
+const HOSPITAL_ROLES: Role[] = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge']
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'Home', items: [
-    { to: '/app', label: 'Overview', icon: <LayoutDashboard /> },
+    { to: '/app', label: 'Overview', icon: <LayoutDashboard />, roles: HOSPITAL_ROLES },
+  ] },
+  { section: 'Partner portal', items: [
+    { to: '/app/partner', label: 'Orders', icon: <Package />, roles: ['lab', 'pharmacy'] },
   ] },
   { section: 'Hospital network', items: [
     { to: '/app/tenants', label: 'Hospitals & licences', icon: <Building />, roles: ['operator', 'superadmin'] },
@@ -41,17 +50,21 @@ const NAV: { section: string; items: NavItem[] }[] = [
   ] },
   { section: 'Clinical', items: [
     { to: '/app/schedule', label: 'Schedule', icon: <CalendarDays />, roles: ['provider', 'admin', 'team', 'concierge'] },
+    { to: '/app/attendance', label: 'Attendance & waitlist', icon: <CalendarCheck />, roles: ['admin', 'team', 'concierge', 'provider'] },
     { to: '/app/patients', label: 'Patients', icon: <Users />, roles: ['provider', 'admin', 'team', 'concierge'] },
+    { to: '/app/approvals', label: 'Account approvals', icon: <UserCheck />, roles: ['team', 'admin'], badge: 'approvals' },
     { to: '/app/video', label: 'Video consults', icon: <Video />, roles: ['provider', 'team'], badge: 'video' },
     { to: '/app/messages', label: 'Text consults', icon: <MessageSquareText />, roles: ['provider'], badge: 'messages' },
     { to: '/app/monitoring', label: 'Remote monitoring', icon: <HeartPulse />, roles: ['provider', 'team', 'admin'], badge: 'monitoring' },
+    { to: '/app/lab-orders', label: 'Lab orders', icon: <FlaskConical />, roles: ['provider', 'admin', 'team', 'concierge'], badge: 'labs' },
+    { to: '/app/pharmacy-orders', label: 'Pharmacy orders', icon: <Pill />, roles: ['provider', 'admin', 'team', 'concierge'], badge: 'rx' },
     { to: '/app/referrals', label: 'Referrals & journeys', icon: <Send />, roles: ['provider', 'admin', 'team', 'concierge'] },
     { to: '/app/support', label: 'Support inbox', icon: <Headset />, roles: ['concierge', 'team', 'admin'], badge: 'support' },
   ] },
   { section: 'Commerce', items: [
     { to: '/app/billing', label: 'Billing & payments', icon: <CreditCard />, roles: ['admin', 'provider', 'team', 'management'] },
-    { to: '/app/orders', label: 'Pharmacy & labs', icon: <Pill />, roles: ['provider', 'concierge', 'admin', 'team'], phase: 2 },
-    { to: '/app/memberships', label: 'Membership plans', icon: <Crown />, roles: ['admin', 'concierge'], phase: 2 },
+    { to: '/app/orders', label: 'Partners & ordering', icon: <Package />, roles: ['concierge', 'admin'] },
+    { to: '/app/memberships', label: 'Membership plans', icon: <Crown />, roles: ['admin', 'concierge'] },
   ] },
   { section: 'Intelligence', items: [
     { to: '/app/scribe', label: 'AI Scribe studio', icon: <Mic />, roles: ['provider', 'admin'] },
@@ -64,6 +77,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
   ] },
   { section: 'Administration', items: [
     { to: '/app/team', label: 'Team & providers', icon: <UserCog />, roles: ['admin'] },
+    { to: '/app/credentials', label: 'Provider credentials', icon: <Certificate />, roles: ['admin'] },
     { to: '/app/organization', label: 'Organisation & services', icon: <Building2 />, roles: ['admin'] },
     { to: '/app/branding', label: 'Branding & website', icon: <Palette />, roles: ['admin'] },
     { to: '/app/interop', label: 'Health ID exchange', icon: <Network />, roles: ['admin', 'concierge', 'provider'] },
@@ -88,6 +102,7 @@ export function BrandMark({ size = 36, dark, className }: { size?: number; dark?
 
 export function ConsoleShell() {
   const { role, setRole } = useSession()
+  const { online } = useOffline()
   const { brand } = useBrand()
   const nav = useNavigate()
   const loc = useLocation()
@@ -105,15 +120,17 @@ export function ConsoleShell() {
   }, [])
 
   // Sidebar badges read the live store, so clearing the waiting room or an alert updates them.
-  const [counts, setCounts] = useState(() => ({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync() }))
+  const liveCounts = () => ({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync(), labs: labReviewCount(), rx: rxReviewCount(), approvals: pendingRegistrationCount() })
+  const [counts, setCounts] = useState(liveCounts)
   useEffect(() => {
-    const tick = () => setCounts({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync() })
+    const tick = () => setCounts(liveCounts())
     tick()
     const t = setInterval(tick, 2500)
     return () => clearInterval(t)
   }, [loc.pathname])
   const [aiDown] = useAiOutage()
-  const isNetwork = !!role && NETWORK_ROLES.includes(role)
+  const isPartner = !!role && PARTNER_ROLES.includes(role)
+  const isNetwork = (!!role && NETWORK_ROLES.includes(role)) || isPartner
   const [campusOpen, setCampusOpen] = useState(false)
   const [campus, setCampus] = useState<string>(() => { try { return sessionStorage.getItem('soh.campus') || ORG.locations[2].id } catch { return ORG.locations[2].id } })
   const toast = useToast()
@@ -131,8 +148,8 @@ export function ConsoleShell() {
           <button onClick={() => !isNetwork && setCampusOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={campusOpen} className="w-full flex items-center gap-3 p-2 -m-2 rounded-xl hover:bg-white/5 transition text-left cursor-pointer">
             {role === 'superadmin' ? <VendorLogoMark size={36} /> : role === 'operator' || role === 'callcentre' ? <SohLogoMark size={36} /> : <BrandMark dark />}
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' || role === 'callcentre' ? OPERATOR.name : brand.short}</span>
-              <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : role === 'callcentre' ? 'Contact centre · all hospitals' : campusName}</span>
+              <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' || role === 'callcentre' ? OPERATOR.name : role === 'lab' ? LAB_USER.org : role === 'pharmacy' ? PHARMACY_USER.org : brand.short}</span>
+              <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : role === 'callcentre' ? 'Contact centre · all hospitals' : isPartner ? `Partner of ${brand.short}` : campusName}</span>
             </span>
             <ChevronsUpDown className="size-4 text-white/60" />
           </button>
@@ -164,8 +181,7 @@ export function ConsoleShell() {
                     {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-brand" style={{ filter: 'brightness(1.5)' }} />}
                     {i.icon}
                     <span className="flex-1 truncate">{i.label}</span>
-                    {i.phase && <span className="text-[9.5px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-violet-400/15 text-violet-300">P{i.phase}</span>}
-                    {i.badge && counts[i.badge] > 0 && <span aria-label={`${counts[i.badge]} pending`} className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-brand text-[11px] font-semibold text-white" style={{ filter: 'brightness(1.15)' }}>{counts[i.badge]}</span>}
+                                        {i.badge && counts[i.badge] > 0 && <span aria-label={`${counts[i.badge]} pending`} className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-brand text-[11px] font-semibold text-white" style={{ filter: 'brightness(1.15)' }}>{counts[i.badge]}</span>}
                   </>
                 )}
               </NavLink>
@@ -205,14 +221,18 @@ export function ConsoleShell() {
           <div className="flex-1" />
           {aiDown
             ? <button onClick={() => nav('/app/scribe')} title="Simulated AI outage. Click to manage" className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-amber-50 border border-amber-200 text-[12.5px] font-medium text-amber-900 mr-1 cursor-pointer"><span className="size-2 rounded-full bg-amber-500 animate-pulse" /><span className="hidden sm:inline">AI degraded · manual mode</span><span className="sm:hidden">AI down</span></button>
-            : <span className="hidden xl:inline-flex items-center gap-2 text-[12.5px] text-muted mr-1"><span className="size-2 rounded-full bg-emerald-500 animate-pulse" /> All systems operational</span>}
+            : online && <span className="hidden xl:inline-flex items-center gap-2 text-[12.5px] text-muted mr-1"><span className="size-2 rounded-full bg-emerald-500 animate-pulse" /> All systems operational</span>}
+          <ConnectivityPill />
           <ThemeToggle />
           <Notifications />
           <UserMenu name={user.name} title={user.title} role={role ?? 'provider'} onSwitch={(r) => { setRole(r); nav(ROLE_USER[r].home) }} onSignOut={() => { setRole(null); nav('/') }} />
         </header>
+        <OfflineBanner />
         <main className="flex-1 overflow-y-auto scroll-thin">
           <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-6 md:py-8">
-            {restricted
+            {isPartner && loc.pathname === '/app'
+              ? <Navigate to="/app/partner" replace />
+              : restricted
               ? <Restricted label={restricted.label} />
               : skeletonPreview
                 ? <ContentFallback />
@@ -272,9 +292,9 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
         <ChevronDown className="size-4 text-muted hidden md:block" />
       </button>
       <MenuCatcher open={open} onClose={() => setOpen(false)} />
-      <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5">
+      <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5 max-h-[calc(100vh-5rem)] overflow-y-auto scroll-thin">
             <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: view as</div>
-            {(['operator', 'callcentre', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'patient', 'family', 'guest'] as Role[]).map((r) => (
+            {(['operator', 'callcentre', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'lab', 'pharmacy', 'patient', 'family', 'guest'] as Role[]).map((r) => (
               <button key={r} onClick={() => { setOpen(false); onSwitch(r) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm hover:bg-stone-50 cursor-pointer', r === role && 'bg-brand-50')}>
                 <Avatar name={ROLE_USER[r].name} size={28} />
                 <span className="flex-1 min-w-0"><span className="block font-medium truncate">{ROLE_USER[r].name}</span><span className="block text-[11.5px] text-muted truncate">{ROLE_USER[r].title}</span></span>
@@ -284,6 +304,8 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
             <div className="h-px bg-line my-1.5" />
             <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Appearance</div>
             <div className="px-2.5 pb-1.5"><ThemeSegment /></div>
+            <div className="h-px bg-line my-1.5" />
+            <OfflineToggle />
             <div className="h-px bg-line my-1.5" />
             <button onClick={onSignOut} className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"><LogOut className="size-4" /> Sign out</button>
       </MenuPanel>

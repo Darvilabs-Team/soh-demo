@@ -410,8 +410,8 @@ export const REVENUE_TREND = Array.from({ length: 12 }, (_, i) => {
 
 // ---------- orders ----------
 export const ORDERS: Order[] = [
-  { id: 'PH-88214', kind: 'pharmacy', patientId: 'u1', partner: 'MedPlus Pharmacy', items: ['Sacubitril/Valsartan 49/51 mg ×60', 'Bisoprolol 5 mg ×30', 'Dapagliflozin 10 mg ×30'], created: minsAgo(260), status: 'dispatched', eta: at(0, '18:30'), total: 6840 },
-  { id: 'LB-44102', kind: 'lab', patientId: 'u1', partner: 'Meridian Diagnostics', items: ['NT-proBNP', 'Renal function panel', 'Electrolytes'], created: minsAgo(30), status: 'confirmed', eta: at(1, '07:30'), total: 3900, homeCollection: true },
+  { id: 'PH-88214', kind: 'pharmacy', patientId: 'u1', partner: 'Sagarmatha Pharmacy', items: ['Sacubitril/Valsartan 49/51 mg ×60', 'Bisoprolol 5 mg ×30', 'Dapagliflozin 10 mg ×30', 'Metformin XR 1000 mg ×30', 'Atorvastatin 40 mg ×30'], created: minsAgo(250), status: 'dispatched', eta: at(0, '18:30'), total: 6840 },
+  { id: 'LB-44102', kind: 'lab', patientId: 'u1', partner: 'Precision Labs', items: ['NT-proBNP', 'Renal function panel', 'Electrolytes'], created: at(-1, '17:20'), status: 'processing', eta: at(0, '15:00'), total: 3900, homeCollection: true },
   { id: 'PH-88190', kind: 'pharmacy', patientId: 'u3', partner: 'Apollo Pharmacy', items: ['Insulin glargine 100 IU ×1', 'Metformin 1000 mg ×60'], created: at(-1, '16:00'), status: 'delivered', eta: at(0, '10:00'), total: 2780 },
   { id: 'LB-44090', kind: 'lab', patientId: 'u2', partner: 'Meridian Diagnostics', items: ['OGTT', 'CBC'], created: at(-1, '09:00'), status: 'processing', eta: at(0, '17:00'), total: 1450, homeCollection: true },
   { id: 'LB-44071', kind: 'lab', patientId: 'u12', partner: 'Precision Labs', items: ['ABG', 'Sputum culture'], created: at(-2, '11:20'), status: 'report-ready', eta: at(-1, '17:00'), total: 2600, homeCollection: false },

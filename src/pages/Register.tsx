@@ -5,6 +5,8 @@ import { Badge, Button, Checkbox, Field, Input, Select, ThemeToggle } from '../c
 import { BrandMark } from '../components/ConsoleShell'
 import { useBrand, useSession, useToast } from '../lib/hooks'
 import { recordPatientReferral, type ReferralSourceKind } from '../lib/mock/hospitalOps'
+import { submitRegistration } from '../lib/mock/access'
+import { Clock, IdCard, UserCheck } from '../components/icons'
 import { cn, sleep } from '../lib/utils'
 
 const STEPS = ['Account', 'Verify', 'About you', 'Health ID', 'Consent']
@@ -17,14 +19,14 @@ export default function Register() {
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({
-    phone: '+977 98010 22841',
-    email: 'rajesh.s@example.com',
-    first: 'Rajesh',
-    last: 'Shrestha',
-    dob: '1968-03-14',
-    sex: 'M',
+    phone: '+977 98415 63027',
+    email: 'sushila.tamang@example.com',
+    first: 'Sushila',
+    last: 'Tamang',
+    dob: '1979-06-22',
+    sex: 'F',
     lang: 'English',
-    city: 'Kathmandu',
+    city: 'Bhaktapur',
     nhid: '',
     refSource: 'hospital' as ReferralSourceKind,
     refName: 'Dr. Dipak Gurung',
@@ -35,6 +37,7 @@ export default function Register() {
   const [consents, setConsents] = useState({ terms: false, privacy: false, tele: false, ai: true, marketing: false })
   const [signed, setSigned] = useState(false)
   const [nhidState, setNhidState] = useState<'idle' | 'checking' | 'linked'>('idle')
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const next = async () => {
@@ -50,9 +53,10 @@ export default function Register() {
         referrerCode: form.refSource !== 'self' ? form.refCode.trim() || undefined : undefined,
         enrolledAt: new Date().toISOString(),
       })
-      toast.success('Account created — welcome to ' + brand.short)
-      setRole('patient')
-      nav('/portal')
+      const age = Math.floor((Date.now() - new Date(form.dob).getTime()) / (365.25 * 864e5))
+      const id = await submitRegistration({ name: `${form.first} ${form.last}`.trim(), age, sex: form.sex === 'F' ? 'F' : 'M', phone: form.phone, email: form.email, city: form.city, nhid: nhidState === 'linked' })
+      setPendingId(id)
+      toast.success('Registration received · pending nurse approval')
       return
     }
     setStep((s) => s + 1)
@@ -73,8 +77,8 @@ export default function Register() {
         <div className="flex items-center gap-2 mb-8 overflow-x-auto">
           {STEPS.map((s, i) => (
             <div key={s} className="flex items-center gap-2 shrink-0">
-              <span className={cn('size-7 rounded-full grid place-items-center text-[12px] font-semibold transition', i < step ? 'bg-brand text-white' : i === step ? 'bg-panel text-white' : 'bg-surface border border-line text-muted')}>
-                {i < step ? <Check className="size-3.5" /> : i + 1}
+              <span className={cn('size-7 rounded-full grid place-items-center text-[12px] font-semibold transition', i < step || pendingId ? 'bg-brand text-white' : i === step ? 'bg-panel text-white' : 'bg-surface border border-line text-muted')}>
+                {i < step || pendingId ? <Check className="size-3.5" /> : i + 1}
               </span>
               <span className={cn('text-[13px] font-medium', i === step ? 'text-ink' : 'text-muted')}>{s}</span>
               {i < STEPS.length - 1 && <span className="w-6 h-px bg-line" />}
@@ -82,6 +86,28 @@ export default function Register() {
           ))}
         </div>
 
+        {pendingId ? (
+          <div className="bg-surface rounded-3xl border border-line shadow-card p-6 md:p-8 animate-fade-up">
+            <span className="size-12 rounded-2xl bg-amber-50 text-amber-700 grid place-items-center"><Clock className="size-6" /></span>
+            <h1 className="font-display text-[28px] font-semibold mt-4">Thanks, {form.first}. We’re checking your details.</h1>
+            <p className="text-muted mt-1.5">Your account is <b className="text-ink font-semibold">pending approval</b>. A nurse at {brand.short} confirms every new account before it can be used for care — usually within 2 working hours.</p>
+            <div className="mt-6 rounded-2xl border border-line divide-y divide-line">
+              {[
+                [<Check className="size-4 text-emerald-600" />, 'Phone and email verified', 'Done'],
+                [<IdCard className="size-4 text-emerald-600" />, 'ID document received', 'Done'],
+                [<UserCheck className="size-4 text-amber-600" />, 'Nurse review', 'In progress'],
+              ].map(([icon, l, st]) => (
+                <div key={l as string} className="flex items-center gap-3 px-4 py-3 text-[13.5px]"><span className="shrink-0">{icon}</span><span className="flex-1">{l}</span><span className="text-[12.5px] text-muted">{st}</span></div>
+              ))}
+            </div>
+            <p className="text-[13px] text-muted mt-4">Until then you can browse doctors and services. We’ll send an SMS to {form.phone} as soon as your account is approved. Reference <span className="font-mono text-ink">{pendingId}</span>.</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button onClick={() => { setRole('team'); nav(`/app/approvals?open=${pendingId}`) }} icon={<ShieldCheck className="size-4" />}>Open the nurse’s queue</Button>
+              <Button variant="secondary" onClick={() => nav('/doctors')}>Browse doctors</Button>
+            </div>
+            <p className="text-[12px] text-muted mt-3">Demo: the first button switches to Grace Thomas (Nurse) with this application open.</p>
+          </div>
+        ) : (
         <div key={step} className="bg-surface rounded-3xl border border-line shadow-card p-6 md:p-8 animate-fade-up">
           {step === 0 && (
             <>
@@ -191,7 +217,7 @@ export default function Register() {
           {step === 4 && (
             <>
               <h1 className="font-display text-[30px] font-semibold">Terms & consent</h1>
-              <p className="text-muted mt-1">Please review and sign. Version 4.2 · effective 1 Oct</p>
+              <p className="text-muted mt-1">Please review and sign. Terms v3.2 · privacy notice v2.8</p>
               <div className="mt-6 space-y-3">
                 <Checkbox checked={consents.terms} onChange={(v) => setConsents((c) => ({ ...c, terms: v }))} label={<span>I agree to the <a className="text-brand font-medium">Terms of Service</a></span>} />
                 <Checkbox checked={consents.privacy} onChange={(v) => setConsents((c) => ({ ...c, privacy: v }))} label={<span>I have read the <a className="text-brand font-medium">Privacy Notice</a> (HIPAA & GDPR)</span>} />
@@ -214,6 +240,7 @@ export default function Register() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   )

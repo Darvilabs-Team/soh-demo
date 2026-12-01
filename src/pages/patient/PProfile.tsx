@@ -13,6 +13,7 @@ import { useAction, useLang, useToast, type LangLabel } from '../../lib/hooks'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 import { useExitValue } from '../../components/motion'
+import { PURPOSES, setConsent, useConsents } from '../../lib/mock/access'
 
 type Tab = 'personal' | 'prefs' | 'privacy' | 'security' | 'nhid'
 const me = PATIENTS.find((p) => p.id === 'u1')!
@@ -35,7 +36,7 @@ export default function PProfile() {
       <Tabs<Tab> value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'personal', label: 'Personal info' }, { id: 'prefs', label: 'Language & notifications' }, { id: 'privacy', label: 'Privacy & consents' }, { id: 'security', label: 'Security' }, { id: 'nhid', label: 'Health ID' }]} />
       {tab === 'personal' && <Personal name={name} />}
       {tab === 'prefs' && <Prefs />}
-      {tab === 'privacy' && <Privacy />}
+      {tab === 'privacy' && <Privacy proxy={isFamilyManager ? 'Kamala Shrestha (proxy)' : null} />}
       {tab === 'security' && <Security />}
       {tab === 'nhid' && <HealthId />}
     </div>
@@ -185,9 +186,8 @@ function Prefs() {
 }
 
 // ------------------------------------------------------------------ Privacy
-function Privacy() {
+function Privacy({ proxy }: { proxy: string | null }) {
   const [view, setView] = useState<(typeof M.CONSENTS)[number] | null>(null)
-  const [sharing, setSharing] = useState({ research: false, nhid: true, insurer: true, family: true, analytics: false })
   const [del, setDel] = useState(false)
   const [reason, setReason] = useState('')
   const [delDone, setDelDone] = useState<string | null>(null)
@@ -209,14 +209,7 @@ function Privacy() {
         </div>
       </Card>
       <div className="space-y-6">
-        <Card className="animate-fade-up">
-          <CardHeader title="Data sharing" subtitle="You decide who sees your health data" icon={<ShieldCheck />} />
-          <div className="px-5 pb-5 space-y-3">
-            {([['nhid', 'National Health ID exchange', 'Let hospitals you visit request your records (you approve each one)'], ['family', 'Family delegated access', 'Kamala Shrestha can view records, book and pay'], ['insurer', 'Share bills with insurer', 'Shikhar Insurance · for cashless claims'], ['research', 'Anonymised research', 'De-identified data for heart failure research'], ['analytics', 'Product improvement analytics', 'Usage data to improve the app']] as const).map(([k, l, d]) => (
-              <div key={k} className="rounded-xl border border-line px-4 py-3"><Toggle checked={sharing[k]} onChange={(v) => { setSharing({ ...sharing, [k]: v }); toast.info(`${l} ${v ? 'enabled' : 'disabled'} · consent updated`) }} label={l} description={d} /></div>
-            ))}
-          </div>
-        </Card>
+        <ConsentCentre proxy={proxy} />
         <Card className="p-5 animate-fade-up">
           <div className="flex flex-col sm:flex-row gap-3">
             <Button variant="secondary" className="flex-1" loading={exporting} icon={<Download className="size-4" />} onClick={() => exp()}>Download my data</Button>
@@ -256,6 +249,56 @@ function Privacy() {
         )}
       </Modal>
     </div>
+  )
+}
+
+// ------------------------------------------------------------------ Consent centre (SRS 3.25)
+function ConsentCentre({ proxy }: { proxy: string | null }) {
+  const toast = useToast()
+  const { app } = useLang()
+  const [ne, setNe] = useState(app === 'नेपाली')
+  const { state, history } = useConsents('u1')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [log, setLog] = useState(false)
+  return (
+    <Card className="animate-fade-up">
+      <CardHeader title={ne ? 'सहमति' : 'Your consents'} subtitle={proxy ? 'Changes are recorded as made by you on Rajesh’s behalf' : 'Change any of these at any time. Your care team sees the change immediately.'} icon={<ShieldCheck />}
+        action={<div className="inline-flex rounded-lg border border-line p-0.5 text-[12px]">{(['EN', 'नेपाली'] as const).map((l, i) => <button key={l} onClick={() => setNe(i === 1)} className={cn('px-2 h-6 rounded-md cursor-pointer', ne === (i === 1) ? 'bg-ink text-surface font-medium' : 'text-muted')}>{l}</button>)}</div>} />
+      <div className="px-5 pb-2 space-y-2.5">
+        {PURPOSES.map((x) => {
+          const c = state[x.id]
+          return (
+            <div key={x.id} className={cn('rounded-xl border border-line px-4 py-3', busy === x.id && 'opacity-60')}>
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium">{ne ? x.ne : x.title}</div>
+                  <div className="text-[12.5px] text-muted mt-0.5 leading-relaxed">{ne ? x.bodyNe : x.body}</div>
+                  <div className="text-[11.5px] text-muted mt-1">{c.granted ? 'Agreed' : 'Not agreed'} {fmtDate(c.at)} · {c.by}</div>
+                </div>
+                {x.required ? <Badge tone="neutral" className="shrink-0">Needed for care</Badge> : (
+                  <div className={cn('shrink-0', busy && 'pointer-events-none')}>
+                    <Toggle checked={c.granted} onChange={async (v) => {
+                      setBusy(x.id)
+                      await setConsent('u1', x.id, v, proxy ?? 'Rajesh Kumar Shrestha', proxy ? 'Family account' : 'Patient app')
+                      setBusy(null)
+                      toast.success(`${x.title}: ${v ? 'consent given' : 'consent withdrawn'} · confirmation sent by SMS`)
+                    }} />
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="px-5 py-3 border-t border-line mt-3">
+        <button onClick={() => setLog((l) => !l)} className="text-[12.5px] font-medium text-brand cursor-pointer">{log ? 'Hide' : 'View'} consent history</button>
+        {log && (
+          <ul className="mt-2 space-y-1.5 text-[12.5px]">
+            {history.map((h, i) => <li key={i} className="flex gap-3"><span className="text-muted tabular-nums w-20 shrink-0">{fmtDate(h.at, { day: 'numeric', month: 'short', year: '2-digit' })}</span><span>{PURPOSES.find((p) => p.id === h.purpose)!.title} · {h.granted ? 'agreed' : 'withdrawn'} by {h.by}</span></li>)}
+          </ul>
+        )}
+      </div>
+    </Card>
   )
 }
 

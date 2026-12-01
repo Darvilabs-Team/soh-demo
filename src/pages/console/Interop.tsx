@@ -8,6 +8,7 @@ import {
   Avatar, Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Select, Skeleton, SkeletonRows, Stat,
   StatusBadge, Table, Tabs, Td,
 } from '../../components/ui'
+import { useConsents } from '../../lib/mock/access'
 import { api } from '../../lib/api'
 import { DOCUMENTS, PATIENTS } from '../../lib/data'
 import { useAction, useAsync, useSession, useToast } from '../../lib/hooks'
@@ -360,6 +361,7 @@ function ShareModal({ open, onClose, onDone }: { open: boolean; onClose: () => v
   useEffect(() => { if (!open) setResult(null) }, [open])
   const [run, pending] = useAction((p: string, i: string[], f: string) => api.nhidShare(p, i, f), { success: (r) => `Records shared · consent ${r.consentId}` })
   const p = patientOf(pid)
+  const nhidConsent = useConsents(pid).state.nhid
   return (
     <Modal
       open={open}
@@ -367,7 +369,7 @@ function ShareModal({ open, onClose, onDone }: { open: boolean; onClose: () => v
       size="lg"
       title="Share records"
       subtitle="Push records to another facility under the patient's consent. Access expires automatically."
-      footer={result ? <Button onClick={onClose}>Done</Button> : <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={pending} disabled={!items.length} icon={<Upload className="size-4" />} onClick={async () => {
+      footer={result ? <Button onClick={onClose}>Done</Button> : <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={pending} disabled={!items.length || !nhidConsent.granted} icon={<Upload className="size-4" />} onClick={async () => {
         const r = await run(pid, items, facility)
         const res = await recordExchange(
           { event: `Pushed ${items.length} records (FHIR R4 bundle)`, actor: 'You', facility, records: items.length, direction: 'out' },
@@ -405,6 +407,7 @@ function ShareModal({ open, onClose, onDone }: { open: boolean; onClose: () => v
               ))}
             </div>
           </div>
+          {!nhidConsent.granted && <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12.5px] text-amber-900 flex gap-2"><Lock className="size-4 shrink-0 mt-px" /><span>{p.name.split(' ')[0]} has not agreed to sharing through the National Health ID ({nhidConsent.by}, {new Date(nhidConsent.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}). Records can’t be pushed until they give consent in the patient app or at the desk.</span></div>}
           <div className="flex items-center gap-2 text-[12.5px] text-muted"><Lock className="size-3.5" /> Encrypted end-to-end · {p.name.split(' ')[0]} is notified and can revoke access at any time.</div>
         </div>
       )}

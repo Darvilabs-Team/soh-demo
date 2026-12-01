@@ -62,7 +62,7 @@ export function fnvHex(seed: string, len = 64) {
 // Who is acting right now (mirrors the signed-in demo role)
 const ROLE_META: Record<string, [string, string]> = {
   superadmin: ['Vendor super-admin', '52.66.14.201'], operator: ['Network operator', '103.69.124.10'], callcentre: ['Contact-centre agent', '103.69.124.40'], management: ['Management', '10.12.1.4'], provider: ['Provider', '10.12.4.22'], admin: ['Practice Admin', '10.12.1.8'],
-  team: ['Team User', '10.12.4.31'], concierge: ['Concierge', '10.12.6.14'], patient: ['Patient', '27.34.18.102'], family: ['Family manager', '27.34.18.102'], guest: ['Guest', '103.10.28.7'],
+  team: ['Team User', '10.12.4.31'], concierge: ['Concierge', '10.12.6.14'], lab: ['Reference laboratory', '202.51.74.18'], pharmacy: ['Partner pharmacy', '202.51.80.41'], patient: ['Patient', '27.34.18.102'], family: ['Family manager', '27.34.18.102'], guest: ['Guest', '103.10.28.7'],
 }
 const orgOf = (r: Role): AuditX['org'] => (r === 'superadmin' ? 'vendor' : r === 'operator' || r === 'callcentre' ? 'operator' : undefined)
 export function currentActor() {

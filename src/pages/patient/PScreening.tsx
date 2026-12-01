@@ -16,15 +16,15 @@ const SCAN_SECONDS = 30
 
 export default function PScreening() {
   const { member } = usePortalMember()
-  const [tab, setTab] = useState<Tab>('vitals')
+  // Camera-based vitals were removed from scope in the MedsNepal SRS; only the skin & oral review remains.
+  const tab: Tab = 'image'
   return (
     <div>
       <PageHeader eyebrow={<span className="inline-flex items-center gap-1.5 text-ai"><Sparkles className="size-3.5" />AI health scan</span>}
         title={member.relation === 'Self' ? 'Quick health check' : `Health check for ${member.name.split(' ')[0]}`}
-        subtitle="Measure vital signs with your phone camera in 30 seconds, or get an AI review of a skin or mouth concern."
-        actions={<Segmented<Tab> value={tab} onChange={setTab} options={[{ id: 'vitals', label: <><HeartPulse className="size-4" />Camera vitals</> }, { id: 'image', label: <><ScanFace className="size-4" />Skin & oral</> }]} />} />
+        subtitle="Get an AI review of a skin or mouth concern from a photo. A clinician checks anything that needs attention." />
       <Disclaimer />
-      <div className="mt-5" key={tab}>{tab === 'vitals' ? <VitalsScan /> : <ImageScan />}</div>
+      <div className="mt-5" key={tab}><ImageScan /></div>
     </div>
   )
 }

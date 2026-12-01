@@ -39,6 +39,8 @@ const ACTORS: Record<string, [string, string, string]> = {
   admin: ['Anil Basnet', 'Practice Admin', '10.12.1.8'],
   team: ['Grace Thomas', 'Team User', '10.12.4.31'],
   concierge: ['Sunita Maharjan', 'Concierge', '10.12.6.14'],
+  lab: ['Rina Tamang (Precision Labs)', 'Reference laboratory', '202.51.74.18'],
+  pharmacy: ['Bishnu Karki (Sagarmatha Pharmacy)', 'Partner pharmacy', '202.51.80.41'],
   patient: ['Rajesh Kumar Shrestha', 'Patient', '27.34.18.102'],
   family: ['Kamala Shrestha', 'Family manager', '27.34.18.102'],
   guest: ['Dr. Nikhil Batra', 'Guest', '103.10.28.7'],

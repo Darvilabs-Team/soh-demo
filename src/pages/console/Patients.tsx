@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, Ban, Building2, Check, CheckCircle2, ChevronRight, Download, Eraser, FileSpreadsheet, Fingerprint, HeartPulse,
-  Mail, MessageSquare, Search, ShieldAlert, Stethoscope, Tag, Upload, UserPlus, Users, UserRoundCog, X, AlertTriangle, SlidersHorizontal, Sparkles, Crown,
+  Lock, Mail, MessageSquare, Search, ShieldAlert, Stethoscope, Tag, Upload, UserPlus, Users, UserRoundCog, X, AlertTriangle, SlidersHorizontal, Sparkles, Crown,
 } from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Progress, Select, SkeletonRows, Stat, StatusBadge, Toggle,
 } from '../../components/ui'
+import { RESTRICTED } from '../../lib/mock/access'
 import { api } from '../../lib/api'
 import { type Patient, type Provider } from '../../lib/data'
 import { brandSlug, useAsync, useSession, useToast } from '../../lib/hooks'
@@ -191,7 +192,7 @@ export default function Patients() {
                         <div className="flex items-center gap-3 min-w-[220px]">
                           <Avatar name={p.name} size={36} />
                           <div className="min-w-0">
-                            <div className="font-medium text-ink flex items-center gap-1.5">{p.name}{fresh === p.id && <Badge tone="success">New</Badge>}</div>
+                            <div className="font-medium text-ink flex items-center gap-1.5">{p.name}{RESTRICTED[p.id] && <span title="Restricted record · care team only"><Lock className="size-3.5 text-muted" /></span>}{fresh === p.id && <Badge tone="success">New</Badge>}</div>
                             <div className="text-[12px] text-muted tabular-nums flex items-center gap-1.5 flex-wrap">
                               <span>{p.mrn} · {p.city}</span>
                               {ref && ref.source !== 'self' && (

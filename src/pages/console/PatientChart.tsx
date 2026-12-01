@@ -3,11 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Activity, AlertTriangle, ArrowLeft, BadgeCheck, Building2, CalendarPlus, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Copy, Crown, Download, FileText,
-  FlaskConical, Fingerprint, HeartPulse, Loader2, Mail, MessageSquareText, Pencil, Phone, Pill, Plus, Receipt, RefreshCw, Search, Send, ShieldAlert,
+  FlaskConical, Fingerprint, HeartPulse, Loader2, Lock, Mail, MessageSquareText, Pencil, Phone, Pill, Plus, Receipt, RefreshCw, Search, Send, ShieldAlert,
   Sparkles, Stethoscope, Trash2, Upload, Users, Video, X, Droplet, Footprints, Scale, Wind, Gauge, MapPin, Ban, ExternalLink, ListChecks,
 } from '../../components/icons'
 import {
-  AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, PhaseBadge, Progress,
+  AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, Drawer, EmptyState, Field, HumanReviewNote, Input, Modal, Progress,
   Segmented, Select, Skeleton, SkeletonRows, StatusBadge, Table, Tabs, Td, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -16,14 +16,17 @@ import { useAsync, useSession, useToast } from '../../lib/hooks'
 import { cn, fmtDate, fmtDay, fmtTime, money, ago } from '../../lib/utils'
 import {
   CARE_TEAM, DOC_EXTRACTS, DRUGS, LAB_PANELS, LAB_TRENDS, NOTE_TEMPLATES, QUESTIONNAIRES, QUESTIONNAIRE_RESULTS, aiPatientSummary, assignQuestionnaire,
-  checkInteractions, deletePatient, exportRecord, orderLab, savePatientSettings, saveNote, signPrescription, uploadDocument, CATEGORIES,
+  deletePatient, exportRecord, orderLab, savePatientSettings, saveNote, signPrescription, uploadDocument, CATEGORIES,
 } from '../../lib/mock/patients'
 import { getPatientReferral, useHospitalOps } from '../../lib/mock/hospitalOps'
 import { ClinicianGoalsCard } from './MonitoringPatient'
 import { SignaturePad } from './Patients'
 import { BodyTwinWorkspace } from '../../components/BodyTwinWorkspace'
+import { BreakGlassBanner, CarePlanTab, ClinicalLists, ConsentCard, RestrictedGate, useRestriction } from './chart/Clinical'
+import { ALERT_TYPE_LABEL, OVERRIDE_REASONS, SAFETY_SOURCE, drugSafetyCheck, recordOverride, useClinicalLists, type SafetyAlert } from '../../lib/mock/clinicalLists'
+import { enqueue, isOffline } from '../../lib/mock/offline'
 
-type Tab = 'overview' | 'twin' | 'encounters' | 'rx' | 'labs' | 'documents' | 'monitoring' | 'billing' | 'referrals' | 'questionnaires' | 'settings'
+type Tab = 'overview' | 'lists' | 'careplan' | 'twin' | 'encounters' | 'rx' | 'labs' | 'documents' | 'monitoring' | 'billing' | 'referrals' | 'questionnaires' | 'settings'
 type Records = Awaited<ReturnType<typeof api.patientRecords>>
 type Note = Records['notes'][number] & { soap?: { S: string; O: string; A: string; P: string } }
 type Rx = Records['prescriptions'][number]
@@ -45,6 +48,7 @@ export default function PatientChart() {
   const { data: p, loading, setData: setP } = useAsync(() => api.patient(id), [id])
   const rec = useAsync(() => api.patientRecords(id), [id])
   const [tab, setTab] = useState<Tab>('overview')
+  const gate = useRestriction(id)
   const [modal, setModal] = useState<null | 'nhid' | 'book' | 'refer' | 'rx' | 'lab' | 'note'>(null)
   const [notes, setNotes] = useState<Note[]>([])
   const [rxs, setRxs] = useState<Rx[]>([])
@@ -53,6 +57,17 @@ export default function PatientChart() {
 
   if (loading) return <ChartSkeleton />
   if (!p) return <Card><EmptyState icon={<Users />} title="Patient not found" action={<Button onClick={() => nav('/app/patients')}>Back to patients</Button>} /></Card>
+  if (gate.locked) return (
+    <div>
+      <button onClick={() => nav('/app/patients')} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink mb-4 cursor-pointer"><ArrowLeft className="size-4" /> All patients</button>
+      <Card className="p-5 flex items-center gap-4 mb-5">
+        <Avatar name={p.name} size={52} />
+        <div className="min-w-0 flex-1"><div className="font-display text-[22px] font-semibold leading-tight">{p.name}</div><div className="text-[13px] text-muted tabular-nums">{p.mrn} · {p.age} y · {p.sex === 'F' ? 'Female' : 'Male'}</div></div>
+        <Badge tone="neutral"><Lock className="size-3" /> Restricted</Badge>
+      </Card>
+      <RestrictedGate p={p} />
+    </div>
+  )
 
   const r = rec.data
   const upcoming = (r?.appointments ?? []).filter((a) => new Date(a.start).getTime() > Date.now() - 3600000 && a.status !== 'cancelled' && a.status !== 'completed').sort((a, b) => a.start.localeCompare(b.start))
@@ -60,10 +75,12 @@ export default function PatientChart() {
 
   const tabs: { id: Tab; label: ReactNode; count?: number }[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'twin', label: '3D Body Twin' },
+    { id: 'lists', label: 'Clinical lists' },
     { id: 'encounters', label: 'Encounters & notes', count: notes.length },
     { id: 'rx', label: 'Prescriptions', count: rxs.length },
     { id: 'labs', label: 'Labs', count: r?.labs.length },
+    { id: 'careplan', label: 'Care plan' },
+    { id: 'twin', label: '3D Body Twin' },
     { id: 'documents', label: 'Documents', count: docs.length },
     { id: 'monitoring', label: 'Monitoring' },
     { id: 'billing', label: 'Billing', count: r?.invoices.length },
@@ -75,6 +92,7 @@ export default function PatientChart() {
   return (
     <div>
       <button onClick={() => nav('/app/patients')} className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-ink mb-4 cursor-pointer"><ArrowLeft className="size-4" /> All patients</button>
+      <BreakGlassBanner pid={p.id} />
       <Header p={p} onLink={() => setModal('nhid')} actions={{
         video: startVideo, text: () => nav('/app/messages'), book: () => setModal('book'), refer: () => setModal('refer'),
         rx: () => { setTab('rx'); setModal('rx') }, lab: () => { setTab('labs'); setModal('lab') },
@@ -86,6 +104,8 @@ export default function PatientChart() {
         {!r ? <Card><SkeletonRows rows={6} /></Card> : (
           <>
             {tab === 'overview' && <Overview p={p} r={r} rxs={rxs} upcoming={upcoming} onTab={setTab} />}
+            {tab === 'lists' && <ClinicalLists p={p} />}
+            {tab === 'careplan' && <CarePlanTab p={p} />}
             {tab === 'twin' && <BodyTwinWorkspace mode="clinician" patientId={p.id} initialSex={p.sex === 'F' ? 'F' : 'M'} patientName={p.name} />}
             {tab === 'encounters' && <Encounters notes={notes} onNew={() => setModal('note')} />}
             {tab === 'rx' && <Prescriptions rxs={rxs} onNew={() => setModal('rx')} />}
@@ -123,6 +143,7 @@ function ChartSkeleton() {
 // ---------------- Header ----------------
 function Header({ p, onLink, actions, role }: { p: Patient; onLink: () => void; actions: Record<'video' | 'text' | 'book' | 'refer' | 'rx' | 'lab', () => void>; role: string | null }) {
   const toast = useToast()
+  const allergies = useClinicalLists(p.id).allergies.map((a) => a.allergen)
   const qa: [string, ReactNode, () => void, boolean?][] = [
     ['Start video', <Video className="size-4" />, actions.video],
     ['Text', <MessageSquareText className="size-4" />, actions.text],
@@ -150,7 +171,7 @@ function Header({ p, onLink, actions, role }: { p: Patient; onLink: () => void; 
               <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{p.city}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {p.allergies.length ? p.allergies.map((a) => <span key={a} className="inline-flex items-center gap-1 h-6 px-2 rounded-md text-[12px] font-semibold bg-rose-600 text-white"><ShieldAlert className="size-3" /> {a}</span>)
+              {allergies.length ? allergies.map((a) => <span key={a} className="inline-flex items-center gap-1 h-6 px-2 rounded-md text-[12px] font-semibold bg-rose-600 text-white"><ShieldAlert className="size-3" /> {a}</span>)
                 : <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md text-[12px] font-medium bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">NKDA</span>}
               {p.conditions.map((c) => <Badge key={c}>{c}</Badge>)}
             </div>
@@ -214,10 +235,13 @@ function Sparkline({ data, id, color = 'var(--brand)' }: { data: { date: string;
 const VITAL_ICONS: Record<string, ReactNode> = { weight: <Scale />, systolic: <Gauge />, heartRate: <HeartPulse />, spo2: <Wind />, glucose: <Droplet />, steps: <Footprints /> }
 function Overview({ p, r, rxs, upcoming, onTab }: { p: Patient; r: Records; rxs: Rx[]; upcoming: Records['appointments']; onTab: (t: Tab) => void }) {
   const tr = rpmFor(p.id).trackers
-  const meds = rxs.filter((x) => x.status === 'active').flatMap((x) => x.items)
+  const lists = useClinicalLists(p.id)
+  const meds = lists.meds.filter((m) => m.status === 'active')
+  const problems = lists.problems.filter((x) => x.status !== 'resolved')
+  void rxs
   return (
     <div className="grid xl:grid-cols-3 gap-5">
-      <div className="xl:col-span-2 space-y-5">
+      <div className="xl:col-span-2 space-y-5 min-w-0">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {(Object.keys(tr) as (keyof typeof tr)[]).map((k) => {
             const t = tr[k]
@@ -246,29 +270,29 @@ function Overview({ p, r, rxs, upcoming, onTab }: { p: Patient; r: Records; rxs:
         <ClinicianGoalsCard patientId={p.id} patientName={p.name} />
         <div className="grid md:grid-cols-2 gap-5">
           <Card>
-            <CardHeader title="Active problems" icon={<ClipboardList />} subtitle={`${p.conditions.length} on problem list`} />
+            <CardHeader title="Active problems" icon={<ClipboardList />} subtitle={`${problems.length} on problem list`} action={<button onClick={() => onTab('lists')} className="text-[12.5px] font-medium text-brand cursor-pointer">Manage</button>} />
             <div className="px-5 pb-5 space-y-2">
-              {p.conditions.map((c, i) => (
-                <div key={c} className="flex items-center gap-3 py-1.5">
-                  <span className={cn('size-2 rounded-full', i === 0 && p.risk === 'high' ? 'bg-rose-500' : 'bg-brand')} />
-                  <span className="flex-1 text-[13.5px] font-medium">{c}</span>
-                  <span className="text-[11.5px] font-mono text-muted">{ICD_GUESS[c] ?? 'Z00.00'}</span>
+              {problems.map((c) => (
+                <div key={c.id} className="flex items-center gap-3 py-1.5">
+                  <span className={cn('size-2 rounded-full shrink-0', c.status === 'active' ? 'bg-amber-500' : 'bg-brand')} />
+                  <span className="flex-1 text-[13.5px] font-medium">{c.name}</span>
+                  <span className="text-[11.5px] font-mono text-muted">{c.icd}</span>
                 </div>
               ))}
-              {!p.conditions.length && <p className="text-[13px] text-muted">No active problems recorded.</p>}
+              {!problems.length && <p className="text-[13px] text-muted">No active problems recorded.</p>}
             </div>
           </Card>
           <Card>
-            <CardHeader title="Current medications" icon={<Pill />} subtitle={`${meds.length} active`} action={<button onClick={() => onTab('rx')} className="text-[12.5px] font-medium text-brand cursor-pointer">View all</button>} />
+            <CardHeader title="Current medications" icon={<Pill />} subtitle={`${meds.length} active`} action={<button onClick={() => onTab('lists')} className="text-[12.5px] font-medium text-brand cursor-pointer">View all</button>} />
             <div className="px-5 pb-5 divide-y divide-line">
               {meds.slice(0, 5).map((m) => (
-                <div key={m.drug} className="py-2"><div className="text-[13.5px] font-medium">{m.drug} <span className="text-muted font-normal">{m.strength}</span></div><div className="text-[12px] text-muted">{m.dose} · {m.freq}</div></div>
+                <div key={m.id} className="py-2"><div className="text-[13.5px] font-medium">{m.drug}</div><div className="text-[12px] text-muted">{m.dose} · {m.freq}</div></div>
               ))}
             </div>
           </Card>
         </div>
       </div>
-      <div className="space-y-5">
+      <div className="space-y-5 min-w-0">
         <Card>
           <CardHeader title="Upcoming appointments" icon={<CalendarPlus />} />
           <div className="px-5 pb-5 space-y-2">
@@ -408,8 +432,11 @@ function NoteModal({ open, onClose, p, onSaved }: { open: boolean; onClose: () =
   useEffect(() => { if (open) { setTpl(tpls[0]); setSoap(NOTE_TEMPLATES[tpls[0]]); setTitle('') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async (sign: boolean) => {
     setBusy(sign ? 'sign' : 'draft')
-    const r = await saveNote(p.id)
+    const offline = isOffline()
+    if (offline) enqueue({ kind: 'note', label: `${sign ? 'Signed note' : 'Draft note'} · ${title || tpl}`, patientId: p.id, priority: 'clinical' })
+    const r = offline ? { id: `n-local-${Date.now()}` } : await saveNote(p.id)
     setBusy(null)
+    if (offline) { onSaved({ id: r.id, patientId: p.id, date: new Date().toISOString(), provider: 'p1', type: tpl.includes('text') ? 'Advice note' : 'SOAP note', title: title || tpl, ai: false, signed: sign, soap } as Note); toast.info('Note saved on this device · syncs first when you reconnect'); onClose(); return }
     onSaved({ id: r.id, patientId: p.id, date: new Date().toISOString(), provider: 'p1', type: tpl.includes('text') ? 'Advice note' : 'SOAP note', title: title || tpl, ai: false, signed: sign, soap } as Note)
     toast.success(sign ? 'Note signed and filed to encounter' : 'Draft saved')
     onClose()
@@ -470,37 +497,61 @@ function Prescriptions({ rxs, onNew }: { rxs: Rx[]; onNew: () => void }) {
 }
 
 type RxItem = { drug: string; strength: string; dose: string; freq: string; duration: string; notes?: string }
+const SEV_TONE = { major: 'danger', moderate: 'warning', minor: 'neutral' } as const
 function RxModal({ open, onClose, p, current, onSigned }: { open: boolean; onClose: () => void; p: Patient; current: string[]; onSigned: (rx: Rx) => void }) {
   const toast = useToast()
+  const lists = useClinicalLists(p.id)
+  const activeMeds = useMemo(() => [...new Set([...lists.meds.filter((m) => m.status === 'active').map((m) => m.drug), ...current])], [lists.meds, current])
+  const allergies = lists.allergies.map((a) => a.allergen)
+  const egfr = p.conditions.some((c) => /CKD/i.test(c)) ? 48 : 74
   const [q, setQ] = useState('')
   const [drug, setDrug] = useState<(typeof DRUGS)[number] | null>(null)
   const [item, setItem] = useState<RxItem>({ drug: '', strength: '', dose: '1 tablet', freq: 'Once daily', duration: '30 days' })
   const [items, setItems] = useState<RxItem[]>([])
   const [checking, setChecking] = useState(false)
-  const [warnings, setWarnings] = useState<Awaited<ReturnType<typeof checkInteractions>>>([])
-  const [ack, setAck] = useState(false)
+  const [alerts, setAlerts] = useState<SafetyAlert[]>([])
+  const [ovr, setOvr] = useState<Record<string, { open: boolean; reason: string; comment: string }>>({})
   const [signed, setSigned] = useState(false)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (open) { setQ(''); setDrug(null); setItems([]); setWarnings([]); setAck(false); setSigned(false) } }, [open])
-  const matches = DRUGS.filter((d) => !q || (d.name + d.cls).toLowerCase().includes(q.toLowerCase())).slice(0, 6)
-  const choose = async (d: (typeof DRUGS)[number]) => {
-    setDrug(d); setQ('')
-    setItem({ drug: d.name, strength: d.strengths[0], dose: '1 tablet', freq: 'Once daily', duration: '30 days' })
+  const [overrides, setOverrides] = useState(0)
+  useEffect(() => { if (open) { setQ(''); setDrug(null); setItems([]); setAlerts([]); setOvr({}); setSigned(false); setOverrides(0) } }, [open])
+  // Re-run the safety check whenever the drug, strength, dose or frequency changes.
+  const run = useRef(0)
+  useEffect(() => {
+    if (!drug) return
+    const n = ++run.current
     setChecking(true)
-    const w = await checkInteractions(d.name, current, p.allergies)
-    setChecking(false)
-    setWarnings(w)
-    setAck(false)
+    const t = setTimeout(async () => {
+      const a = await drugSafetyCheck(item, { meds: [...activeMeds, ...items.map((i) => `${i.drug} ${i.strength}`)], allergies, egfr, age: p.age })
+      if (n !== run.current) return
+      setAlerts(a); setChecking(false)
+      setOvr((o) => Object.fromEntries(a.map((x) => [x.id, o[x.id] ?? { open: false, reason: '', comment: '' }])))
+    }, 250)
+    return () => clearTimeout(t)
+  }, [drug, item.strength, item.dose, item.freq]) // eslint-disable-line react-hooks/exhaustive-deps
+  const matches = DRUGS.filter((d) => !q || (d.name + d.cls).toLowerCase().includes(q.toLowerCase())).slice(0, 6)
+  const choose = (d: (typeof DRUGS)[number]) => { setDrug(d); setQ(''); setAlerts([]); setItem({ drug: d.name, strength: d.strengths[0], dose: d.name.includes('inhaler') ? '2 puffs' : '1 tablet', freq: 'Once daily', duration: '30 days' }) }
+  const unresolved = alerts.filter((a) => a.severity === 'major' && !ovr[a.id]?.reason)
+  const canAdd = !!drug && !checking && unresolved.length === 0
+  const add = () => {
+    const overridden = alerts.filter((a) => ovr[a.id]?.reason)
+    overridden.forEach((a) => recordOverride(p.id, `${item.drug} ${item.strength}`, a, ovr[a.id].reason, ovr[a.id].comment))
+    if (overridden.length) setOverrides((n) => n + overridden.length)
+    setItems((x) => [...x, item]); setDrug(null); setAlerts([]); setOvr({})
   }
-  const major = warnings.some((w) => w.severity === 'major')
-  const canAdd = drug && (!major || ack)
   return (
-    <Modal open={open} onClose={onClose} size="lg" title="New e-prescription" subtitle={`${p.name} · ${p.age}${p.sex} · ${p.allergies.length ? `Allergies: ${p.allergies.join(', ')}` : 'NKDA'}`}
+    <Modal open={open} onClose={onClose} size="lg" title="New e-prescription" subtitle={`${p.name} · ${p.age}${p.sex} · ${allergies.length ? `Allergies: ${allergies.join(', ')}` : 'NKDA'}`}
       footer={<>
-        <span className="mr-auto text-[12.5px] text-muted">{items.length} item{items.length !== 1 && 's'} · signed as Dr. Ananya Sharma (NMC 11842)</span>
+        <span className="mr-auto text-[12.5px] text-muted">{items.length} item{items.length !== 1 && 's'}{overrides > 0 && ` · ${overrides} override${overrides > 1 ? 's' : ''} logged`} · signed as Dr. Ananya Sharma (NMC 11842)</span>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button disabled={!items.length || !signed} loading={busy} icon={<BadgeCheck className="size-4" />} onClick={async () => {
           setBusy(true)
+          if (isOffline()) {
+            enqueue({ kind: 'prescription', label: `e-Prescription · ${items.length} item${items.length > 1 ? 's' : ''}`, patientId: p.id, priority: 'clinical' })
+            setBusy(false)
+            onSigned({ id: `rx-local-${Date.now().toString(36)}`, patientId: p.id, date: new Date().toISOString(), provider: 'p1', status: 'active', items })
+            toast.info('Signed on this device · sent to the pharmacy when you reconnect'); onClose(); return
+          }
           const r = await signPrescription(p.id)
           setBusy(false)
           onSigned({ id: r.rxId.toLowerCase(), patientId: p.id, date: new Date().toISOString(), provider: 'p1', status: 'active', items })
@@ -524,28 +575,50 @@ function RxModal({ open, onClose, p, current, onSigned }: { open: boolean; onClo
           </Field>
         ) : (
           <div className="rounded-2xl border border-line p-4 space-y-3 animate-fade-up">
-            <div className="flex items-center gap-2"><span className="font-semibold">{drug.name}</span><Badge>{drug.cls}</Badge><button onClick={() => { setDrug(null); setWarnings([]) }} className="ml-auto text-[12.5px] text-muted hover:text-ink cursor-pointer">Change</button></div>
+            <div className="flex items-center gap-2"><span className="font-semibold">{drug.name}</span><Badge>{drug.cls}</Badge><button onClick={() => { setDrug(null); setAlerts([]) }} className="ml-auto text-[12.5px] text-muted hover:text-ink cursor-pointer">Change</button></div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <Field label="Strength"><Select value={item.strength} onChange={(e) => setItem({ ...item, strength: e.target.value })}>{drug.strengths.map((s) => <option key={s}>{s}</option>)}</Select></Field>
               <Field label="Dose"><Select value={item.dose} onChange={(e) => setItem({ ...item, dose: e.target.value })}>{['½ tablet', '1 tablet', '2 tablets', '1 capsule', '2 puffs', '5 mL'].map((s) => <option key={s}>{s}</option>)}</Select></Field>
               <Field label="Frequency"><Select value={item.freq} onChange={(e) => setItem({ ...item, freq: e.target.value })}>{['Once daily', 'Once daily (morning)', 'Twice daily', 'Three times daily', 'At bedtime', 'As needed'].map((s) => <option key={s}>{s}</option>)}</Select></Field>
               <Field label="Duration"><Select value={item.duration} onChange={(e) => setItem({ ...item, duration: e.target.value })}>{['5 days', '7 days', '14 days', '30 days', '90 days', 'Ongoing'].map((s) => <option key={s}>{s}</option>)}</Select></Field>
             </div>
-            {checking && <div className="flex items-center gap-2 text-[13px] text-ai"><Loader2 className="size-4 animate-spin" /> Checking interactions against {current.length} active medications, allergies and latest labs…</div>}
-            {!checking && warnings.length === 0 && <div className="flex items-center gap-2 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" /> No interactions or allergy conflicts found <AIBadge className="ml-1">AI check</AIBadge></div>}
-            {!checking && warnings.map((w) => (
-              <div key={w.title} className={cn('rounded-xl p-3 border', w.severity === 'major' ? 'bg-rose-50 border-rose-200' : w.severity === 'moderate' ? 'bg-amber-50 border-amber-200' : 'bg-stone-50 border-line')}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <AlertTriangle className={cn('size-4', w.severity === 'major' ? 'text-rose-600' : 'text-amber-600')} />
-                  <span className="text-[13.5px] font-semibold">{w.title}</span>
-                  <Badge tone={w.severity === 'major' ? 'danger' : w.severity === 'moderate' ? 'warning' : 'neutral'}>{w.severity}</Badge>
-                  <span className="ml-auto flex items-center gap-2"><AIBadge>AI interaction check</AIBadge><Confidence value={w.confidence} /></span>
+            {checking && <div className="flex items-center gap-2 text-[13px] text-muted"><Loader2 className="size-4 animate-spin" /> Checking allergies, {activeMeds.length + items.length} active medicines, duplicate therapy and dose range…</div>}
+            {!checking && alerts.length === 0 && <div className="flex items-center gap-2 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" /> No allergy, interaction, duplication or dose concerns</div>}
+            {!checking && alerts.map((a) => {
+              const o = ovr[a.id] ?? { open: false, reason: '', comment: '' }
+              const set = (patch: Partial<typeof o>) => setOvr((x) => ({ ...x, [a.id]: { ...o, ...patch } }))
+              return (
+                <div key={a.id} className={cn('rounded-xl border', a.severity === 'major' ? 'border-rose-200 bg-rose-50/50' : a.severity === 'moderate' ? 'border-amber-200 bg-amber-50/50' : 'border-line bg-stone-50/50')}>
+                  <div className="p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AlertTriangle className={cn('size-4', a.severity === 'major' ? 'text-rose-600' : a.severity === 'moderate' ? 'text-amber-600' : 'text-muted')} />
+                      <span className="text-[13.5px] font-semibold">{a.title}</span>
+                      <Badge tone={SEV_TONE[a.severity]}>{a.severity}</Badge>
+                      <span className="text-[11.5px] text-muted">{ALERT_TYPE_LABEL[a.type]}</span>
+                      {o.reason && <Badge tone="neutral" className="ml-auto"><Check className="size-3" /> Reason given</Badge>}
+                    </div>
+                    {a.with && <div className="text-[12px] text-muted mt-1 pl-6">With {a.with}</div>}
+                    <p className="text-[12.5px] text-ink/85 mt-1 pl-6">{a.detail}</p>
+                    <p className="text-[12.5px] mt-1 pl-6"><span className="font-medium">Suggested:</span> {a.management}</p>
+                    <div className="mt-2 pl-6 flex items-center gap-3">
+                      <span className="text-[11.5px] text-muted">Evidence: {a.evidence}</span>
+                      {!o.open && !o.reason && <button onClick={() => set({ open: true })} className="ml-auto text-[12.5px] font-medium text-ink/80 hover:text-ink underline underline-offset-2 cursor-pointer">Override{a.severity === 'major' ? ' (reason required)' : ''}</button>}
+                    </div>
+                  </div>
+                  {(o.open || o.reason) && (
+                    <div className="border-t border-line/70 px-3 py-3 pl-9 grid sm:grid-cols-2 gap-2">
+                      <Select value={o.reason} onChange={(e) => set({ reason: e.target.value })}><option value="">Select override reason…</option>{OVERRIDE_REASONS.map((r) => <option key={r}>{r}</option>)}</Select>
+                      <Input value={o.comment} onChange={(e) => set({ comment: e.target.value })} placeholder="Comment (optional)" />
+                    </div>
+                  )}
                 </div>
-                <p className="text-[12.5px] text-ink/80 mt-1 pl-6">{w.detail}</p>
-              </div>
-            ))}
-            {major && <Checkbox checked={ack} onChange={setAck} label={<span className="text-[13px]">I have reviewed the warning and accept clinical responsibility to override</span>} />}
-            <div className="flex justify-end"><Button size="sm" disabled={!canAdd || checking} icon={<Plus className="size-4" />} onClick={() => { setItems((x) => [...x, item]); setDrug(null); setWarnings([]) }}>Add to prescription</Button></div>
+              )
+            })}
+            {!checking && alerts.length > 0 && <div className="text-[11.5px] text-muted">Checked against {SAFETY_SOURCE.name} v{SAFETY_SOURCE.version} · {SAFETY_SOURCE.formulary} · {SAFETY_SOURCE.updated}. Overrides are written to the audit trail.</div>}
+            <div className="flex items-center justify-end gap-3">
+              {unresolved.length > 0 && !checking && <span className="text-[12px] text-rose-700">{unresolved.length > 1 ? `${unresolved.length} major alerts need` : 'Major alert needs'} an override reason</span>}
+              <Button size="sm" disabled={!canAdd} icon={<Plus className="size-4" />} onClick={add}>Add to prescription</Button>
+            </div>
           </div>
         )}
         {items.length > 0 && (
@@ -612,7 +685,7 @@ function LabOrderModal({ open, onClose, p }: { open: boolean; onClose: () => voi
   const [busy, setBusy] = useState(false)
   useEffect(() => { if (open) setSel(['Renal function (RFT)', 'Electrolytes (Na, K, Cl)', 'NT-proBNP']) }, [open])
   return (
-    <Modal open={open} onClose={onClose} title={<span className="flex items-center gap-2">Order lab tests <PhaseBadge /></span>} subtitle={`${p.name} · routed to Precision Labs`}
+    <Modal open={open} onClose={onClose} title="Order lab tests" subtitle={`${p.name} · routed to Precision Labs`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!sel.length} loading={busy} onClick={async () => {
         setBusy(true); const r = await orderLab(p.id, sel); setBusy(false)
         toast.success(`${r.orderId} placed · ${sel.length} tests${home ? ' · home collection tomorrow 7–9 AM' : ''}`); onClose()
@@ -883,6 +956,7 @@ function Settings({ p, onSaved }: { p: Patient; onSaved: (p: Patient) => void })
           <div className="flex justify-end"><Button variant="secondary" loading={busy === 'fb'} onClick={async () => { setBusy('fb'); await savePatientSettings(p.id); setBusy(null); toast.success('Feedback preferences saved') }}>Save</Button></div>
         </div>
       </Card>
+      <ConsentCard p={p} />
       <Card>
         <CardHeader title="Export record" subtitle="Full longitudinal record for the patient or another facility" icon={<Download />} />
         <div className="px-5 pb-5 flex flex-wrap items-center gap-3">

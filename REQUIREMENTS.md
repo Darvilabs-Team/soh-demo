@@ -1,6 +1,6 @@
 # Requirements traceability
 
-This file maps every line of *System Requirement – SOH.docx* to the screen that demonstrates it, and to the demo role that shows it best.
+This file maps every line of *System Requirement – SOH.docx* to the screen that demonstrates it, and to the demo role that shows it best. The additions from the updated *MedsNepal Healthcare Software SRS* are mapped in the last section.
 
 Role shorthand:
 - **Prov**: provider (Dr. Ananya Sharma)
@@ -10,6 +10,7 @@ Role shorthand:
 - **Pt**: patient (Rajesh)
 - **Fam**: family manager (Kamala)
 - **Guest**: guest participant
+- **Lab** / **Rx**: lab and pharmacy partner users
 
 Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 
@@ -182,7 +183,7 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 | Export for billing & reporting | **Clinical coding → Export** (CSV / 837P / FHIR Claim) |
 | Annual code-set updates & organisation favourites | **Clinical coding → Code sets / Favourites** |
 
-## 16. Integrated pharmacy & lab ordering (Phase 2)
+## 16. Integrated pharmacy & lab ordering
 
 | Requirement | Where |
 |---|---|
@@ -223,7 +224,7 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 | Care-coordination dashboard | Concierge overview; journeys strip |
 | Outcome tracking until completion | Referral drawer → outcome capture |
 
-## 20. Memberships (Phase 2)
+## 20. Memberships
 
 | Requirement | Where |
 |---|---|
@@ -301,6 +302,23 @@ where the health blog is a first-class module doing acquisition, engagement and 
 ## Appendix B: end-to-end care journey
 
 Symptom check → AI screening / consult → e-prescription + pharmacy order → lab home collection → referral → membership / RPM follow-up. This is shown on the concierge dashboard ("Patient journeys") and the Referrals journeys strip. It can be walked live with the Patient role: Symptom checker → See a doctor now → Records → Orders → Support (referral tracker) → Care programmes.
+
+## MedsNepal SRS update
+
+| SRS | Requirement | Where it is shown | Role |
+|---|---|---|---|
+| 3.1 | New patient accounts need nurse approval; duplicate detection | `/register` ends in *Pending approval* → `/app/approvals` (approve / reject / request info / link to existing record). Approval is locked to the Nurse role | Team |
+| 3.16 | Lab order tracking, partner upload, AI extraction, clinician review before release, patient plain-language results | `/app/partner` (lab), `/app/lab-orders`, `/portal/orders` → Lab results | Lab, Prov, Pt |
+| 3.17 | Pharmacy order tracking, dispensing record, prescribed-vs-dispensed AI check, delivery | `/app/partner` (pharmacy), `/app/pharmacy-orders`, `/portal/orders` → My orders | Rx, Prov, Pt |
+| 3.23 | Structured problems, medications, allergies, immunisations, vitals; medication reconciliation | Chart → Clinical lists; patient Records → Health profile ("Kept by your care team") | Prov, Pt |
+| 3.24 | Drug–drug, drug–allergy, duplicate therapy and dose-range checks; override with reason; source and version shown | Chart → Prescribe | Prov |
+| 3.25 | Granular, versioned consent with history; bilingual; proxy; enforced at point of use | Portal Profile → Privacy & consents; chart Settings → Consent; video room (recording, AI scribe); Interop share | Pt, Fam, Prov |
+| 3.26 | Reminders, confirmations, no-show tracking, reason codes, waiting list auto-fill, policy | `/app/attendance`; portal Appointments (confirm / waiting list) | Team, Adm, Pt |
+| 3.27 | Provider credentialing: documents, NMC verification, expiry reminders, suspend / reinstate | `/app/credentials` | Adm |
+| 3.29 | Offline mode with cached data, priority sync and conflict resolution | Avatar menu → Simulate offline; header sync pill | Prov, Team |
+| 3.30 | Care plans with goals, phases, patient tasks, adherence and nudges | Chart → Care plan; portal My health → Today's plan | Prov, Pt |
+| 3.31 | Break-the-glass emergency access with reason, time window, notifications and review | Chart of Imran Qureshi (restricted); Audit → Break-glass review | Prov, Adm |
+| — | Camera-based vital signs removed from scope | Screening now offers skin & oral review only | Pt |
 
 ## Not in scope for this demo
 

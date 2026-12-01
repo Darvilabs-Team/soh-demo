@@ -13,6 +13,9 @@ import { at, type Appointment, type Provider } from '../../lib/data'
 import { addToCalendar, cancelPolicy, memberAppointments, pidOf, submitFeedback, updateAppt } from '../../lib/mock/portal1'
 import { useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
 import { Mounted } from '../../components/motion'
+import { patientJoinWaitlist, patientLeaveWaitlist, patientRespond, usePatientAppt } from '../../lib/mock/apptOps'
+import { CheckCircle2, Hourglass } from '../../components/icons'
+import { useToast } from '../../lib/hooks'
 
 type Tab = 'upcoming' | 'past' | 'cancelled'
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
@@ -53,6 +56,8 @@ export default function PAppointments() {
   const patch = (a: Appointment) => appts.setData((x) => x?.map((y) => (y.id === a.id ? a : y)))
   const first = member.name.split(' ')[0]
 
+  // Today's visit is already live, so confirmation and the waiting list apply to the next one after it.
+  const nextToConfirm = groups.upcoming.find((a) => !isToday(a.start))
   return (
     <div>
       <PageHeader eyebrow="My visits" title={member.relation === 'Self' ? 'Appointments' : `${first}'s appointments`} subtitle="Join video visits, reschedule in a tap and find every summary, prescription and receipt in one place." actions={<Button onClick={() => nav('/portal/find')} icon={<CalendarPlus className="size-4" />}>Book a visit</Button>} />
@@ -72,6 +77,13 @@ export default function PAppointments() {
       )}
 
       <Tabs<Tab> className="mb-5" value={tab} onChange={setTab} tabs={[{ id: 'upcoming', label: 'Upcoming', count: groups.upcoming.length + myPendingOrders.length }, { id: 'past', label: 'Past', count: groups.past.length }, { id: 'cancelled', label: 'Cancelled', count: groups.cancelled.length }]} />
+
+      {tab === 'upcoming' && nextToConfirm && pm[nextToConfirm.providerId] && (
+        <div className="grid md:grid-cols-2 gap-4 mb-4">
+          <ConfirmCard a={nextToConfirm} p={pm[nextToConfirm.providerId]} onResched={() => setResched(nextToConfirm)} onCancel={() => setCancel(nextToConfirm)} />
+          <WaitlistCard p={pm[nextToConfirm.providerId]} a={nextToConfirm} />
+        </div>
+      )}
 
       {tab === 'upcoming' && myPendingOrders.length > 0 && (
         <div className="space-y-3 mb-4">
@@ -106,6 +118,65 @@ export default function PAppointments() {
       <Mounted value={notes}>{(notes, isOpen) => <DocModal open={isOpen} a={notes.a} p={pm[notes.a.providerId]} kind={notes.kind} pid={pid} onClose={() => setNotes(null)} />}</Mounted>
       <Mounted value={feedback}>{(feedback, isOpen) => <FeedbackModal open={isOpen} a={feedback} p={pm[feedback.providerId]} onClose={() => setFeedback(null)} onDone={(n) => { setRated((r) => ({ ...r, [feedback.id]: n })); setFeedback(null) }} />}</Mounted>
     </div>
+  )
+}
+
+// ---- Reminder confirmation and waiting list (SRS 3.26) ----
+/** "today" / "tomorrow" read naturally mid-sentence; other days keep their date. */
+const dayWord = (iso: string) => { const d = fmtDay(iso); return /^(today|tomorrow|yesterday)$/i.test(d) ? d.toLowerCase() : d }
+const drShort = (name: string) => { const w = name.split(' '); return w[0].startsWith('Dr') ? `${w[0]} ${w[w.length - 1]}` : w[0] }
+
+function ConfirmCard({ a, p, onResched, onCancel }: { a: Appointment; p: Provider; onResched: () => void; onCancel: () => void }) {
+  const st = usePatientAppt()
+  const [busy, setBusy] = useState(false)
+  const toast = useToast()
+  const r = st.confirmed[a.id]
+  const when = `${dayWord(a.start)} at ${fmtTime(a.start)}`
+  return (
+    <Card className="p-4 flex flex-col">
+      <div className="flex items-center gap-2 text-[12px] text-muted"><BellRing className="size-3.5" /> Reminder · sent on WhatsApp and in the app</div>
+      <div className="mt-2 text-[14px]"><b className="font-semibold">{p.name}</b> {when} · {a.mode === 'video' ? 'video visit' : a.mode === 'text' ? 'text consult' : 'in clinic'}</div>
+      {r === 'confirmed' ? (
+        <div className="mt-auto pt-3 flex items-center gap-2 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" /> You confirmed. See you {when}.</div>
+      ) : (
+        <>
+          <p className="text-[12.5px] text-muted mt-0.5">Can you make it? If not, cancelling now gives your slot to someone on the waiting list.</p>
+          <div className="mt-auto pt-3 flex flex-wrap gap-2">
+            <Button size="sm" loading={busy} onClick={async () => { setBusy(true); await patientRespond(a.id, 'confirmed'); setBusy(false); toast.success('Thanks — your clinic has been told you are coming') }}>Yes, I’ll be there</Button>
+            <Button size="sm" variant="secondary" onClick={onResched}>Change time</Button>
+            <Button size="sm" variant="ghost" onClick={() => { patientRespond(a.id, 'cancelled'); onCancel() }}>Can’t make it</Button>
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
+function WaitlistCard({ a, p }: { a: Appointment; p: Provider }) {
+  const st = usePatientAppt()
+  const toast = useToast()
+  const [win, setWin] = useState('Any time this week')
+  const [busy, setBusy] = useState(false)
+  const w = st.waitlist
+  return (
+    <Card className="p-4 flex flex-col">
+      <div className="flex items-center gap-2 text-[12px] text-muted"><Hourglass className="size-3.5" /> Waiting list</div>
+      {w ? (
+        <>
+          <div className="mt-2 text-[14px]">You’re on the list for an earlier slot with <b className="font-semibold">{p.name}</b></div>
+          <p className="text-[12.5px] text-muted mt-0.5">{w.window}. If a slot opens we’ll send it on WhatsApp — you’ll have 15 minutes to accept. Your current booking stays until then.</p>
+          <div className="mt-auto pt-3"><Button size="sm" variant="ghost" onClick={async () => { await patientLeaveWaitlist(); toast.info('Removed from the waiting list') }}>Leave waiting list</Button></div>
+        </>
+      ) : (
+        <>
+          <div className="mt-2 text-[14px]">Want to see {drShort(p.name)} sooner than {dayWord(a.start)}?</div>
+          <p className="text-[12.5px] text-muted mt-0.5">Join the waiting list and we’ll offer you the first cancellation that suits you.</p>
+          <div className="mt-auto pt-3 flex flex-wrap gap-2">
+            <Select value={win} onChange={(e) => setWin(e.target.value)} className="h-8 text-[13px] w-auto">{['Any time this week', 'Weekday mornings', 'Weekday evenings', 'Today only'].map((x) => <option key={x}>{x}</option>)}</Select>
+            <Button size="sm" variant="secondary" loading={busy} onClick={async () => { setBusy(true); await patientJoinWaitlist(p.id, win); setBusy(false); toast.success(`You’re on ${drShort(p.name)}’s waiting list`) }}>Join</Button>
+          </div>
+        </>
+      )}
+    </Card>
   )
 }
 

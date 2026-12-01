@@ -53,7 +53,7 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 }
 export function CardHeader({ title, subtitle, action, icon, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-start justify-between gap-4 px-5 pt-4.5 pb-3', className)}>
+    <div className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5 px-5 pt-4.5 pb-3', className)}>
       <div className="flex items-start gap-2.5 min-w-0">
         {icon && <div className="mt-0.5 size-7.5 shrink-0 rounded-md bg-stone-100 text-ink/75 grid place-items-center [&>svg]:size-4">{icon}</div>}
         <div className="min-w-0">
@@ -487,7 +487,10 @@ export function Progress({ value, className, tone = 'brand' }: { value: number; 
   const c = { brand: 'bg-brand', ai: 'ai-gradient', success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-rose-500' }[tone]
   return <div className={cn('h-2 rounded-full bg-stone-100 overflow-hidden', className)}><div className={cn('h-full rounded-full transition-all duration-700', c)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>
 }
-export function PhaseBadge({ phase = 2 }: { phase?: number }) {
+/** Phases no longer shown — the demo presents every module as available. Kept so older call sites compile. */
+export function PhaseBadge(_: { phase?: number }) { return null
+}
+function _LegacyPhaseBadge({ phase = 2 }: { phase?: number }) {
   return <Badge tone="ai" className="uppercase tracking-wide text-[10.5px]">Phase {phase}</Badge>
 }
 export function Kbd({ children }: { children: ReactNode }) {

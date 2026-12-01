@@ -65,7 +65,7 @@ export const HEALTH_PROFILE = {
     { relation: 'Brother', condition: 'Hypertension' },
   ],
   lifestyle: { smoking: 'Former smoker (quit 2019)', alcohol: 'Occasionally (festivals)', activity: 'Walks 30 min, 5 days a week', diet: 'Vegetarian · low salt', sleep: '6–7 hours' },
-  blood: 'B+', height: '170 cm', emergencyContact: 'Kamala Shrestha (Spouse) · +977 98010 22842',
+  blood: 'B+', height: '168 cm', emergencyContact: 'Kamala Shrestha (Spouse) · +977 98010 22842',
 }
 
 export const QUESTIONNAIRES = [
@@ -330,7 +330,7 @@ export const FAQS = [
 const CONCIERGE_REPLIES = [
   { k: ['appoint', 'book', 'visit', 'slot'], a: 'I can help with that 😊 Dr. Sharma has a video slot today at 3:30 PM and tomorrow at 10:00 AM. Shall I hold one for you? You can also pick any time in Find care.' },
   { k: ['bill', 'pay', 'invoice', 'refund'], a: 'I see one invoice due (INV-24-11102, Rs. 3,400). Your membership discount is already applied. You can pay from Billing in under a minute with eSewa, Khalti or card.' },
-  { k: ['medicine', 'pharmacy', 'tablet', 'order'], a: 'Your medicines order PH-88214 is out for delivery with MedPlus and should arrive by 6:30 PM today. Would you like me to share the rider\'s number?' },
+  { k: ['medicine', 'pharmacy', 'tablet', 'order'], a: 'Your medicines order PH-88214 is out for delivery with Sagarmatha Pharmacy and should arrive by 6:30 PM today. Would you like me to share the rider\'s number?' },
   { k: ['referral', 'specialist', 'batra'], a: 'Your electrophysiology referral to Dr. Nikhil Batra is confirmed. I have shared your records via National Health ID. I will call you the day before with directions.' },
   { k: ['breath', 'chest', 'pain', 'emergency'], a: 'I\'m sorry you\'re feeling unwell. If you have chest pain or severe breathlessness, please call 102 or go to the nearest emergency department now. I am alerting the on-call cardiac nurse to call you within 5 minutes.' },
 ]

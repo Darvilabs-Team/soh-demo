@@ -46,8 +46,10 @@ The sign-in page lists every role in the requirements doc, plus the three busine
 | Hospital management | Dr. Sarita Koirala, CEO | Executive briefing, finance, operations, quality, patient experience, AI return on investment, report library and scheduled board reports |
 | Healthcare Provider | Dr. Ananya Sharma, cardiologist | Clinic day, waiting room, video with AI Scribe, SOAP + ICD-10/CPT coding, text consults, RPM alerts |
 | Practice Admin | Anil Basnet | Org KPIs, revenue, locations, team, services, branding, settings & configuration, integration logs, audit & compliance |
-| Team User | Grace Thomas, nurse / front desk | Check-in queue, intake vitals, RPM triage, schedule |
+| Team User | Grace Thomas, nurse / front desk | Check-in queue, intake vitals, RPM triage, schedule. The only role that can approve new patient accounts |
 | Concierge / Support | Sunita Maharjan | Live WhatsApp/chat/call-back queue, referral board, patient journeys, Health ID exchange |
+| Lab partner | Rina Tamang, Precision Labs | Partner portal: collections, report upload (PDF or structured entry) with AI extraction |
+| Pharmacy partner | Bishnu Karki, Sagarmatha Pharmacy | Partner portal: accept e-prescriptions, record what was dispensed, hand to rider, mark delivered |
 | Patient | Rajesh K. Shrestha (heart failure, on RPM) | Book, join video, records, smart report, monitoring, bills, AI symptom checker |
 | Family Account Manager | Kamala Shrestha | Manages husband, daughter and father-in-law from one account |
 | Guest Participant | Dr. Nikhil Batra (external) | Joins a live consult from an invite link. No account, time-limited, view-only files |
@@ -78,7 +80,22 @@ More screens worth showing if there is time:
 
 `REQUIREMENTS.md` maps every section of the requirements doc to the screen that covers it.
 
-Phase-2 items from the doc (pharmacy & lab ordering, memberships) are fully clickable and carry a **Phase 2** badge. Worth showing: a report-ready lab order opens the actual result set — reference ranges, previous values, an interpretation, *File to chart* — and the patient sees the same report in plain language. Orders can be cancelled with a real refund breakdown, partner rows open SLA history and the webhook log, and a member row opens usage, family seats, billing and *Change plan / Pause / Cancel*. Editing a plan in **Membership plans** changes what the patient is charged at checkout in `/portal/orders`.
+## Updated SRS (MedsNepal, Nov 2026): what to show
+
+Every module is shown as available. There are no phase badges. Each flow below runs end to end on mock data.
+
+1. **Lab results loop (3.16).** Sign in as **Lab partner** → *Awaiting results* → LAB-50231 → **Upload report** → *Use the sample report*. Watch the extraction stages. Switch to **Provider** → **Lab orders** (sidebar badge). Open LAB-50231: the AI summary, flags and deltas are editable, and there is a phone preview of what the patient will read. Press **Release**. Switch to **Patient** → **Orders → Lab results** to see the plain-language result, marked "Reviewed by Dr. Sharma". LAB-50219 shows a critical potassium with a haemolysis comment and a unit conversion. Hold it to ask for a repeat sample.
+2. **Pharmacy loop (3.17).** **Pharmacy partner** → PHO-7745 → *Accept* → **Record dispensing**. Change a strength or a quantity: the AI flags the mismatch. Then, as **Provider** → **Pharmacy orders**, PHO-7738 shows a strength mismatch and PHO-7747 a new interaction. Approve or return each one. The patient's Orders page shows "Checked against your prescription" on the delivery.
+3. **Clinical lists and drug safety (3.23, 3.24).** Open Rajesh's chart → **Clinical lists**: coded problems, medications, allergies, immunisations and a vitals trend. Use **Reconcile** to compare the chart, the patient's report, the pharmacy and Health ID records. Then **Prescribe** amoxicillin (penicillin allergy), ibuprofen (NSAID in heart failure), ramipril (duplicate RAAS blockade) or atorvastatin 80 mg ×2 (above the maximum dose). A major alert needs an override reason, and every override is written to the audit log.
+4. **Care plan (3.30).** Chart → **Care plan**: phases, goals, patient tasks with 14-day adherence, **Nudge** and **Assign task**. The patient sees and ticks the same tasks under **My health → Today's plan**.
+5. **Consent (3.25).** **Patient → Profile → Privacy & consents**: grant or withdraw each purpose, in English or नेपाली, with a history log. Withdraw *AI note-taking*, then open the provider's video room: the scribe is off. Withdraw *National Health ID sharing* and **Interop → Share records** is blocked. Staff can record verbal consent from the chart's **Settings** tab.
+6. **Nurse approval (3.1).** Run **Register** to the end. The account lands in *Pending approval*. **Open the nurse's queue** switches to Grace Thomas, who sees ID checks and the possible-duplicate match (REG-3105) and can approve, reject or request information. As Admin, approval is locked.
+7. **Appointments, no-shows and the waiting list (3.26).** Front desk → **Attendance & waitlist** → **Simulate a cancellation**: the freed slot is offered to the waiting list and filled. There are also no-show risk scores, reason codes, trends and the reminder and late-cancellation policy. The patient sees "Can you make it?" and **Join waiting list** under **Appointments**.
+8. **Provider credentials (3.27).** Admin → **Provider credentials**: verify an applicant's licence with NMC. Shreya Bhandari's licence fails on a name mismatch, Sameer Khadka's has expired, and renewals come due in 18 and 45 days. Upload a renewal, approve, suspend or reinstate.
+9. **Break-the-glass (3.31).** As **Provider**, open Imran Qureshi (restricted record). Choose **Emergency access**, give a reason and justification, and pick a time window. A countdown banner appears. The event shows up under **Audit → Break-glass review**.
+10. **Offline (3.29).** Avatar menu → **Simulate offline**. Add an allergy, sign a note or prescription, then turn it back off. Clinical items sync first. The allergy edit comes back as a conflict to resolve (keep mine, keep theirs, or keep both).
+
+The provider "mobile app" in the SRS is the same responsive console. Open it at phone width to show it.
 
 ## Code map
 

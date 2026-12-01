@@ -159,7 +159,7 @@ function useWhiteLabelText(brand: Brand) {
 export const useBrand = () => useContext(BrandCtx)!
 
 // ---------------- Session (role) ----------------
-export type Role = 'superadmin' | 'operator' | 'callcentre' | 'management' | 'provider' | 'admin' | 'team' | 'concierge' | 'patient' | 'family' | 'guest'
+export type Role = 'superadmin' | 'operator' | 'callcentre' | 'management' | 'provider' | 'admin' | 'team' | 'concierge' | 'lab' | 'pharmacy' | 'patient' | 'family' | 'guest'
 const SessionCtx = createContext<{ role: Role | null; setRole: (r: Role | null) => void } | null>(null)
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role | null>(() => {
@@ -182,11 +182,14 @@ export const ROLE_USER: Record<Role, { name: string; title: string; seed: string
   admin: { name: 'Anil Basnet', title: 'Practice Administrator', seed: 'AB', home: '/app', email: 'anil.b@meridian.health', blurb: 'Organisation performance, revenue, team, services, branding, compliance' },
   team: { name: 'Grace Thomas', title: 'Nurse · Cardiology OPD', seed: 'GT', home: '/app', email: 'grace.t@meridian.health', blurb: 'Front desk & nursing: check-ins, vitals intake, RPM triage, schedules' },
   concierge: { name: 'Sunita Maharjan', title: 'Care Concierge', seed: 'SM', home: '/app', email: 'sunita.m@meridian.health', blurb: 'Referrals, patient journeys, 24×7 support chat & WhatsApp, Health ID exchange' },
+  lab: { name: 'Rina Tamang', title: 'Lab technologist · Precision Labs', seed: 'RT', home: '/app/partner', email: 'rina.t@precisionlabs.com.np', blurb: 'Reference laboratory: sees only orders routed to the lab, uploads reports or enters results' },
+  pharmacy: { name: 'Bishnu Karki', title: 'Pharmacist · Sagarmatha Pharmacy', seed: 'BK', home: '/app/partner', email: 'bishnu@sagarmathapharmacy.com.np', blurb: 'Partner pharmacy: receives e-prescriptions, records what was dispensed, hands orders to riders' },
   patient: { name: 'Rajesh Kumar Shrestha', title: 'Patient · MRN-204118', seed: 'RS', home: '/portal', email: 'rajesh.s@example.com', blurb: 'Book care, join video visits, records, monitoring, AI symptom checker' },
   family: { name: 'Kamala Shrestha', title: 'Family account manager', seed: 'KS', home: '/portal', email: 'kamala.s@example.com', blurb: 'Manages care for spouse, daughter and parent from one account' },
   guest: { name: 'Dr. Nikhil Batra', title: 'Guest participant · external specialist', seed: 'NB', home: '/join/mer-7hq2k', email: '', blurb: 'Joins a live consult from an invite link — no account, time-limited access' },
 }
-export const STAFF_ROLES: Role[] = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge']
+export const STAFF_ROLES: Role[] = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge', 'lab', 'pharmacy']
+export const PARTNER_ROLES: Role[] = ['lab', 'pharmacy']
 export const isStaff = (r: Role | null) => !!r && STAFF_ROLES.includes(r)
 
 /** File-name-safe short name of the current brand, for exported files. */

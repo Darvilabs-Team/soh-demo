@@ -9,19 +9,23 @@ import { api } from '../lib/api'
 import { ROLE_USER, useBrand, useSession, useToast, type Role } from '../lib/hooks'
 import { cn } from '../lib/utils'
 
-type RoleTab = 'hospital' | 'patients' | 'network'
+type RoleTab = 'hospital' | 'patients' | 'partners' | 'network'
 
 const ROLE_GROUPS: Record<RoleTab, { label: string; roles: Role[] }> = {
   hospital: {
-    label: 'Hospital & clinical',
+    label: 'Hospital',
     roles: ['provider', 'admin', 'team', 'concierge', 'management'],
   },
   patients: {
-    label: 'Patients & guests',
+    label: 'Patients',
     roles: ['patient', 'family', 'guest'],
   },
+  partners: {
+    label: 'Lab & pharmacy',
+    roles: ['lab', 'pharmacy'],
+  },
   network: {
-    label: 'Network & platform',
+    label: 'Network',
     roles: ['operator', 'callcentre', 'superadmin'],
   },
 }
@@ -35,6 +39,8 @@ const ROLE_LABEL: Record<Role, string> = {
   admin: 'Practice administrator',
   team: 'Clinical nurse / intake',
   concierge: 'Care coordinator',
+  lab: 'Reference laboratory',
+  pharmacy: 'Partner pharmacy',
   patient: 'Patient',
   family: 'Family account manager',
   guest: 'Guest visitor / consult',
@@ -225,8 +231,8 @@ export default function Login() {
                 <h2 className="text-[24px] font-semibold tracking-tight text-ink">Sign in</h2>
                 <p className="text-[13.5px] text-muted mt-1">Select a role perspective to preview the platform.</p>
 
-                {/* 3-Tab Compact Persona Switcher */}
-                <div className="mt-4 grid grid-cols-3 p-1 rounded-lg bg-stone-100 border border-line text-[12.5px]">
+                {/* Compact persona switcher */}
+                <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-0.5 p-1 rounded-lg bg-stone-100 border border-line text-[12.5px]">
                   {(Object.keys(ROLE_GROUPS) as RoleTab[]).map((g) => (
                     <button
                       key={g}

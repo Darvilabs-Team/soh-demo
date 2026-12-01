@@ -19,6 +19,7 @@ import { AiLangSwitch, coachInLang, ListenButton } from '../../lib/mock/portal3'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 import { useExitValue } from '../../components/motion'
+import { toggleTask, useCarePlan } from '../../lib/mock/clinicalLists'
 
 type Point = { date: string; value: number }
 type Tracker = { key: string; label: string; unit: string; data: Point[]; min: number; max: number }
@@ -64,6 +65,7 @@ export default function PHealth() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6 mt-6">
         <div className="space-y-6 min-w-0">
+          <TodayPlan />
           <PatientGoalsSection pid={pidOf(member)} />
           <section>
             <div className="flex items-center justify-between mb-3"><h2 className="font-semibold text-[17px]">Today’s readings</h2><span className="text-[12.5px] text-muted">Tap a tracker for trends</span></div>
@@ -128,6 +130,39 @@ function CarePlan({ loading, enrolled }: { loading: boolean; enrolled?: string }
         </div>
       </div>
     </PortalHero>
+  )
+}
+
+// ------------------------------------------------------------------ Care plan tasks (SRS 3.30)
+function TodayPlan() {
+  const plan = useCarePlan('u1')
+  const toast = useToast()
+  const [busy, setBusy] = useState<string | null>(null)
+  if (!plan) return null
+  const today = plan.tasks.filter((t) => new Date(t.due).toDateString() === new Date().toDateString())
+  const later = plan.tasks.filter((t) => !today.includes(t))
+  const done = today.filter((t) => t.done).length
+  const phase = plan.phases.find((p) => !p.done)
+  return (
+    <Card className="animate-fade-up">
+      <CardHeader title="Today’s plan" icon={<CheckCircle2 />} subtitle={`${done} of ${today.length} done${phase ? ` · now in “${phase.label}”` : ''}`}
+        action={<div className="w-24"><Progress value={today.length ? (done / today.length) * 100 : 0} tone="success" /></div>} />
+      <ul className="px-3 pb-3">
+        {today.map((t) => (
+          <li key={t.id}>
+            <button disabled={busy === t.id} onClick={async () => { setBusy(t.id); await toggleTask('u1', t.id); setBusy(null); if (!t.done) toast.success(t.streak >= 2 ? `Nice — ${t.streak + 1} days in a row` : 'Marked as done · your care team can see it') }}
+              className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-stone-50 text-left cursor-pointer">
+              <span className={cn('size-5 rounded-full border-2 grid place-items-center shrink-0 transition', t.done ? 'bg-brand border-brand text-white' : 'border-stone-300')}>{t.done && <Check className="size-3" />}</span>
+              <span className="flex-1 min-w-0"><span className={cn('block text-[14px]', t.done && 'text-muted line-through decoration-stone-300')}>{t.title}</span><span className="block text-[12px] text-muted">{t.cadence}</span></span>
+              {t.streak > 2 && <span className="text-[12px] text-muted tabular-nums shrink-0">{t.streak}-day streak</span>}
+            </button>
+          </li>
+        ))}
+        {later.map((t) => (
+          <li key={t.id} className="flex items-center gap-3 px-2 py-2.5 text-[13px] text-muted"><CalendarCheck className="size-4 shrink-0 ml-0.5" /><span className="flex-1">{t.title}</span><span className="text-[12px]">{fmtDate(t.due, { weekday: 'short', day: 'numeric', month: 'short' })}</span></li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

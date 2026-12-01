@@ -9,6 +9,7 @@ import {
 import {
   AIBadge, Avatar, Badge, Button, Card, Checkbox, Confidence, HumanReviewNote, Input, Modal, PhaseBadge, Select, Skeleton, Tabs, Toggle,
 } from '../../components/ui'
+import { setConsent, useConsents } from '../../lib/mock/access'
 import { api } from '../../lib/api'
 import { PATIENTS, RPM, TRANSCRIPT, type Appointment, type Patient } from '../../lib/data'
 import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
@@ -55,6 +56,11 @@ export default function VideoRoom() {
   const [recording, setRecording] = useState(false)
   const [reconnecting, setReconnecting] = useState(false)
   const [scribeOn, setScribeOn] = useState(true)
+  const consent = useConsents(patient.id).state
+  const recOk = consent.recording.granted
+  const scribeOk = consent['ai-scribe'].granted
+  const [consentBusy, setConsentBusy] = useState(false)
+  useEffect(() => { if (!scribeOk) setScribeOn(false) }, [scribeOk])
   const [lineIdx, setLineIdx] = useState(0)
   const [tiles, setTiles] = useState<Tile[]>([
     { id: 'wp2', name: 'Grace Thomas', role: 'OPD Nurse' },
@@ -181,7 +187,7 @@ export default function VideoRoom() {
         { id: 'cds', label: 'Decision support', count: newCds || undefined },
       ]} />
       <div className="flex-1 min-h-0 overflow-y-auto scroll-thin">
-        {tab === 'scribe' && <ScribeTab lineIdx={lineIdx} listening={listening} scribeOn={scribeOn} setScribeOn={setScribeOn} first={first} patientName={patient.name} reconnecting={reconnecting} paused={paused} onGenerate={() => setStage('generating')} />}
+        {tab === 'scribe' && <ScribeTab consented={scribeOk} lineIdx={lineIdx} listening={listening} scribeOn={scribeOn} setScribeOn={setScribeOn} first={first} patientName={patient.name} reconnecting={reconnecting} paused={paused} onGenerate={() => setStage('generating')} />}
         {tab === 'notes' && <NotesTab notes={notes} setNotes={setNotes} captures={captures} onRemoveCapture={(cid) => setCaptures((x) => x.filter((c) => c.id !== cid))} />}
         {tab === 'patient' && <PatientTab ctx={ctx.data} loading={ctx.loading} />}
         {tab === 'cds' && <CdsTab cards={visibleCds} state={cds} setState={setCds} total={M.DECISION_SUPPORT.length} />}
@@ -315,8 +321,11 @@ export default function VideoRoom() {
         const roleTag = found ? found.role.split(' · ')[0] : 'Guest'
         setTimeout(() => { setTiles((t) => [...t, { id: 'g' + Date.now(), name: g.name, role: roleTag }]); toast.success(`${g.name} joined (${roleTag})`) }, 1200)
       }} />
-      <Modal open={modal === 'consent'} onClose={() => setModal(null)} size="sm" title="Record this consultation?" subtitle={`${first} will be asked to consent on their screen.`}
-        footer={<><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button><Button variant="danger" icon={<CircleDot className="size-4" />} onClick={() => { setRecording(true); setModal(null); toast.success(`${first} consented · recording started`) }}>Patient consented — record</Button></>}>
+      <Modal open={modal === 'consent'} onClose={() => setModal(null)} size="sm" title="Record this consultation?" subtitle={recOk ? `${first} agreed to recordings on ${new Date(consent.recording.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. They are asked again on screen now.` : `${first} has not agreed to recordings.`}
+        footer={<><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button>{recOk
+          ? <Button variant="danger" icon={<CircleDot className="size-4" />} onClick={() => { setRecording(true); setModal(null); toast.success(`${first} confirmed on screen · recording started`) }}>Start recording</Button>
+          : <Button variant="danger" loading={consentBusy} icon={<CircleDot className="size-4" />} onClick={async () => { setConsentBusy(true); await setConsent(patient.id, 'recording', true, 'Dr. Ananya Sharma', 'Verbal, during video visit'); setConsentBusy(false); setRecording(true); setModal(null); toast.success(`Verbal consent recorded · recording started`) }}>{first} agreed verbally — record</Button>}</>}>
+        {!recOk && <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-[12.5px] text-amber-900">Ask {first} now. If they agree, their verbal consent is added to the consent register with your name and the time.</div>}
         <ul className="space-y-2.5 text-[13.5px]">
           <li className="flex gap-2.5"><ShieldCheck className="size-4 text-emerald-600 mt-0.5 shrink-0" /> Recording is encrypted and stored in the encounter record (ap-south-1).</li>
           <li className="flex gap-2.5"><Info className="size-4 text-sky-600 mt-0.5 shrink-0" /> Retained for 7 years per the organisation's record policy.</li>
@@ -579,7 +588,7 @@ function Waveform({ active }: { active: boolean }) {
   )
 }
 
-function ScribeTab({ lineIdx, listening, scribeOn, setScribeOn, first, patientName, reconnecting, paused, onGenerate }: { lineIdx: number; listening: boolean; scribeOn: boolean; setScribeOn: (v: boolean) => void; first: string; patientName: string; reconnecting: boolean; paused: boolean; onGenerate: () => void }) {
+function ScribeTab({ consented, lineIdx, listening, scribeOn, setScribeOn, first, patientName, reconnecting, paused, onGenerate }: { consented: boolean; lineIdx: number; listening: boolean; scribeOn: boolean; setScribeOn: (v: boolean) => void; first: string; patientName: string; reconnecting: boolean; paused: boolean; onGenerate: () => void }) {
   const [aiDown] = useAiOutage()
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -588,7 +597,7 @@ function ScribeTab({ lineIdx, listening, scribeOn, setScribeOn, first, patientNa
   }, [lineIdx])
   const lines = TRANSCRIPT.slice(0, lineIdx)
   const ents = ENTITIES.filter((e) => lineIdx >= e.after)
-  const status = !scribeOn ? 'Scribe paused' : paused ? 'Call on hold' : reconnecting ? 'Buffering audio…' : lineIdx >= TRANSCRIPT.length ? 'Listening · conversation captured' : 'Listening'
+  const status = !consented ? 'Scribe off · no patient consent' : !scribeOn ? 'Scribe paused' : paused ? 'Call on hold' : reconnecting ? 'Buffering audio…' : lineIdx >= TRANSCRIPT.length ? 'Listening · conversation captured' : 'Listening'
   return (
     <div className="flex flex-col min-h-full">
       <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur px-4 py-3 border-b border-line flex items-center gap-3">
@@ -597,14 +606,14 @@ function ScribeTab({ lineIdx, listening, scribeOn, setScribeOn, first, patientNa
           <div className="text-[13px] font-semibold">{status}</div>
           <div className="text-[11.5px] text-muted">Scribe v3.2 · English · 2 speakers identified</div>
         </div>
-        <Button size="sm" variant={scribeOn ? 'secondary' : 'ai'} icon={scribeOn ? <Pause className="size-3.5" /> : <Play className="size-3.5" />} onClick={() => setScribeOn(!scribeOn)}>{scribeOn ? 'Pause' : 'Resume'}</Button>
+        <Button size="sm" disabled={!consented} variant={scribeOn ? 'secondary' : 'ai'} icon={scribeOn ? <Pause className="size-3.5" /> : <Play className="size-3.5" />} onClick={() => setScribeOn(!scribeOn)}>{scribeOn ? 'Pause' : 'Resume'}</Button>
       </div>
       <div className="flex-1 px-4 py-4 space-y-3.5">
         {!lines.length && (
           <div className="text-center py-10">
             <span className="mx-auto size-11 rounded-2xl bg-ai-50 text-ai grid place-items-center"><Sparkles className="size-5" /></span>
-            <p className="mt-3 text-[13.5px] font-medium">Scribe is ready</p>
-            <p className="text-[12.5px] text-muted mt-1 max-w-[260px] mx-auto">The transcript appears here as you talk. Patient consent was captured at check-in.</p>
+            <p className="mt-3 text-[13.5px] font-medium">{consented ? 'Scribe is ready' : 'AI note-taking is off'}</p>
+            <p className="text-[12.5px] text-muted mt-1 max-w-[260px] mx-auto">{consented ? 'The transcript appears here as you talk. Patient consent for AI note-taking is on file.' : `${first} has not agreed to AI note-taking. Write notes in the Notes tab; the patient can change this in their consent settings.`}</p>
           </div>
         )}
         {lines.map((l, i) => {

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertTriangle, Bike, Check, CheckCircle2, Clock, Download, FileText, FlaskConical, Home, Info, MapPin, MessageCircle, Package, Phone, Pill, RotateCcw, ShieldCheck,
   ShoppingBag, Smartphone, Sparkles, Star, Store, Truck, X,
 } from '../../components/icons'
 import {
-  Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Modal, PageHeader, PhaseBadge, Segmented, Select, SkeletonRows, StatusBadge, Tabs, Toggle,
+  Badge, Button, Card, CardHeader, Checkbox, EmptyState, Field, Modal, PageHeader, Segmented, Select, SkeletonRows, StatusBadge, Tabs, Toggle,
 } from '../../components/ui'
 import { usePortalMember } from '../../components/PatientShell'
 import { api } from '../../lib/api'
@@ -15,8 +15,10 @@ import { ago, cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { labReports, memberships, orderExtras, refundableAmount, type LabReport } from '../../lib/mock/commerce'
 import * as M from '../../lib/mock/portal2'
 import { Mounted, useExitValue } from '../../components/motion'
+import { LabResults, RxCheck, TRACK_LINK } from './OrderTracking'
+import { useOrderTracking } from '../../lib/mock/orderTracking'
 
-type Tab = 'meds' | 'lab' | 'orders'
+type Tab = 'meds' | 'lab' | 'results' | 'orders'
 // Rajesh is on Heart Care Plus (m2). Reading the live plan means an admin editing
 // the plan in the console changes what the patient is charged here.
 const MY_PLAN = { id: 'm2', name: 'Heart Care Plus' }
@@ -25,7 +27,12 @@ const inMins = (m: number) => new Date(Date.now() + m * 60000).toISOString()
 
 export default function POrders() {
   const { member } = usePortalMember()
-  const [tab, setTab] = useState<Tab>('meds')
+  const qs = new URLSearchParams(useLocation().search)
+  const [tab, setTab] = useState<Tab>((qs.get('tab') as Tab) || 'meds')
+  const [openLab, setOpenLab] = useState<string | undefined>(qs.get('open') ?? undefined)
+  const { labs } = useOrderTracking()
+  const unseen = labs.filter((l) => l.patientId === 'u1' && l.status === 'released' && !l.timeline.some((e) => e.actor === 'patient')).length
+  const track = (id: string) => { setOpenLab(TRACK_LINK[id]); setTab('results') }
   const { data, loading, setData } = useAsync(() => api.orders(), [])
   const [, force] = useState(0)
   const [report, setReport] = useState<Order | null>(null)
@@ -40,17 +47,18 @@ export default function POrders() {
   return (
     <div>
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-2">Pharmacy & lab <PhaseBadge /></span>}
+        eyebrow="Pharmacy & lab"
         title="Medicines & tests, delivered"
         subtitle={`Order from your e-prescription or book a home sample collection${member.relation !== 'Self' ? ` for ${member.name.split(' ')[0]}` : ''}. Membership discounts apply automatically.`}
       />
-      <Tabs<Tab> value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'meds', label: 'Order medicines' }, { id: 'lab', label: 'Book a lab test' }, { id: 'orders', label: 'My orders', count: active.length || undefined }]} />
+      <Tabs<Tab> value={tab} onChange={setTab} className="mb-5" tabs={[{ id: 'meds', label: 'Order medicines' }, { id: 'lab', label: 'Book a lab test' }, { id: 'results', label: unseen ? <span className="inline-flex items-center gap-1.5">Lab results <span className="size-1.5 rounded-full bg-brand" /></span> : 'Lab results' }, { id: 'orders', label: 'My orders', count: active.length || undefined }]} />
       {tab === 'meds' && <MedsFlow onPlaced={placed} />}
       {tab === 'lab' && <LabFlow onPlaced={placed} />}
+      {tab === 'results' && <LabResults openId={openLab} />}
       {tab === 'orders' && (
         <div className="grid xl:grid-cols-[1fr_340px] gap-6">
           <div className="space-y-4 min-w-0">
-            {loading ? <Card><SkeletonRows rows={3} /></Card> : active.length === 0 ? <Card><EmptyState icon={<Package />} title="No active orders" body="Orders you place will appear here with live tracking." /></Card> : active.map((o) => <ActiveOrder key={o.id} o={o} onCancel={() => setCancelling(o)} />)}
+            {loading ? <Card><SkeletonRows rows={3} /></Card> : active.length === 0 ? <Card><EmptyState icon={<Package />} title="No active orders" body="Orders you place will appear here with live tracking." /></Card> : active.map((o) => <ActiveOrder key={o.id} o={o} onCancel={() => setCancelling(o)} onTrack={TRACK_LINK[o.id] && o.kind === 'lab' ? () => track(o.id) : undefined} />)}
             <Card className="animate-fade-up">
               <CardHeader title="Past orders" subtitle="Reports are saved to your records automatically" icon={<ShoppingBag />} />
               <div className="divide-y divide-line">
@@ -62,7 +70,7 @@ export default function POrders() {
                       <div className="flex-1 min-w-[160px]"><div className="text-sm font-medium truncate">{o.items.join(', ')}</div><div className="text-[12px] text-muted">{o.id} · {o.partner} · {fmtDate(o.created)}{cancelled && ` · refunded ${money(cancelled.refund)}`}</div></div>
                       <div className="text-right"><div className="text-sm tabular-nums font-medium">{money(o.total)}</div><StatusBadge status={cancelled ? 'cancelled' : o.status} /></div>
                       <div className="flex gap-2 ml-auto sm:ml-0">
-                        {!cancelled && o.kind === 'lab' && o.status === 'report-ready' && <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setReport(o)}>View report</Button>}
+                        {!cancelled && o.kind === 'lab' && o.status === 'report-ready' && <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => (TRACK_LINK[o.id] ? track(o.id) : setReport(o))}>View report</Button>}
                         {o.kind === 'pharmacy' && <Button size="sm" variant="outline" loading={repeating} icon={<RotateCcw className="size-3.5" />} onClick={() => again(o)}>Order again</Button>}
                       </div>
                     </div>
@@ -171,7 +179,7 @@ function CancelOrderModal({ open, o, onClose, onDone }: { open: boolean; o: Orde
 }
 const PAST: Order[] = [
   { id: 'PH-87702', kind: 'pharmacy', patientId: 'u1', partner: 'MedPlus Pharmacy', items: ['Sacubitril/Valsartan 49/51 mg ×60', 'Atorvastatin 40 mg ×30'], created: new Date(Date.now() - 34 * 864e5).toISOString(), status: 'delivered', eta: '', total: 3720 },
-  { id: 'LB-43310', kind: 'lab', patientId: 'u1', partner: 'Meridian Diagnostics', items: ['Cardiac & metabolic panel'], created: new Date(Date.now() - 8 * 864e5).toISOString(), status: 'report-ready', eta: '', total: 3570, homeCollection: true },
+  { id: 'LB-43310', kind: 'lab', patientId: 'u1', partner: 'Precision Labs', items: ['HbA1c', 'Lipid profile', 'Vitamin B12'], created: new Date(Date.now() - 11 * 864e5).toISOString(), status: 'report-ready', eta: '', total: 3570, homeCollection: true },
 ]
 
 // ------------------------------------------------------------------ Medicines
@@ -367,8 +375,11 @@ function SuccessModal({ o: live, onClose }: { o: Order | null; onClose: () => vo
 // ------------------------------------------------------------------ Tracking
 const PH_STEPS = [['placed', 'Placed'], ['confirmed', 'Rx verified'], ['dispatched', 'Out for delivery'], ['delivered', 'Delivered']] as const
 const LB_STEPS = [['placed', 'Booked'], ['confirmed', 'Confirmed'], ['sample-collected', 'Sample collected'], ['processing', 'Processing'], ['report-ready', 'Report ready']] as const
-function ActiveOrder({ o, onCancel }: { o: Order; onCancel: () => void }) {
+function ActiveOrder({ o: raw, onCancel, onTrack }: { o: Order; onCancel: () => void; onTrack?: () => void }) {
   const toast = useToast()
+  const { labs, rx } = useOrderTracking()
+  const tracked = labs.find((l) => l.id === TRACK_LINK[raw.id]) ?? rx.find((r) => r.id === TRACK_LINK[raw.id])
+  const o = tracked ? { ...raw, eta: 'dueAt' in tracked ? tracked.dueAt : tracked.status === 'dispatched' ? new Date(Date.now() + 15 * 60000).toISOString() : tracked.promisedBy } : raw
   const steps = o.kind === 'lab' ? LB_STEPS : PH_STEPS
   const idx = Math.max(0, steps.findIndex(([s]) => s === o.status))
   const canCancel = o.status !== 'delivered' && o.status !== 'report-ready' && o.status !== 'processing'
@@ -382,6 +393,7 @@ function ActiveOrder({ o, onCancel }: { o: Order; onCancel: () => void }) {
         <div className="text-right"><div className="text-[12px] text-muted">{o.kind === 'lab' ? (o.homeCollection ? 'Home collection' : 'Walk-in') : 'Arriving'}</div><div className="font-semibold">{fmtDay(o.eta)} · {fmtTime(o.eta)}</div></div>
       </div>
       {o.kind === 'pharmacy' && o.status === 'dispatched' && <DeliveryMap />}
+      {o.kind === 'pharmacy' && <div className="pt-4"><RxCheck orderId={o.id} /></div>}
       <div className="px-5 py-5">
         <div className="flex">
           {steps.map(([s, l], i) => (
@@ -396,7 +408,8 @@ function ActiveOrder({ o, onCancel }: { o: Order; onCancel: () => void }) {
       <div className="px-5 py-3.5 border-t border-line bg-stone-50/60 flex flex-wrap items-center justify-between gap-3">
         <div className="text-[13px] text-muted truncate max-w-full">{o.items.join(' · ')}</div>
         <div className="flex gap-2">
-          {o.kind === 'pharmacy' && o.status === 'dispatched' && <Button size="sm" variant="secondary" icon={<Phone className="size-4" />} onClick={() => toast.info('Calling rider Suman (+977 98411 •• 210) via masked number')}>Call rider</Button>}
+          {o.kind === 'pharmacy' && o.status === 'dispatched' && <Button size="sm" variant="secondary" icon={<Phone className="size-4" />} onClick={() => toast.info('Calling rider Ramesh (+977 98010 •• 120) via masked number')}>Call rider</Button>}
+          {onTrack && <Button size="sm" variant="secondary" icon={<FlaskConical className="size-4" />} onClick={onTrack}>Track results</Button>}
           {canCancel && <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<X className="size-4" />} onClick={onCancel}>Cancel</Button>}
           <Button size="sm" variant="ghost" icon={<MessageCircle className="size-4" />} onClick={() => toast.info('Support chat opened with ' + o.partner)}>Help</Button>
         </div>
@@ -426,10 +439,10 @@ function DeliveryMap() {
       </svg>
       <div className="absolute left-3 top-3 bg-surface/95 backdrop-blur rounded-xl shadow-card px-3 py-2 flex items-center gap-2.5">
         <span className="size-8 rounded-full bg-panel text-white grid place-items-center"><Bike className="size-4" /></span>
-        <div className="leading-tight"><div className="text-[13px] font-semibold">Suman is on the way</div><div className="text-[11.5px] text-muted">2.4 km away · ~18 min</div></div>
+        <div className="leading-tight"><div className="text-[13px] font-semibold">Ramesh is on the way</div><div className="text-[11.5px] text-muted">2.1 km away · ~15 min</div></div>
       </div>
       <div className="absolute right-3 bottom-3 bg-surface/95 rounded-xl shadow-card px-3 py-1.5 text-[12px] flex items-center gap-1.5"><Home className="size-3.5 text-brand" /> Baluwatar-4</div>
-      <div className="absolute left-3 bottom-3 bg-surface/95 rounded-xl shadow-card px-3 py-1.5 text-[12px] flex items-center gap-1.5"><Truck className="size-3.5 text-muted" /> MedPlus, Lazimpat</div>
+      <div className="absolute left-3 bottom-3 bg-surface/95 rounded-xl shadow-card px-3 py-1.5 text-[12px] flex items-center gap-1.5"><Truck className="size-3.5 text-muted" /> Sagarmatha Pharmacy</div>
     </div>
   )
 }

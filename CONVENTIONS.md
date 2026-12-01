@@ -2,7 +2,7 @@
 
 Enterprise sales demo for large hospitals. **Frontend only. Every data call goes through a fake Promise API.** It must look and feel like a finished, premium, production product — no "coming soon", no lorem ipsum, no placeholder boxes, no TODOs.
 
-Client requirements: `/Users/ashokpoudel/Work/SOH/client-docs/System Requirement- SOH.docx` (read with `textutil -convert txt -stdout <file>`).
+Client requirements: `/Users/ashokpoudel/Work/SOH/client-docs/System Requirement- SOH.docx`, superseded in part by `MedsNepal Healthcare Software SRS Updated.docx` (Nov 2026). Read either with `textutil -convert txt -stdout <file>`.
 
 ## Stack
 Vite 8 · React 19 · TypeScript (strict) · Tailwind v4 · react-router-dom v7 · recharts 2 · lucide-react. Dev server: `npm run dev` (port 5190). Typecheck: `npx tsc -p .`.
@@ -12,7 +12,7 @@ Vite 8 · React 19 · TypeScript (strict) · Tailwind v4 · react-router-dom v7 
 - `src/lib/api.ts` — the fake backend (`api.*`). In-memory and persistent for the session, with realistic latency.
 - `src/lib/hooks.tsx` — `useAsync(fn, deps)` → `{data, loading, reload, setData}`; `useAction(fn, {success})` → `[run, pending]` with toasts; `useToast()` (`success/error/info/ai`); `useBrand()`; `useSession()` → `{role}`; `ROLE_USER`.
 - `src/lib/utils.ts` — `cn, money, fmtTime, fmtDate, fmtDay, ago, initials, sleep`.
-- `src/components/ui.tsx` — Button (variants primary/secondary/outline/ghost/danger/ai/dark; `loading`, `icon`), IconButton, Card, CardHeader, Badge, StatusBadge, statusTone, AIBadge, Confidence, HumanReviewNote, Avatar, Field, Input (`icon`), Textarea, Select, Toggle, Checkbox, Tabs, Segmented, Modal, Drawer, Skeleton, SkeletonRows, Spinner, PageHeader, Stat, EmptyState, Progress, PhaseBadge, Table/Td.
+- `src/components/ui.tsx` — Button (variants primary/secondary/outline/ghost/danger/ai/dark; `loading`, `icon`), IconButton, Card, CardHeader, Badge, StatusBadge, statusTone, AIBadge, Confidence, HumanReviewNote, Avatar, Field, Input (`icon`), Textarea, Select, Toggle, Checkbox, Tabs, Segmented, Modal, Drawer, Skeleton, SkeletonRows, Spinner, PageHeader, Stat, EmptyState, Progress, Table/Td.
 - `src/components/ConsoleShell.tsx`, `PatientShell.tsx` (exports `usePortalMember()` → `{member, members, setMember, isFamilyManager}` and `PortalHero`), `src/App.tsx` (routes already wired), `src/index.css` (theme tokens).
 
 If you need more mock data or fake calls, create **your own** file `src/lib/mock/<your-area>.ts` that exports async functions using `sleep()` from utils for latency (300–900 ms; 1.5–3 s for "AI" work). Do not touch another agent's files.
@@ -49,7 +49,7 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 - Icons: lucide-react, 16–18px.
 - Responsive: must work from 375px wide to 1440px. Tables scroll horizontally on mobile.
 - **AI rules (from client spec, Appendix A):** every AI output carries `AIBadge`, shows `Confidence` where relevant, and requires explicit clinician accept/modify/reject before reaching a patient (`HumanReviewNote`). Patient-facing AI tools show a clear medical disclaimer.
-- Phase 2 features (pharmacy/lab ordering, memberships) are fully built but carry a `PhaseBadge`. Their mock layer is `src/lib/mock/commerce.ts`: `labReports` (result sets, filing, sharing), `orderExtras` (cancellation, refunds, repeat payloads), `partners` (contract, SLA, webhooks, suspension) and `memberships2` (usage, invoices, covered members, plan lifecycle). `Order['status']` in `data.ts` has no `cancelled` member, so a cancellation is held beside the order — read it with `orderExtras.cancellation(id)`, never by widening the union.
+- There are no phases in the demo: every module is presented as available. `PhaseBadge` renders nothing and is kept only so old call sites compile; do not add new uses. The pharmacy/lab ordering and membership mock layer is `src/lib/mock/commerce.ts`: `labReports` (result sets, filing, sharing), `orderExtras` (cancellation, refunds, repeat payloads), `partners` (contract, SLA, webhooks, suspension) and `memberships2` (usage, invoices, covered members, plan lifecycle). `Order['status']` in `data.ts` has no `cancelled` member, so a cancellation is held beside the order — read it with `orderExtras.cancellation(id)`, never by widening the union.
 - Currency via `money()` (Rs.). Region: Nepal/India hospital context; names in data.ts.
 
 ## Interactions
@@ -57,3 +57,12 @@ Everything clickable must do something believable: open a modal/drawer, run a fa
 
 ## Done means
 `npx tsc -p .` passes with zero errors, and your pages render with no console errors.
+
+## Shared mock stores (MedsNepal SRS additions)
+
+- Reactive stores use `createStore` from `src/lib/mock/store.ts` (`get`, `update`, `use`). `update` works on a deep clone, so mutate the draft freely.
+- `orderTracking.ts`: lab and pharmacy orders with hash-chained timelines (lab partner, pharmacy partner, provider review, patient view).
+- `clinicalLists.ts`: problems, medications, allergies, immunisations, vitals, reconciliation, `drugSafetyCheck` and care plans. List edits queue to `offline.ts` while offline.
+- `access.ts`: registrations awaiting nurse approval, consent register (`consentAllows`), break-the-glass sessions.
+- `credentials.ts` (provider credentialing) and `apptOps.ts` (reminders, no-shows, waiting list).
+- Partner roles are `lab` and `pharmacy` (`PARTNER_ROLES` in `hooks.tsx`); their home is `/app/partner`.

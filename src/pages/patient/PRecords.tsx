@@ -16,6 +16,7 @@ import { cn, fmtDate, fmtTime } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
 import { ListenButton } from '../../lib/mock/portal3'
 import { Mounted } from '../../components/motion'
+import { useClinicalLists } from '../../lib/mock/clinicalLists'
 
 type Tab = 'notes' | 'rx' | 'labs' | 'docs' | 'profile' | 'forms'
 const prov = (id: string) => PROVIDERS.find((p) => p.id === id)!
@@ -482,6 +483,35 @@ function DocsTab({ docs }: { docs: Doc[] }) {
 }
 
 // ------------------------------------------------------------------ Health profile
+/** The structured lists your clinicians keep (SRS 3.23), read-only for the patient. */
+function CareTeamLists() {
+  const l = useClinicalLists('u1')
+  const nav = useNavigate()
+  const cols: { title: string; icon: React.ReactNode; rows: { main: string; sub: string; warn?: boolean }[] }[] = [
+    { title: 'Conditions', icon: <Stethoscope />, rows: l.problems.filter((x) => x.status !== 'resolved').map((x) => ({ main: x.name, sub: `Since ${fmtDate(x.onset, { month: 'short', year: 'numeric' })}` })) },
+    { title: 'Medicines', icon: <Pill />, rows: l.meds.filter((m) => m.status === 'active').map((m) => ({ main: m.drug, sub: `${m.dose} · ${m.freq}` })) },
+    { title: 'Allergies', icon: <AlertCircle />, rows: l.allergies.length ? l.allergies.map((a) => ({ main: a.allergen, sub: a.reaction, warn: a.severity === 'severe' })) : [{ main: 'No known allergies', sub: 'Confirmed by your care team' }] },
+    { title: 'Vaccines', icon: <ShieldCheck />, rows: l.immunizations.map((i) => ({ main: i.vaccine, sub: i.nextDue && new Date(i.nextDue).getTime() < Date.now() ? 'Booster due now' : fmtDate(i.date, { month: 'short', year: 'numeric' }), warn: !!i.nextDue && new Date(i.nextDue).getTime() < Date.now() })) },
+  ]
+  return (
+    <Card className="mb-4 animate-fade-up">
+      <CardHeader title="Kept by your care team" subtitle={l.reconciledAt ? `Medicines last checked with you ${fmtDate(l.reconciledAt, { day: 'numeric', month: 'short' })}` : 'Updated whenever your doctor changes something'} icon={<BadgeCheck />}
+        action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/messages')}>Something wrong?</Button>} />
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-px bg-line border-t border-line">
+        {cols.map((c) => (
+          <div key={c.title} className="bg-surface p-4">
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted [&>svg]:size-3.5">{c.icon}{c.title}</div>
+            <ul className="mt-2 space-y-2">
+              {c.rows.slice(0, 5).map((r) => <li key={r.main}><div className={cn('text-[13.5px] font-medium leading-snug', r.warn && 'text-rose-700')}>{r.main}</div><div className="text-[12px] text-muted">{r.sub}</div></li>)}
+              {c.rows.length > 5 && <li className="text-[12px] text-muted">+{c.rows.length - 5} more</li>}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 function ProfileTab() {
   const [p, setP] = useState(() => structuredClone(M.HEALTH_PROFILE))
   const [edit, setEdit] = useState<null | 'allergy' | 'condition' | 'family' | 'lifestyle'>(null)
@@ -505,6 +535,7 @@ function ProfileTab() {
   )
   return (
     <>
+      <CareTeamLists />
       <div className="grid md:grid-cols-3 gap-4 mb-4">
         {[['Blood group', p.blood], ['Height', p.height], ['Emergency contact', p.emergencyContact]].map(([l, v]) => (
           <Card key={l} className="p-4 animate-fade-up"><div className="text-[12px] text-muted">{l}</div><div className="font-semibold mt-0.5">{v}</div></Card>
