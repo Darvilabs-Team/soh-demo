@@ -1,18 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  ArrowRight, BadgePercent, Bell, Check, ChevronRight, Crown, FileText, FlaskConical, HeartPulse, Minus, Pause, Pencil, PiggyBank, Pill, Play, Plus, Receipt, Repeat,
-  Search, Sparkles, TrendingDown, Trash2, UserPlus, Users, Video, Wallet, X,
+  ArrowRight, BadgePercent, Bell, Check, ChevronRight, Crown, FileText, FlaskConical, HeartPulse, Minus, Package, Pause, Pencil, PiggyBank, Pill, Play, Plus, Receipt, Repeat,
+  Search, Sparkles, Stethoscope, TrendingDown, Trash2, UserPlus, Users, Video, Wallet, X,
 } from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, PhaseBadge, Progress, Segmented, Select, Skeleton, SkeletonRows, Stat,
   StatusBadge, Table, Tabs, Td, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
+import { DEPARTMENTS, type PLANS } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, fmtDay, inkOn, money } from '../../lib/utils'
-import type { PLANS } from '../../lib/data'
 import { defaultBenefits, memberships, memberships2, type CoveredPerson, type Member, type MemberDetail, type PlanBenefits } from '../../lib/mock/commerce'
+import { createHealthcareBundle, useHospitalOps, type HealthcareBundle } from '../../lib/mock/hospitalOps'
 import { Mounted } from '../../components/motion'
 
 type Plan = (typeof PLANS)[number]
@@ -52,18 +53,82 @@ function benefitPerks(b: PlanBenefits): string[] {
 export default function Memberships() {
   const plans = useAsync(() => api.plans(), [])
   const stats = useAsync(() => memberships.analytics(), [])
+  const ops = useHospitalOps()
+  const [catalog, setCatalog] = useState<'plans' | 'bundles'>('plans')
   const [editing, setEditing] = useState<Plan | 'new' | null>(null)
+  const [bundleOpen, setBundleOpen] = useState(false)
   const [, force] = useState(0)
+
+  const totalSoldBundles = ops.bundles.reduce((s, b) => s + b.enrolledCount, 0)
+  const totalBundleRev = ops.bundles.reduce((s, b) => s + b.enrolledCount * b.price, 0)
 
   return (
     <div>
       <PageHeader
         eyebrow={<span className="inline-flex items-center gap-2">Commerce <PhaseBadge /></span>}
-        title="Membership plans"
-        subtitle="Subscription care plans with consult credits, monitoring and discounts that apply automatically at every point of service."
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Create plan</Button>}
+        title="Memberships & healthcare bundles"
+        subtitle="Recurring care memberships alongside fixed-price clinical healthcare bundle packages (diagnostics, consults & recovery programmes)."
+        actions={
+          catalog === 'bundles' ? (
+            <Button icon={<Plus className="size-4" />} onClick={() => setBundleOpen(true)}>Create bundle package</Button>
+          ) : (
+            <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Create plan</Button>
+          )
+        }
       />
 
+      <div className="mb-5">
+        <Segmented
+          value={catalog}
+          onChange={setCatalog}
+          options={[
+            { id: 'plans', label: <><Crown className="size-3.5" /> Subscription memberships ({plans.data?.length ?? 5})</> },
+            { id: 'bundles', label: <><Package className="size-3.5" /> Healthcare bundle packages ({ops.bundles.length})</> },
+          ]}
+        />
+      </div>
+
+      {catalog === 'bundles' ? (
+        <div className="space-y-6 animate-fade-up">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Stat label="Active bundle packages" value={ops.bundles.length} icon={<Package />} hint="across 3 departments" />
+            <Stat label="Packages purchased" value={totalSoldBundles.toLocaleString('en-IN')} icon={<Users />} tone="success" delta={{ value: '14%', up: true }} hint="last 90 days" />
+            <Stat label="Bundle package revenue" value={`Rs. ${(totalBundleRev / 100000).toFixed(1)} L`} icon={<Wallet />} tone="ai" hint="prepaid diagnostic + consult" />
+            <Stat label="Avg. patient saving" value="28%" icon={<BadgePercent />} tone="warning" hint="vs standalone itemised MRP" />
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            {ops.bundles.map((b) => (
+              <BundleConsoleCard key={b.id} b={b} />
+            ))}
+          </div>
+
+          <Card>
+            <CardHeader title="Recent bundle package vouchers" subtitle="Prepaid clinical bundles redeemed across OPD, lab and radiology" icon={<Receipt />} />
+            <Table head={['Voucher', 'Patient', 'Healthcare bundle', 'Purchased', 'Expires', 'Utilisation', 'Paid']}>
+              {ops.bundlePurchases.map((bp) => (
+                <tr key={bp.id} className="hover:bg-stone-50/70">
+                  <Td className="font-mono text-[12.5px] font-semibold text-brand">{bp.voucherCode}</Td>
+                  <Td className="font-medium">{bp.patientName}</Td>
+                  <Td>{bp.bundleName}</Td>
+                  <Td className="text-muted">{fmtDate(bp.purchasedAt)}</Td>
+                  <Td className="text-muted">{fmtDate(bp.expiresAt)}</Td>
+                  <Td>
+                    <div className="flex items-center gap-2 w-36">
+                      <Progress value={(bp.itemsUsed / bp.itemsTotal) * 100} />
+                      <span className="text-[12px] tabular-nums text-muted">{bp.itemsUsed}/{bp.itemsTotal}</span>
+                    </div>
+                  </Td>
+                  <Td className="tabular-nums font-semibold">{money(bp.pricePaid)}</Td>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+
+          <CreateBundleModal open={bundleOpen} onClose={() => setBundleOpen(false)} />
+        </div>
+      ) : (
+        <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up">
         {stats.loading || !stats.data ? Array.from({ length: 4 }).map((_, i) => <Card key={i} className="p-5"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-28 mt-4" /><Skeleton className="h-3 w-16 mt-3" /></Card>) : (
           <>
@@ -123,11 +188,116 @@ export default function Memberships() {
         <MembersTable plans={plans.data ?? []} />
         <PointOfService />
       </div>
+        </>
+      )}
 
       <Mounted value={editing}>{(editing, isOpen) => (
         <PlanBuilder open={isOpen} plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={(all) => { plans.setData(all); setEditing(null); force((x) => x + 1) }} />
       )}</Mounted>
     </div>
+  )
+}
+
+function BundleConsoleCard({ b }: { b: HealthcareBundle }) {
+  const savePct = Math.round(((b.mrp - b.price) / b.mrp) * 100)
+  return (
+    <Card className="overflow-hidden flex flex-col hover:shadow-pop transition">
+      <div className="p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(b.color)}, color-mix(in oklab, ${deepTone(b.color)} 55%, #0b1d26))` }}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
+          {b.popular && <span className="text-[11px] font-semibold bg-amber-400 text-ink px-2 py-0.5 rounded-md">Most booked</span>}
+        </div>
+        <h3 className="font-display text-[21px] font-semibold leading-snug mt-3">{b.name}</h3>
+        <p className="text-[12.5px] text-white/75 mt-1">{b.tagline}</p>
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className="font-display text-[28px] font-semibold tabular-nums">{money(b.price)}</span>
+          <span className="text-[13px] text-white/60 line-through tabular-nums">{money(b.mrp)}</span>
+          <span className="text-[11.5px] font-semibold bg-emerald-400/20 text-emerald-200 px-2 py-0.5 rounded-md">Save {savePct}%</span>
+          <span className="ml-auto text-[12px] text-white/70">Valid {b.validityDays} days</span>
+        </div>
+      </div>
+      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+        <ul className="space-y-2 text-[13px]">
+          {b.includes.map((inc) => (
+            <li key={inc.label} className="flex items-start justify-between gap-3">
+              <span className="flex items-start gap-2">
+                <Check className="size-4 shrink-0 mt-0.5" style={{ color: b.color }} />
+                <span>{inc.label}</span>
+              </span>
+              <Badge tone="neutral">{inc.qty}</Badge>
+            </li>
+          ))}
+        </ul>
+        <div className="pt-3 border-t border-line flex items-center justify-between text-[12.5px] text-muted">
+          <span><b className="text-ink tabular-nums">{b.enrolledCount.toLocaleString('en-IN')}</b> packages sold</span>
+          <span>Auto-issues lab, scan &amp; consult vouchers</span>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function CreateBundleModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast()
+  const [name, setName] = useState('Comprehensive Diabetes & Renal Bundle')
+  const [dept, setDept] = useState<string>('Endocrinology')
+  const [tagline, setTagline] = useState('Quarterly HbA1c, renal panel, retinal check & endocrinologist review.')
+  const [price, setPrice] = useState('5400')
+  const [mrp, setMrp] = useState('7600')
+  const [validity, setValidity] = useState('60')
+  const [busy, setBusy] = useState(false)
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Create healthcare bundle package"
+      subtitle="Fixed-price clinical package combining consultations, lab panels, imaging and nursing care."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button
+            loading={busy}
+            disabled={!name.trim() || !(Number(price) > 0)}
+            onClick={async () => {
+              setBusy(true)
+              await createHealthcareBundle({
+                name: name.trim(),
+                department: dept,
+                tagline: tagline.trim(),
+                price: Number(price),
+                mrp: Math.max(Number(price), Number(mrp) || Number(price)),
+                validityDays: Number(validity) || 45,
+                color: '#0e7c86',
+                includes: [
+                  { kind: 'lab', label: 'HbA1c, Fasting Glucose, Lipid & Microalbumin Panel', qty: '38 markers' },
+                  { kind: 'consult', label: 'Specialist Consultation + Dietitian Session', qty: '2 visits' },
+                  { kind: 'nursing', label: 'Foot & Neuropathy Nursing Assessment', qty: 'Included' },
+                ],
+              })
+              setBusy(false)
+              toast.success(`${name} published to patient portal`)
+              onClose()
+            }}
+          >
+            Publish bundle
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3.5">
+        <Field label="Bundle package name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Department"><Select value={dept} onChange={(e) => setDept(e.target.value)}>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</Select></Field>
+          <Field label="Validity (days)"><Input type="number" value={validity} onChange={(e) => setValidity(e.target.value)} /></Field>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Bundle price (Rs.)"><Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+          <Field label="Standalone MRP (Rs.)"><Input type="number" value={mrp} onChange={(e) => setMrp(e.target.value)} /></Field>
+        </div>
+        <Field label="Clinical summary"><Textarea value={tagline} onChange={(e) => setTagline(e.target.value)} className="min-h-[68px]" /></Field>
+      </div>
+    </Modal>
   )
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, Fingerprint, Globe, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Stethoscope, Video } from '../components/icons'
+import { ArrowLeft, ArrowRight, BookOpenText, Building2, Fingerprint, Globe, KeyRound, Lock, Mail, ShieldCheck, Smartphone, Stethoscope, Video } from '../components/icons'
 import { Avatar, Button, Field, Input, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
 import { HospitalMark, SohLogoMark } from '../components/HospitalLogo'
@@ -202,6 +202,14 @@ export default function Login() {
             >
               <Globe className="size-3.5 text-brand" />
               Find doctors
+            </Link>
+            <Link
+              to="/blog"
+              onClick={() => setRole(null)}
+              className="hidden sm:inline-flex items-center gap-1.5 h-8.5 px-3 rounded-lg border border-line bg-surface hover:bg-stone-50 text-[12.5px] font-medium text-ink transition"
+            >
+              <BookOpenText className="size-3.5 text-brand" />
+              Health library
             </Link>
             <ThemeToggle />
             <Link to="/register" className="text-[13px] text-muted hover:text-ink">

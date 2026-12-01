@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Clock, Eye, EyeOff, MessageSquareText, Pause, Phone, Play, Plus, Receipt, RefreshCw,
-  Search, Smartphone, Sparkles, Video, X,
+  ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Clock, Eye, EyeOff, MessageSquareText, Pause, Pencil, Phone, Play, Plus, Receipt, RefreshCw,
+  Search, Smartphone, Sparkles, Target, Trash2, Video, X,
 } from '../../components/icons'
 import {
-  AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, EmptyState, HumanReviewNote, Input, Modal, Progress, Segmented,
+  AIBadge, Avatar, Badge, Button, Card, CardHeader, Checkbox, Confidence, EmptyState, Field, HumanReviewNote, Input, Modal, Progress, Segmented, Select,
   Skeleton, SkeletonRows, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -15,6 +15,7 @@ import { ROLE_USER, useAction, useAsync, useSession, useToast } from '../../lib/
 import { ago, cn, fmtDate, money } from '../../lib/utils'
 import { addReviewNote, addTrackers, fullTrackerLibrary, reviewNotes, saveSubscription, saveThresholds, type ReviewNote } from '../../lib/mock/care'
 import { useTwinStore } from '../../lib/mock/bodyTwin'
+import { getPatientGoals, removePatientGoal, upsertPatientGoal, useHospitalOps, type PatientGoal } from '../../lib/mock/hospitalOps'
 
 type TrackerKey = keyof typeof RPM.u1.trackers
 type Tracker = (typeof RPM.u1.trackers)[TrackerKey]
@@ -89,6 +90,7 @@ export default function MonitoringPatient() {
           <ReviewTimeline notes={notes.data} loading={notes.loading} pid={id} onAdded={(n) => notes.setData((x) => [n, ...(x ?? [])])} patientName={p?.name.split(' ')[0] ?? 'patient'} />
         </div>
         <div className="space-y-6 min-w-0">
+          <ClinicianGoalsCard patientId={id} patientName={p?.name ?? 'Patient'} />
           <BillingTime />
           <ThresholdEditor data={data} thr={thr} setThr={setThr} sel={sel} setSel={setSel} pid={id} />
           <Subscription pid={id} />
@@ -513,5 +515,162 @@ function AddTrackerModal({ open, onClose, existing, onAdded, pid }: { open: bool
         </div>
       )}
     </Modal>
+  )
+}
+
+const GOAL_CATS: PatientGoal['category'][] = ['Weight & fluid', 'Blood pressure', 'Activity', 'Glycaemic', 'Nutrition & meds']
+
+export function ClinicianGoalsCard({ patientId, patientName }: { patientId: string; patientName: string }) {
+  useHospitalOps()
+  const { role } = useSession()
+  const toast = useToast()
+  const goals = getPatientGoals(patientId)
+  const [editing, setEditing] = useState<PatientGoal | 'new' | null>(null)
+  const [title, setTitle] = useState('')
+  const [category, setCategory] = useState<PatientGoal['category']>('Weight & fluid')
+  const [targetLabel, setTargetLabel] = useState('')
+  const [currentLabel, setCurrentLabel] = useState('')
+  const [progressPct, setProgressPct] = useState('75')
+  const [clinicianNote, setClinicianNote] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const openEditor = (g: PatientGoal | 'new') => {
+    setEditing(g)
+    if (g === 'new') {
+      setTitle('Evening ankle swelling check & leg elevation')
+      setCategory('Weight & fluid')
+      setTargetLabel('20 min elevation daily · zero pitting')
+      setCurrentLabel('Baseline mild evening edema')
+      setProgressPct('65')
+      setClinicianNote('Elevate legs above heart level after afternoon walk; message nurse if shoe tightness increases.')
+    } else {
+      setTitle(g.title)
+      setCategory(g.category)
+      setTargetLabel(g.targetLabel)
+      setCurrentLabel(g.currentLabel)
+      setProgressPct(String(g.progressPct))
+      setClinicianNote(g.clinicianNote)
+    }
+  }
+
+  return (
+    <Card className="animate-fade-up">
+      <CardHeader
+        icon={<Target />}
+        title="Personalized patient goals"
+        subtitle={`Prescribed for ${patientName.split(' ')[0]} · synced to Patient Portal`}
+        action={
+          <Button size="sm" variant="secondary" icon={<Plus className="size-3.5" />} onClick={() => openEditor('new')}>
+            Prescribe goal
+          </Button>
+        }
+      />
+      <div className="px-5 pb-5 space-y-3">
+        {goals.length === 0 ? (
+          <p className="text-[13px] text-muted py-2">No personalized goals prescribed yet. Add a clinical or lifestyle target for this patient.</p>
+        ) : (
+          goals.map((g) => (
+            <div key={g.id} className="rounded-2xl border border-line p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <Badge tone={g.status === 'needs-attention' ? 'warning' : 'brand'}>{g.category}</Badge>
+                    {g.completedToday && <Badge tone="success" dot>Checked in today</Badge>}
+                  </div>
+                  <div className="font-semibold text-[13.5px] mt-1">{g.title}</div>
+                  <div className="text-[12px] text-muted">Target: <b className="text-ink">{g.targetLabel}</b> · Current: {g.currentLabel}</div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Edit goal"
+                    onClick={() => openEditor(g)}
+                    className="size-7 rounded-lg hover:bg-stone-100 text-muted hover:text-ink grid place-items-center cursor-pointer"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Remove goal"
+                    onClick={async () => {
+                      await removePatientGoal(patientId, g.id)
+                      toast.info('Goal removed from patient plan')
+                    }}
+                    className="size-7 rounded-lg hover:bg-rose-50 text-muted hover:text-rose-600 grid place-items-center cursor-pointer"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between text-[11.5px] text-muted mb-1">
+                  <span>By {g.prescribedBy}</span>
+                  <span className="tabular-nums font-medium text-ink">{g.progressPct}%</span>
+                </div>
+                <Progress value={g.progressPct} tone={g.status === 'needs-attention' ? 'warning' : 'brand'} />
+              </div>
+              {g.clinicianNote && <p className="text-[12px] text-muted leading-snug">{g.clinicianNote}</p>}
+            </div>
+          ))
+        )}
+      </div>
+
+      <Modal
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title={editing === 'new' ? 'Prescribe personalized goal' : 'Update patient goal'}
+        subtitle={`Appears immediately on ${patientName}'s Home & My Health screens`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+            <Button
+              loading={saving}
+              disabled={!title.trim() || !targetLabel.trim()}
+              onClick={async () => {
+                setSaving(true)
+                const pct = Math.min(100, Math.max(0, Number(progressPct) || 70))
+                await upsertPatientGoal(patientId, {
+                  id: editing && editing !== 'new' ? editing.id : undefined,
+                  patientId,
+                  title: title.trim(),
+                  category,
+                  targetLabel: targetLabel.trim(),
+                  currentLabel: currentLabel.trim() || 'Tracking active',
+                  progressPct: pct,
+                  status: pct < 65 ? 'needs-attention' : pct >= 95 ? 'achieved' : 'on-track',
+                  dueDate: at(14, '09:00'),
+                  prescribedBy: ROLE_USER[role ?? 'provider']?.name ?? 'Dr. Ananya Sharma',
+                  clinicianNote: clinicianNote.trim(),
+                })
+                setSaving(false)
+                setEditing(null)
+                toast.success(`Goal saved & pushed to ${patientName.split(' ')[0]}'s portal`)
+              }}
+            >
+              Save &amp; push to patient
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3.5">
+          <Field label="Goal title"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Clinical category">
+              <Select value={category} onChange={(e) => setCategory(e.target.value as PatientGoal['category'])}>
+                {GOAL_CATS.map((c) => <option key={c}>{c}</option>)}
+              </Select>
+            </Field>
+            <Field label="Progress (%)"><Input type="number" min={0} max={100} value={progressPct} onChange={(e) => setProgressPct(e.target.value)} /></Field>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Field label="Target threshold / habit"><Input value={targetLabel} onChange={(e) => setTargetLabel(e.target.value)} /></Field>
+            <Field label="Current baseline"><Input value={currentLabel} onChange={(e) => setCurrentLabel(e.target.value)} /></Field>
+          </div>
+          <Field label="Clinician guidance note (shown to patient)">
+            <Textarea value={clinicianNote} onChange={(e) => setClinicianNote(e.target.value)} className="min-h-[68px]" />
+          </Field>
+        </div>
+      </Modal>
+    </Card>
   )
 }

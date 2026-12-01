@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, Ban, Check, CheckCircle2, ChevronRight, Download, Eraser, FileSpreadsheet, Fingerprint, HeartPulse,
-  Mail, MessageSquare, Search, ShieldAlert, Tag, Upload, UserPlus, Users, UserRoundCog, X, AlertTriangle, SlidersHorizontal, Sparkles, Crown,
+  ArrowDown, ArrowUp, ArrowUpDown, BadgeCheck, Ban, Building2, Check, CheckCircle2, ChevronRight, Download, Eraser, FileSpreadsheet, Fingerprint, HeartPulse,
+  Mail, MessageSquare, Search, ShieldAlert, Stethoscope, Tag, Upload, UserPlus, Users, UserRoundCog, X, AlertTriangle, SlidersHorizontal, Sparkles, Crown,
 } from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, Checkbox, EmptyState, Field, Input, Modal, PageHeader, Progress, Select, SkeletonRows, Stat, StatusBadge, Toggle,
@@ -12,6 +12,7 @@ import { type Patient, type Provider } from '../../lib/data'
 import { brandSlug, useAsync, useSession, useToast } from '../../lib/hooks'
 import { cn, fmtDate, ago } from '../../lib/utils'
 import { CATEGORIES, IMPORT_COLUMNS, IMPORT_SAMPLE, NEW_THIS_MONTH, TARGET_FIELDS, TOTAL_PATIENTS, bulkUpdatePatients, sendVerification } from '../../lib/mock/patients'
+import { getPatientReferral, recordPatientReferral, useHospitalOps, type ReferralSourceKind } from '../../lib/mock/hospitalOps'
 
 type SortKey = 'name' | 'age' | 'risk' | 'lastVisit' | 'mrn' | 'category'
 type Filters = { category: string; risk: string; provider: string; rpm: string; nhid: string; status: string }
@@ -31,6 +32,7 @@ export default function Patients() {
   const nav = useNavigate()
   const toast = useToast()
   const { role } = useSession()
+  useHospitalOps()
   const { data, loading, setData } = useAsync(() => api.patients())
   const provs = useAsync(() => api.providers())
   const providerMap = useMemo(() => Object.fromEntries((provs.data ?? []).map((p) => [p.id, p])), [provs.data])
@@ -181,6 +183,7 @@ export default function Patients() {
               <tbody className="divide-y divide-line">
                 {rows.map((p) => {
                   const pr = providerMap[p.provider] as Provider | undefined
+                  const ref = getPatientReferral(p.id)
                   return (
                     <tr key={p.id} onClick={() => nav(`/app/patients/${p.id}`)} className={cn('group cursor-pointer transition-colors', sel.has(p.id) ? 'bg-brand-50/60' : 'hover:bg-stone-50/80', fresh === p.id && 'bg-emerald-50/60', p.status === 'disabled' && 'opacity-60')}>
                       <td className="pl-4 pr-1 py-3" onClick={(e) => e.stopPropagation()}><Checkbox checked={sel.has(p.id)} onChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(p.id); else n.delete(p.id); return n })} /></td>
@@ -189,7 +192,15 @@ export default function Patients() {
                           <Avatar name={p.name} size={36} />
                           <div className="min-w-0">
                             <div className="font-medium text-ink flex items-center gap-1.5">{p.name}{fresh === p.id && <Badge tone="success">New</Badge>}</div>
-                            <div className="text-[12px] text-muted tabular-nums">{p.mrn} · {p.city}</div>
+                            <div className="text-[12px] text-muted tabular-nums flex items-center gap-1.5 flex-wrap">
+                              <span>{p.mrn} · {p.city}</span>
+                              {ref && ref.source !== 'self' && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[11px] font-medium">
+                                  {ref.source === 'hospital' ? <Building2 className="size-3" /> : <Stethoscope className="size-3" />}
+                                  Ref: {(ref.source === 'hospital' ? ref.referrerFacility : ref.referrerName)?.split(' · ')[0]}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -314,7 +325,11 @@ export function SignaturePad({ onChange, height = 140, label = 'Sign here' }: { 
 const STEPS = ['Personal', 'Contact', 'Care', 'Consent']
 function RegisterModal({ open, onClose, providers, onCreated }: { open: boolean; onClose: () => void; providers: Provider[]; onCreated: (p: Patient) => void }) {
   const toast = useToast()
-  const blank = { first: '', last: '', dob: '', sex: 'F' as 'F' | 'M', blood: '', phone: '', email: '', city: 'Kathmandu', address: '', emergency: '', category: 'General', provider: 'p6', nhid: '', consentCare: true, consentData: false, consentTele: true }
+  const blank = {
+    first: '', last: '', dob: '', sex: 'F' as 'F' | 'M', blood: '', phone: '', email: '', city: 'Kathmandu', address: '', emergency: '',
+    category: 'General', provider: 'p6', nhid: '', consentCare: true, consentData: false, consentTele: true,
+    refSource: 'self' as ReferralSourceKind, refName: '', refFacility: '', refCode: '',
+  }
   const [s, setS] = useState(blank)
   const [step, setStep] = useState(0)
   const [signed, setSigned] = useState(false)
@@ -339,6 +354,14 @@ function RegisterModal({ open, onClose, providers, onCreated }: { open: boolean;
     setBusy(true)
     try {
       const p = await api.createPatient({ name: `${s.first} ${s.last}`.trim(), age: age ?? 30, sex: s.sex, phone: s.phone, email: s.email, city: s.city, category: s.category, provider: s.provider })
+      await recordPatientReferral({
+        patientId: p.id,
+        source: s.refSource,
+        referrerName: s.refSource !== 'self' ? s.refName.trim() || undefined : undefined,
+        referrerFacility: s.refSource !== 'self' ? s.refFacility.trim() || undefined : undefined,
+        referrerCode: s.refSource !== 'self' ? s.refCode.trim() || undefined : undefined,
+        enrolledAt: new Date().toISOString(),
+      })
       const ch = [sms && 'SMS', mail && s.email && 'email'].filter(Boolean) as string[]
       if (ch.length) await sendVerification(ch)
       toast.success(`${p.name} registered · ${p.mrn}${ch.length ? ` · verification sent by ${ch.join(' & ')}` : ''}`)
@@ -394,6 +417,42 @@ function RegisterModal({ open, onClose, providers, onCreated }: { open: boolean;
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{CATEGORIES.map((c) => <button key={c} type="button" onClick={() => up('category', c)} className={cn('h-11 rounded-xl border text-[13px] font-medium cursor-pointer', s.category === c ? 'border-brand bg-brand-50 text-brand-700' : 'border-line hover:bg-stone-50')}>{c}</button>)}</div>
           </Field>
           <Field label="Assigned provider"><Select value={s.provider} onChange={(e) => up('provider', e.target.value)}>{providers.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.department}</option>)}</Select></Field>
+          <div className="space-y-3 pt-1">
+            <div className="text-[13px] font-medium text-ink/85">Inbound enrollment referral</div>
+            <div className="grid sm:grid-cols-3 gap-2">
+              {([
+                ['self', 'Self / Walk-in', <Users key="s" className="size-4" />],
+                ['doctor', 'Referred by Doctor', <Stethoscope key="d" className="size-4" />],
+                ['hospital', 'Referred by Hospital', <Building2 key="h" className="size-4" />],
+              ] as const).map(([id, label, icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => up('refSource', id)}
+                  className={cn(
+                    'h-10 px-3 rounded-xl border text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer',
+                    s.refSource === id ? 'border-brand bg-brand-50 text-brand-700' : 'border-line hover:bg-stone-50',
+                  )}
+                >
+                  {icon}
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+            {s.refSource !== 'self' && (
+              <div className="grid sm:grid-cols-3 gap-3 rounded-xl bg-stone-50 border border-line p-3.5 animate-fade-up">
+                <Field label={s.refSource === 'doctor' ? 'Referring doctor' : 'Referring clinician / desk'}>
+                  <Input value={s.refName} onChange={(e) => up('refName', e.target.value)} placeholder="Dr. Dipak Gurung" />
+                </Field>
+                <Field label={s.refSource === 'hospital' ? 'Referring hospital' : 'Clinic / practice'}>
+                  <Input value={s.refFacility} onChange={(e) => up('refFacility', e.target.value)} placeholder="Himal Care Hospital" />
+                </Field>
+                <Field label="Referral code">
+                  <Input value={s.refCode} onChange={(e) => up('refCode', e.target.value)} placeholder="REF-HCH-209" />
+                </Field>
+              </div>
+            )}
+          </div>
           <div className="rounded-xl bg-ai-50/60 border border-ai-100 p-3.5 text-[13px] flex gap-2.5"><Sparkles className="size-4 text-ai shrink-0 mt-0.5" /><span>Category drives default care pathways, reminders and pricing. <b className="font-medium">{s.category}</b> patients get {s.category === 'Chronic care' ? 'quarterly reviews and RPM eligibility' : s.category === 'Maternity' ? 'antenatal visit schedule and Mother & Baby plan offer' : s.category === 'Senior care' ? 'senior citizen discount and home sample collection' : 'standard reminders and annual health check offer'}.</span></div>
         </div>
       )}

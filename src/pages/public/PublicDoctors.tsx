@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft, BadgeCheck, Building2, CalendarCheck, CheckCircle2, Globe, Lock, MapPin, MessageSquareText,
+  ArrowLeft, BadgeCheck, Building2, CalendarCheck, CheckCircle2, Crown, Globe, Headset, Lock, MapPin, MessageSquareText,
   Search, ShieldCheck, SlidersHorizontal, Star, Stethoscope, UserPlus, Video, X,
 } from '../../components/icons'
 import { Avatar, Badge, Button, Card, Drawer, EmptyState, Input, Select, ThemeToggle, Toggle } from '../../components/ui'
@@ -16,6 +16,7 @@ import {
   usePublicDirectory,
   type PublicDoctor,
 } from '../../lib/mock/publicDirectory'
+import { getDoctorOpsRule, useHospitalOps } from '../../lib/mock/hospitalOps'
 
 const MODE_META: Record<Mode, { label: string; icon: ReactNode }> = {
   video: { label: 'Video', icon: <Video className="size-3.5" /> },
@@ -79,17 +80,17 @@ export function PublicHeader({
       <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-line">
         <div className="max-w-[1280px] mx-auto px-4 md:px-6 h-16 flex items-center gap-3 justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <Link to="/doctors" className="flex items-center gap-2.5 shrink-0">
+            <Link to="/doctors" className="flex items-center gap-2.5 min-w-0">
               {scope === 'network' ? (
                 <SohLogoMark size={36} />
               ) : (
                 <BrandMark size={36} />
               )}
-              <span className="leading-tight">
+              <span className="leading-tight min-w-0">
                 <span className="block font-semibold text-[14.5px] text-ink truncate">
                   {scope === 'network' ? 'Second Option Health' : brand.name}
                 </span>
-                <span className="block text-[11px] text-muted">
+                <span className="block text-[11px] text-muted truncate">
                   {scope === 'network' ? 'Multi-hospital SaaS doctor directory' : `Public front door · ${brand.domain}`}
                 </span>
               </span>
@@ -121,7 +122,21 @@ export function PublicHeader({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <nav className="hidden sm:flex items-center gap-1 mr-1">
+              <Link
+                to="/doctors?scope=tenant"
+                className="h-9 px-3 rounded-lg text-[13px] font-medium text-ink/70 hover:text-ink hover:bg-ink/[0.04] inline-flex items-center"
+              >
+                Find a doctor
+              </Link>
+              <Link
+                to="/blog"
+                className="h-9 px-3 rounded-lg text-[13px] font-medium text-ink/70 hover:text-ink hover:bg-ink/[0.04] inline-flex items-center"
+              >
+                Health library
+              </Link>
+            </nav>
             <ThemeToggle />
             {patientSignedIn ? (
               <Button size="sm" onClick={() => nav('/portal')}>Open patient portal</Button>
@@ -167,6 +182,7 @@ export default function PublicDoctors() {
   const { brand } = useBrand()
   const [params, setParams] = useSearchParams()
   const store = usePublicDirectory()
+  useHospitalOps()
 
   const scope: Scope = params.get('scope') === 'tenant' ? 'tenant' : 'network'
   const setScope = (s: Scope) => {
@@ -539,6 +555,7 @@ export default function PublicDoctors() {
             <span>Powered by <b className="text-ink">Second Option Health</b> · Verified medical council credentials · HIPAA & NHID compliant</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link to="/blog" className="hover:text-ink">Health library</Link>
             <Link to="/" className="hover:text-ink">Staff & patient sign in</Link>
             <Link to="/register" className="hover:text-ink">Patient registration</Link>
           </div>
@@ -581,6 +598,8 @@ function PublicDoctorCard({
   onBook: (dayOffset?: number, slotTime?: string) => void
 }) {
   const qs = quickOpenSlots(doc)
+  const rule = getDoctorOpsRule(doc.id)
+  const isOrderMode = rule.slotMode === 'order'
   return (
     <Card className="p-5 flex flex-col hover:shadow-pop transition animate-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
       {showHospital && (
@@ -600,14 +619,17 @@ function PublicDoctorCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <button
-                type="button"
-                onClick={onView}
-                className="font-semibold text-[16px] text-ink hover:text-brand transition cursor-pointer inline-flex items-center gap-1.5 text-left max-w-full"
-              >
-                <span className="truncate">{doc.name}</span>
-                <BadgeCheck className="size-4 text-brand shrink-0" />
-              </button>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={onView}
+                  className="font-semibold text-[16px] text-ink hover:text-brand transition cursor-pointer inline-flex items-center gap-1.5 text-left max-w-full"
+                >
+                  <span className="truncate">{doc.name}</span>
+                  <BadgeCheck className="size-4 text-brand shrink-0" />
+                </button>
+                {rule.entitlements.sohFeaturedSpotlight && <Badge tone="ai"><Crown className="size-3" />Featured</Badge>}
+              </div>
               <div className="text-[12.5px] text-muted truncate">{doc.title} · {doc.registration}</div>
             </div>
             {doc.online && (
@@ -655,29 +677,44 @@ function PublicDoctorCard({
       </div>
 
       {doc.guestBookingEnabled ? (
-        <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
-          <div className="flex items-center justify-between text-[11.5px] mb-1.5">
-            <span className="text-muted">
-              Open guest slots ·{' '}
-              <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b>
-            </span>
-            <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">
-              More times →
-            </button>
+        isOrderMode ? (
+          <div className="mt-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11.5px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
+                <Headset className="size-3.5 text-amber-700" />
+                Visiting specialist · Call-centre slotted
+              </span>
+              <Badge tone="warning">Order mode</Badge>
+            </div>
+            <div className="mt-1 text-[12px] text-ink/80 leading-snug">
+              {rule.visitingNote ?? `${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}`}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {qs.times.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => onBook(qs.dayOffset, t)}
-                className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
-              >
-                {fmtTime(at(0, t))}
+        ) : (
+          <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
+            <div className="flex items-center justify-between text-[11.5px] mb-1.5">
+              <span className="text-muted">
+                Open guest slots ·{' '}
+                <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b>
+              </span>
+              <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">
+                More times →
               </button>
-            ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {qs.times.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => onBook(qs.dayOffset, t)}
+                  className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
+                >
+                  {fmtTime(at(0, t))}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )
       ) : (
         <div className="mt-3.5 rounded-xl bg-stone-50 border border-line px-3 py-2.5 text-[12px] text-muted flex items-center justify-between">
           <span>Sign-in or hospital referral required to book</span>
@@ -697,9 +734,15 @@ function PublicDoctorCard({
           Public profile
         </Button>
         {doc.guestBookingEnabled && (
-          <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>
-            Book slot
-          </Button>
+          isOrderMode ? (
+            <Button size="sm" icon={<Headset className="size-3.5" />} onClick={() => onBook(qs.dayOffset)}>
+              Place order
+            </Button>
+          ) : (
+            <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>
+              Book slot
+            </Button>
+          )
         )}
       </div>
     </Card>

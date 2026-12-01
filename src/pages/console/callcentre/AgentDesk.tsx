@@ -11,6 +11,7 @@ import { cn } from '../../../lib/utils'
 import { ACW_SECONDS, OnCall, RING_TIMEOUT, RingCard, WrapUp, type ActiveCall, type CallEvent, type Ring } from './CallWorkspace'
 import { QueueLoginModal } from './CallModals'
 import { HospitalReference, IdlePanel, WorkPanels } from './DeskPanels'
+import { VipConsultationOrdersQueue } from './CcBookings'
 import { Dropdown, HospitalTag, STATE_META, mmss, useTick, useTimeouts } from './shared'
 
 type St = { state: AgentState; since: number; reason?: string }
@@ -243,6 +244,8 @@ export default function AgentDesk() {
           </div>
         </div>
       </Card>
+
+      <VipConsultationOrdersQueue compact className="mb-5" />
 
       <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
         <div className="min-w-0">

@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Building2, CalendarCheck2, Check, Headset, Search, Sparkles, Stethoscope, UserPlus, UserRound, Wallet } from '../../../components/icons'
+import { ArrowLeft, ArrowRight, Building2, CalendarCheck2, Check, Clock, Crown, Headset, Search, Sparkles, Stethoscope, UserPlus, UserRound, Wallet } from '../../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, PageHeader, Segmented, Select, Skeleton } from '../../../components/ui'
-import type { Mode } from '../../../lib/data'
+import { at, type Mode } from '../../../lib/data'
 import { useToast } from '../../../lib/hooks'
 import {
   CC_PATIENTS, LIVE, PLAYBOOKS, PROFILES, canTakeCalls, ccApi, fee, hospitalNow, maskPhone, slotIso, slotsFor, type CcDoctor, type CcPatient, type SearchHit,
 } from '../../../lib/mock/callcentre'
+import { assignOrderSlot, getDoctorOpsRule, useHospitalOps, type ConsultationOrder } from '../../../lib/mock/hospitalOps'
 import { NETWORK, hospitalById } from '../../../lib/mock/network'
 import { HospitalMark } from '../../../components/HospitalLogo'
-import { cn, fmtDate, fmtTime } from '../../../lib/utils'
+import { ago, cn, fmtDate, fmtDay, fmtTime, money } from '../../../lib/utils'
 import { bookAppointment, smsPreview, type BookResult } from './booking'
 import { BookDone } from './CallModals'
 import { HospitalTag } from './shared'
@@ -77,8 +78,11 @@ export default function CcBookings() {
 
   return (
     <div>
-      <PageHeader eyebrow="Second Option Health · Contact centre" title="Book for any hospital" subtitle="Book into any live hospital in the network, on that hospital's behalf, with its own doctors, fees, rules and confirmation messages."
+      <PageHeader eyebrow="Second Option Health · Contact centre" title="Book for any hospital" subtitle="Book into any live hospital in the network, on that hospital's behalf — and assign exact visiting slots for VIP Consultation Orders."
         actions={<Button variant="secondary" icon={<Headset className="size-4" />} onClick={() => nav('/app/agent-desk')}>Back to agent desk</Button>} />
+
+      {/* VIP Consultation Orders Queue (Order-mode visiting doctors) */}
+      <VipConsultationOrdersQueue className="mb-5" />
 
       {/* cross-hospital search */}
       <Card className="mb-5 animate-fade-up overflow-hidden">
@@ -287,5 +291,136 @@ export default function CcBookings() {
         </div>
       </div>
     </div>
+  )
+}
+
+const VISITING_SLOTS = ['14:00', '14:20', '14:40', '15:00', '15:20', '11:30']
+
+export function VipConsultationOrdersQueue({ className, compact }: { className?: string; compact?: boolean }) {
+  const ops = useHospitalOps()
+  const toast = useToast()
+  const [filter, setFilter] = useState<'pending' | 'all'>('pending')
+  const [pickedTime, setPickedTime] = useState<Record<string, string>>({})
+  const [assigningId, setAssigningId] = useState<string | null>(null)
+
+  const pending = ops.consultOrders.filter((o) => o.status === 'pending-slot')
+  const visible = filter === 'pending' ? pending : ops.consultOrders
+
+  if (compact && pending.length === 0) return null
+
+  return (
+    <Card className={cn('p-4 sm:p-5 border-amber-200/80 bg-amber-50/35 animate-fade-up', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="size-8 rounded-xl bg-amber-100 text-amber-800 grid place-items-center shrink-0">
+            <Crown className="size-4" />
+          </span>
+          <div>
+            <div className="font-semibold text-[14.5px] flex items-center gap-2">
+              VIP Consultation Orders Queue
+              <Badge tone={pending.length ? 'warning' : 'success'} dot>
+                {pending.length ? `${pending.length} awaiting slot` : 'All slotted'}
+              </Badge>
+            </div>
+            <div className="text-[12px] text-muted">
+              Patients place orders for visiting specialists whose direct clock slots are disabled — assign an exact slot inside their fixed OPD window.
+            </div>
+          </div>
+        </div>
+        {!compact && (
+          <Segmented
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: 'pending', label: `Pending (${pending.length})` },
+              { id: 'all', label: `All (${ops.consultOrders.length})` },
+            ]}
+          />
+        )}
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="text-[13px] text-muted py-2">All consultation orders have been assigned exact slots and notified via SMS/WhatsApp.</p>
+      ) : (
+        <div className={cn('grid gap-3', compact ? 'lg:grid-cols-2' : 'md:grid-cols-2')}>
+          {visible.slice(0, compact ? 2 : 8).map((ord: ConsultationOrder) => {
+            const rule = getDoctorOpsRule(ord.providerId)
+            const chosen = pickedTime[ord.id] ?? rule.clinic.fixedStart ?? '14:00'
+            const prefIso = at(ord.preferredDayOffset, '12:00')
+            return (
+              <div key={ord.id} className="rounded-2xl bg-surface border border-line p-3.5 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-mono text-[12px] font-semibold text-amber-800">{ord.orderRef}</span>
+                    <HospitalTag id={ord.hospitalId} />
+                    <Badge tone={ord.status === 'scheduled' ? 'success' : 'warning'}>
+                      {ord.status === 'scheduled' ? `Confirmed · ${fmtTime(ord.assignedTime!)}` : 'Awaiting slot'}
+                    </Badge>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <Avatar name={ord.providerName} size={34} />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-[13.5px] truncate">{ord.providerName} · <span className="font-normal text-muted">{ord.specialty}</span></div>
+                      <div className="text-[11.5px] text-muted truncate">
+                        Fixed block: <b className="text-ink">{rule.clinic.daysLabel} {rule.clinic.fixedStart}–{rule.clinic.fixedEnd}</b> ({rule.clinic.room})
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-2.5 rounded-xl bg-stone-50 border border-line/70 px-3 py-2 text-[12px] space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-ink">{ord.patientName}</span>
+                      <span className="text-muted tabular-nums">{ord.phone} · {ago(ord.createdAt)}</span>
+                    </div>
+                    <div className="text-muted">
+                      Prefers <b className="text-ink">{fmtDay(prefIso)} · {ord.preferredWindow}</b> · {MODE_LABEL[ord.mode]} · {money(ord.fee)} {ord.paid ? '(Paid)' : '(Pay at clinic)'}
+                    </div>
+                    <div className="text-ink/80 truncate">Reason: {ord.reason}</div>
+                  </div>
+                </div>
+
+                {ord.status === 'pending-slot' ? (
+                  <div className="pt-1 space-y-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Clock className="size-3.5 text-muted" />
+                      {VISITING_SLOTS.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setPickedTime((m) => ({ ...m, [ord.id]: t }))}
+                          className={cn(
+                            'h-7 px-2 rounded-lg text-[12px] font-medium tabular-nums border transition cursor-pointer',
+                            chosen === t ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand/60',
+                          )}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      loading={assigningId === ord.id}
+                      icon={<CalendarCheck2 className="size-3.5" />}
+                      onClick={async () => {
+                        setAssigningId(ord.id)
+                        await assignOrderSlot(ord.id, chosen)
+                        setAssigningId(null)
+                        toast.success(`${ord.orderRef} slotted at ${chosen} (${fmtDay(prefIso)}) · SMS & WhatsApp sent to ${ord.patientName}`)
+                      }}
+                    >
+                      Assign {chosen} slot & notify patient
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-[12px] text-emerald-700 font-medium flex items-center gap-1.5">
+                    <Check className="size-3.5" /> Assigned {fmtDay(ord.assignedTime!)}, {fmtTime(ord.assignedTime!)} by {ord.assignedBy}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </Card>
   )
 }

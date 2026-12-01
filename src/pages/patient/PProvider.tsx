@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft, Award, BadgeCheck, Banknote, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, CreditCard, FileUp,
-  Globe, GraduationCap, MapPin, MessageSquareText, Paperclip, Plus, ShieldCheck, Smartphone, Star, Trash2, Users, Video, Wallet,
+  ArrowLeft, Award, BadgeCheck, Banknote, BellRing, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, CreditCard, Crown, FileUp,
+  Globe, GraduationCap, Headset, MapPin, MessageSquareText, Paperclip, Plus, ShieldCheck, Smartphone, Star, Trash2, Users, Video, Wallet,
 } from '../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, Select, Skeleton, SkeletonRows, Textarea } from '../../components/ui'
 import { usePortalMember, type Member } from '../../components/PatientShell'
@@ -11,6 +11,7 @@ import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { at, type Appointment, type Mode, type Provider } from '../../lib/data'
 import { addToCalendar, bookFor, createTextConsult, membershipBenefit, pidOf, providerReviews, ratingBreakdown, uploadAttachment } from '../../lib/mock/portal1'
+import { getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
 
 const MODE_INFO: Record<Mode, { label: string; sub: string; icon: ReactNode; minutes: number }> = {
   video: { label: 'Video consultation', sub: 'See the doctor from home · HD, secure', icon: <Video className="size-5" />, minutes: 20 },
@@ -25,7 +26,6 @@ const PAY: { id: string; label: string; sub: string; icon: ReactNode }[] = [
   { id: 'upi', label: 'UPI', sub: 'GPay, PhonePe, Paytm', icon: <Smartphone className="size-4" /> },
   { id: 'clinic', label: 'Pay at clinic', sub: 'Cash or card at reception', icon: <Banknote className="size-4" /> },
 ]
-const STEPS = ['Visit type', 'Date & time', 'Details', 'Review & pay']
 
 export default function PProvider() {
   const { id = 'p1' } = useParams()
@@ -34,6 +34,7 @@ export default function PProvider() {
   const { data: p, loading } = useAsync(() => api.provider(id), [id])
   const reviews = useAsync(() => providerReviews(id), [id])
   const bookRef = useRef<HTMLDivElement>(null)
+  useHospitalOps()
 
   useEffect(() => {
     if (!loading && p && (params.get('book') === '1' || params.get('slot')) && window.innerWidth < 1024) {
@@ -50,6 +51,7 @@ export default function PProvider() {
     )
 
   const breakdown = ratingBreakdown(p.rating)
+  const rule = getDoctorOpsRule(p.id)
   return (
     <div>
       <button onClick={() => nav('/portal/find')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink cursor-pointer"><ArrowLeft className="size-4" />Back to find doctors</button>
@@ -65,22 +67,26 @@ export default function PProvider() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="font-display text-[28px] md:text-[32px] font-semibold leading-tight">{p.name}</h1>
                     <BadgeCheck className="size-6 text-brand" />
+                    {rule.seatTier === 'Flagship VIP' && <Badge tone="ai"><Crown className="size-3" />Flagship VIP</Badge>}
                   </div>
                   <div className="text-[14px] text-muted">{p.title} · {p.specialty}</div>
                 </div>
-                <Button size="lg" className="lg:hidden" icon={<CalendarCheck className="size-4" />} onClick={() => bookRef.current?.scrollIntoView({ behavior: 'smooth' })}>Book appointment</Button>
+                <Button size="lg" className="lg:hidden" icon={rule.slotMode === 'order' ? <Headset className="size-4" /> : <CalendarCheck className="size-4" />} onClick={() => bookRef.current?.scrollIntoView({ behavior: 'smooth' })}>
+                  {rule.slotMode === 'order' ? 'Place order' : 'Book appointment'}
+                </Button>
               </div>
               <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <HeroStat icon={<Star className="fill-amber-400 text-amber-400" />} value={String(p.rating)} label={`${p.reviews.toLocaleString('en-IN')} reviews`} />
                 <HeroStat icon={<Award />} value={`${p.years} yrs`} label="Experience" />
                 <HeroStat icon={<Users />} value={`${(p.reviews * 6.4 / 1000).toFixed(1)}k`} label="Patients treated" />
-                <HeroStat icon={<Clock />} value="< 4 min" label="Avg. wait (video)" />
+                <HeroStat icon={<Clock />} value={rule.slotMode === 'order' ? 'Order mode' : '< 4 min'} label={rule.slotMode === 'order' ? 'Call-centre slotted' : 'Avg. wait (video)'} />
               </div>
               <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
                 {p.online && <Badge tone="success" dot>Online now</Badge>}
                 <Badge tone="brand"><Building2 className="size-3" />{p.department}</Badge>
                 <Badge><Globe className="size-3" />{p.languages.join(' · ')}</Badge>
                 <Badge><MapPin className="size-3" />{p.location}</Badge>
+                {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Visiting window · Call-centre coordinated</Badge>}
               </div>
             </div>
           </Card>
@@ -111,8 +117,8 @@ export default function PProvider() {
               <ProviderMap />
               <div className="text-[14px] space-y-2">
                 <div className="font-semibold">{p.location}</div>
-                <div className="text-muted text-[13px]">OPD Block, Level 2 · Room 214</div>
-                <div className="text-muted text-[13px] flex items-center gap-1.5"><Clock className="size-3.5" />Mon–Sat · 9:00 AM – 5:00 PM</div>
+                <div className="text-muted text-[13px]">{rule.clinic.room} · Managed by {rule.clinic.managedByNurse}</div>
+                <div className="text-muted text-[13px] flex items-center gap-1.5"><Clock className="size-3.5" />Fixed OPD block: {rule.clinic.daysLabel} · {fmtTime(at(0, rule.clinic.fixedStart))} – {fmtTime(at(0, rule.clinic.fixedEnd))}</div>
                 <Button size="sm" variant="secondary" icon={<MapPin className="size-3.5" />} onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(p.location)}`, '_blank', 'noopener')}>Get directions</Button>
               </div>
             </div>
@@ -188,11 +194,19 @@ function ProviderMap() {
 // ---------------------------------------------------------------------------
 // Booking stepper
 // ---------------------------------------------------------------------------
+const ORDER_WINDOWS: ConsultationOrder['preferredWindow'][] = [
+  'Afternoon (13:00–16:30)',
+  'Morning (09:00–12:00)',
+  'Earliest available',
+]
+
 function BookingCard({ p }: { p: Provider }) {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const toast = useToast()
   const { member, members } = usePortalMember()
+  const ops = useHospitalOps()
+  const rule = getDoctorOpsRule(p.id)
   const nowHHMM = new Date().toTimeString().slice(0, 5)
   const initialMode = useMemo<Mode>(() => {
     const m = params.get('mode') as Mode | null
@@ -209,6 +223,7 @@ function BookingCard({ p }: { p: Provider }) {
   const [mode, setMode] = useState<Mode>(initialMode)
   const [day, setDay] = useState(initialDay)
   const [slot, setSlot] = useState<string>(() => params.get('slot') ?? '')
+  const [preferredWindow, setPreferredWindow] = useState<ConsultationOrder['preferredWindow']>('Afternoon (13:00–16:30)')
   const [extra, setExtra] = useState<Member[]>([])
   const [forId, setForId] = useState(member.id)
   const [reason, setReason] = useState('')
@@ -217,8 +232,14 @@ function BookingCard({ p }: { p: Provider }) {
   const [uploading, setUploading] = useState(false)
   const [pay, setPay] = useState('card')
   const [addOpen, setAddOpen] = useState(false)
-  const [done, setDone] = useState<{ appt?: Appointment; consultId?: string } | null>(null)
+  const [done, setDone] = useState<{ appt?: Appointment; consultId?: string; order?: ConsultationOrder } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  const isOrderMode = rule.slotMode === 'order' && mode !== 'text'
+  const stepLabels = useMemo(
+    () => ['Visit type', isOrderMode ? 'Preferred window' : 'Date & time', 'Details', 'Review & pay'],
+    [isOrderMode],
+  )
 
   useEffect(() => setForId(member.id), [member.id])
   useEffect(() => { if (mode !== 'in-person' && pay === 'clinic') setPay('card') }, [mode, pay])
@@ -232,18 +253,43 @@ function BookingCard({ p }: { p: Provider }) {
   const benefit = membershipBenefit(who.id)
   const discount = Math.round((base * benefit.pct) / 100)
   const total = base - discount
-  const startIso = slot ? at(day, slot) : ''
+  const startIso = slot ? at(day, slot) : days[day].iso
 
   const [confirm, confirming] = useAction(async () => {
     if (mode === 'text') {
       const c = await createTextConsult({ patientId: pidOf(who), providerId: p.id, subject: reason || 'Text consultation', message: [reason, symptoms.join(', ')].filter(Boolean).join(' — ') })
       return { consultId: c.id }
     }
+    if (isOrderMode) {
+      const order = await placeConsultationOrder({
+        patientId: pidOf(who),
+        patientName: who.name,
+        phone: '+977 98010 22841',
+        hospitalId: 'h-meridian',
+        hospitalShort: 'Meridian',
+        providerId: p.id,
+        providerName: p.name,
+        specialty: p.specialty,
+        mode,
+        preferredDayOffset: day,
+        preferredWindow,
+        reason: [reason, symptoms.join(', ')].filter(Boolean).join(' — ') || 'Specialist consultation order',
+        fee: total,
+        paid: pay !== 'clinic',
+      })
+      return { order }
+    }
     const a = await bookFor({ patientId: pidOf(who), providerId: p.id, start: startIso, duration: MODE_INFO[mode].minutes, mode, reason: reason || (symptoms.length ? symptoms.join(', ') : 'Consultation'), service: mode === 'video' ? 'Video consultation' : 'New consultation', fee: total, paid: pay !== 'clinic' })
     return { appt: a }
-  }, { success: mode === 'text' ? 'Consultation started — the doctor has been notified' : 'Appointment confirmed' })
+  }, {
+    success: mode === 'text'
+      ? 'Consultation started — the doctor has been notified'
+      : isOrderMode
+        ? 'Consultation order placed — call centre will confirm your exact time'
+        : 'Appointment confirmed',
+  })
 
-  const canNext = step === 0 ? !!mode : step === 1 ? mode === 'text' || !!slot : step === 2 ? reason.trim().length >= 3 || symptoms.length > 0 : true
+  const canNext = step === 0 ? !!mode : step === 1 ? mode === 'text' || isOrderMode || !!slot : step === 2 ? reason.trim().length >= 3 || symptoms.length > 0 : true
 
   const onFiles = async (list: FileList | null) => {
     if (!list?.length) return
@@ -255,13 +301,13 @@ function BookingCard({ p }: { p: Provider }) {
     } finally { setUploading(false) }
   }
 
-  if (done) return <Success p={p} mode={mode} who={who} total={total} done={done} startIso={startIso} payAtClinic={pay === 'clinic'} onAgain={() => { setDone(null); setStep(0); setSlot(''); setReason(''); setSymptoms([]); setFiles([]) }} onNav={nav} />
+  if (done) return <Success p={p} mode={mode} who={who} total={total} done={done} startIso={startIso} leadMinutes={ops.preAlert.leadMinutes} payAtClinic={pay === 'clinic'} onAgain={() => { setDone(null); setStep(0); setSlot(''); setReason(''); setSymptoms([]); setFiles([]) }} onNav={nav} />
 
   return (
     <Card className="overflow-hidden animate-fade-up">
       <div className="px-5 pt-5 pb-4 border-b border-line">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold text-[16px]">Book an appointment</h2>
+          <h2 className="font-semibold text-[16px]">{isOrderMode ? 'Place consultation order' : 'Book an appointment'}</h2>
           <div className="flex items-center gap-2">
             {step > 0 && (
               <button type="button" onClick={() => setStep(0)} className="text-[11.5px] font-medium text-brand bg-brand-50 px-2 py-0.5 rounded-md hover:bg-brand-100 transition cursor-pointer">
@@ -272,7 +318,7 @@ function BookingCard({ p }: { p: Provider }) {
           </div>
         </div>
         <div className="mt-3 grid grid-cols-4 gap-1.5">
-          {STEPS.map((s, i) => (
+          {stepLabels.map((s, i) => (
             <button key={s} onClick={() => i < step && setStep(i)} className={cn('text-left', i < step && 'cursor-pointer')}>
               <div className={cn('h-1 rounded-full transition-colors duration-500', i <= step ? 'bg-brand' : 'bg-stone-200')} />
               <div className={cn('text-[11px] mt-1.5 font-medium truncate', i === step ? 'text-ink' : 'text-muted')}>{s}</div>
@@ -326,7 +372,38 @@ function BookingCard({ p }: { p: Provider }) {
                 })}
               </div>
               <div className="mt-3">
-                {slots.loading ? (
+                {isOrderMode ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-[12.5px]">
+                      <div className="font-semibold text-amber-900 flex items-center gap-1.5">
+                        <Headset className="size-4 text-amber-700" />
+                        Visiting specialist · Call-centre coordinated slots
+                      </div>
+                      <p className="mt-1 text-ink/80 leading-relaxed">
+                        {rule.visitingNote ?? `${p.name} sees patients during fixed visiting hours (${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}).`} Place an order for your preferred day and our call-centre team will assign your exact slot.
+                      </p>
+                    </div>
+                    <div>
+                      <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Preferred session window</div>
+                      <div className="space-y-1.5">
+                        {ORDER_WINDOWS.map((w) => (
+                          <button
+                            key={w}
+                            type="button"
+                            onClick={() => setPreferredWindow(w)}
+                            className={cn(
+                              'w-full h-10 px-3.5 rounded-xl border text-left text-[13px] font-medium flex items-center justify-between transition cursor-pointer',
+                              preferredWindow === w ? 'bg-brand text-white border-brand shadow-xs' : 'border-line hover:border-brand/60',
+                            )}
+                          >
+                            <span>{w}</span>
+                            {preferredWindow === w && <Check className="size-4" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : slots.loading ? (
                   <div className="grid grid-cols-3 gap-2">{Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-xl" />)}</div>
                 ) : (
                   <>
@@ -405,8 +482,11 @@ function BookingCard({ p }: { p: Provider }) {
             <div className="space-y-4">
               <div className="rounded-2xl bg-stone-50 border border-line/70 p-4 space-y-2.5 text-[13.5px]">
                 <Row label="Clinician" value={p.name} />
-                <Row label="Visit" value={MODE_INFO[mode].label} />
-                <Row label="When" value={mode === 'text' ? 'Starts now · reply in ~2 hrs' : `${fmtDay(startIso)}, ${fmtTime(startIso)}`} />
+                <Row label="Visit" value={isOrderMode ? `${MODE_INFO[mode].label} (Order)` : MODE_INFO[mode].label} />
+                <Row
+                  label={isOrderMode ? 'Preferred window' : 'When'}
+                  value={mode === 'text' ? 'Starts now · reply in ~2 hrs' : isOrderMode ? `${fmtDay(days[day].iso)} · ${preferredWindow}` : `${fmtDay(startIso)}, ${fmtTime(startIso)}`}
+                />
                 <Row label="Patient" value={`${who.name}${who.relation !== 'Self' ? ` (${who.relation.toLowerCase()})` : ''}`} />
                 {mode === 'in-person' && <Row label="Location" value={p.location} />}
               </div>
@@ -440,14 +520,14 @@ function BookingCard({ p }: { p: Provider }) {
       <div className="px-5 py-4 border-t border-line bg-stone-50/60 flex items-center gap-2">
         {step > 0 && <Button variant="ghost" onClick={() => setStep((s) => s - 1)} icon={<ChevronLeft className="size-4" />}>Back</Button>}
         <div className="flex-1 text-[12.5px] text-muted truncate">
-          {step === 1 && slot && mode !== 'text' && <>{fmtDay(startIso)} · {fmtTime(startIso)}</>}
+          {step === 1 && mode !== 'text' && (isOrderMode ? <>{fmtDay(days[day].iso)} · Order</> : slot && <>{fmtDay(startIso)} · {fmtTime(startIso)}</>)}
           {step === 2 && <>For {who.relation === 'Self' ? 'you' : who.name.split(' ')[0]}</>}
         </div>
         {step < 3 ? (
           <Button disabled={!canNext} onClick={() => setStep((s) => s + 1)}>Continue <ChevronRight className="size-4" /></Button>
         ) : (
           <Button loading={confirming} onClick={async () => setDone(await confirm())} icon={<ShieldCheck className="size-4" />}>
-            {pay === 'clinic' ? 'Confirm booking' : mode === 'text' ? `Pay ${money(total)} & start` : `Pay ${money(total)}`}
+            {isOrderMode ? (pay === 'clinic' ? 'Place order' : `Pay ${money(total)} & place order`) : pay === 'clinic' ? 'Confirm booking' : mode === 'text' ? `Pay ${money(total)} & start` : `Pay ${money(total)}`}
           </Button>
         )}
       </div>
@@ -482,26 +562,48 @@ function AddDependent({ open, onClose, onAdded }: { open: boolean; onClose: () =
 }
 
 // ---------------------------------------------------------------------------
-function Success({ p, mode, who, total, done, startIso, payAtClinic, onAgain, onNav }: { p: Provider; mode: Mode; who: Member; total: number; done: { appt?: Appointment; consultId?: string }; startIso: string; payAtClinic: boolean; onAgain: () => void; onNav: (to: string) => void }) {
+function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic, onAgain, onNav }: { p: Provider; mode: Mode; who: Member; total: number; done: { appt?: Appointment; consultId?: string; order?: ConsultationOrder }; startIso: string; leadMinutes: number; payAtClinic: boolean; onAgain: () => void; onNav: (to: string) => void }) {
   const text = mode === 'text'
+  const order = done.order
   return (
     <Card className="relative overflow-hidden animate-fade-up">
       <div className="relative p-6 text-center">
-        <div className="mx-auto size-14 rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 grid place-items-center"><Check className="size-7" strokeWidth={2.5} /></div>
-        <h2 className="font-display text-[25px] font-semibold mt-4">{text ? 'Consultation started' : 'Appointment confirmed'}</h2>
-        <p className="text-[14px] text-muted mt-1">{text ? `${p.name} will reply within about 2 hours.` : `${MODE_INFO[mode].label} with ${p.name}`}</p>
+        <div className={cn('mx-auto size-14 rounded-full ring-1 grid place-items-center', order ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-emerald-50 text-emerald-600 ring-emerald-200')}>
+          {order ? <Headset className="size-7" /> : <Check className="size-7" strokeWidth={2.5} />}
+        </div>
+        <h2 className="font-display text-[25px] font-semibold mt-4">
+          {order ? 'Consultation order placed' : text ? 'Consultation started' : 'Appointment confirmed'}
+        </h2>
+        <p className="text-[14px] text-muted mt-1">
+          {order
+            ? `Our call-centre desk is slotting your ${MODE_INFO[mode].label.toLowerCase()} with ${p.name}.`
+            : text
+              ? `${p.name} will reply within about 2 hours.`
+              : `${MODE_INFO[mode].label} with ${p.name}`}
+        </p>
 
         <div className="mt-5 rounded-2xl bg-stone-50 border border-line/70 p-4 text-left space-y-2.5 text-[13.5px]">
-          {!text && <Row label="When" value={`${fmtDay(startIso)}, ${fmtTime(startIso)}`} />}
+          {order ? (
+            <>
+              <Row label="Preferred day" value={`${fmtDay(at(order.preferredDayOffset, '12:00'))} · ${order.preferredWindow}`} />
+              <Row label="Slot status" value="Awaiting call-centre assignment" />
+            </>
+          ) : (
+            !text && <Row label="When" value={`${fmtDay(startIso)}, ${fmtTime(startIso)}`} />
+          )}
           <Row label="Patient" value={who.name} />
           <Row label={payAtClinic ? 'Due at clinic' : 'Paid'} value={money(total)} />
-          <Row label="Reference" value={(done.appt?.id ?? done.consultId ?? '').toUpperCase()} />
+          <Row label="Reference" value={(order?.orderRef ?? done.appt?.id ?? done.consultId ?? '').toUpperCase()} />
         </div>
 
         {!text && (
           <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-50 text-brand-700 p-3 text-left text-[13px]">
-            <Smartphone className="size-4 shrink-0 mt-0.5" />
-            <span>{mode === 'video' ? 'Join link sent via SMS & WhatsApp' : 'Confirmation & directions sent via SMS & WhatsApp'} to {who.relation === 'Self' ? 'your phone' : `you and ${who.name.split(' ')[0]}`}. We'll remind you 30 minutes before.</span>
+            <BellRing className="size-4 shrink-0 mt-0.5" />
+            <span>
+              {order
+                ? `Call-centre coordinator will SMS & WhatsApp your exact time slot shortly, plus a ${leadMinutes}-minute pre-visit alert before your session.`
+                : `${mode === 'video' ? 'Join link sent via SMS & WhatsApp' : 'Confirmation & directions sent via SMS & WhatsApp'} to ${who.relation === 'Self' ? 'your phone' : `you and ${who.name.split(' ')[0]}`}. Pre-visit alert set for ${leadMinutes} minutes before.`}
+            </span>
           </div>
         )}
 
@@ -510,8 +612,12 @@ function Success({ p, mode, who, total, done, startIso, payAtClinic, onAgain, on
             <Button size="lg" onClick={() => onNav('/portal/messages')} icon={<MessageSquareText className="size-4" />}>Open conversation</Button>
           ) : (
             <>
-              <Button size="lg" variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => addToCalendar({ title: `${MODE_INFO[mode].label} — ${p.name}`, start: startIso, minutes: MODE_INFO[mode].minutes, location: mode === 'video' ? 'Meridian app · video visit' : p.location })}>Add to calendar</Button>
-              <Button size="lg" onClick={() => onNav('/portal/appointments')} icon={<CalendarCheck className="size-4" />}>View my appointments</Button>
+              {!order && (
+                <Button size="lg" variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => addToCalendar({ title: `${MODE_INFO[mode].label} — ${p.name}`, start: startIso, minutes: MODE_INFO[mode].minutes, location: mode === 'video' ? 'Meridian app · video visit' : p.location })}>Add to calendar</Button>
+              )}
+              <Button size="lg" onClick={() => onNav('/portal/appointments')} icon={<CalendarCheck className="size-4" />}>
+                {order ? 'Track order in My Appointments' : 'View my appointments'}
+              </Button>
             </>
           )}
           <Button variant="ghost" onClick={onAgain}>Book another</Button>

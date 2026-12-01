@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  BadgeCheck, CalendarOff, Check, Eraser, ExternalLink, Eye, Globe, GripVertical, KeyRound, Languages, Lock, Mail, MapPin, MessageSquare, PenLine, Plus, RotateCcw,
+  BadgeCheck, CalendarOff, Check, Clock, Crown, Eraser, ExternalLink, Eye, Globe, GripVertical, Headset, KeyRound, Languages, Lock, Mail, MapPin, MessageSquare, PenLine, Plus, RotateCcw,
   Search, ShieldCheck, Star, Trash2, Upload, UserPlus, Users, Video, Building2, GraduationCap, X, ArrowUpDown, Stethoscope,
 } from '../../components/icons'
 import {
@@ -12,6 +12,7 @@ import { api } from '../../lib/api'
 import { DEPARTMENTS, ORG, type Provider } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { adminApi, PERMISSIONS, WEEKDAYS, type PermissionId, type ProviderProfile } from '../../lib/mock/admin'
+import { getDoctorOpsRule, TIER_PRESETS, updateDoctorOpsRule, useHospitalOps, type DoctorSeatTier } from '../../lib/mock/hospitalOps'
 import { getProviderPublicSettings, updateProviderPublicSettings, usePublicDirectory } from '../../lib/mock/publicDirectory'
 import { ago, cn, money } from '../../lib/utils'
 
@@ -80,6 +81,7 @@ export default function Team() {
 function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading: boolean }) {
   const toast = useToast()
   usePublicDirectory()
+  useHospitalOps()
   const order = useAsync(() => adminApi.providerOrder())
   const [list, setList] = useState<Provider[]>([])
   const [reorder, setReorder] = useState(false)
@@ -163,6 +165,7 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {shown.map((p, i) => {
             const pub = getProviderPublicSettings(p.id)
+            const rule = getDoctorOpsRule(p.id)
             return (
             <div
               key={p.id}
@@ -212,10 +215,21 @@ function ProvidersTab({ providers, loading }: { providers?: Provider[]; loading:
                 <div className="text-[13px] text-muted truncate">{p.specialty}</div>
               </div>
               <div className="mt-3 space-y-1.5 text-[12.5px] text-ink/75">
-                <div className="flex items-center gap-1.5 truncate"><MapPin className="size-3.5 text-muted shrink-0" />{p.location.replace('Meridian ', '')}</div>
+                <div className="flex items-center gap-1.5 truncate"><MapPin className="size-3.5 text-muted shrink-0" />{p.location.replace('Meridian ', '')} · {rule.clinic.fixedStart}–{rule.clinic.fixedEnd}</div>
                 <div className="flex items-center gap-1.5"><Star className="size-3.5 fill-amber-400 text-amber-400" /><span className="font-semibold tabular-nums">{p.rating}</span><span className="text-muted tabular-nums">({p.reviews.toLocaleString()})</span><span className="text-muted">· {p.years} yrs</span></div>
               </div>
-              <div className="mt-4 pt-4 border-t border-line flex items-center justify-between gap-2">
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <Badge tone={TIER_PRESETS[rule.seatTier].badgeTone}>
+                  {rule.seatTier === 'Flagship VIP' && <Crown className="size-3" />}
+                  {rule.seatTier}
+                </Badge>
+                {rule.slotMode === 'order' ? (
+                  <Badge tone="warning"><Headset className="size-3" /> Order mode</Badge>
+                ) : (
+                  <Badge tone="neutral"><Clock className="size-3" /> Direct slots</Badge>
+                )}
+              </div>
+              <div className="mt-3.5 pt-3.5 border-t border-line flex items-center justify-between gap-2">
                 <div className="flex gap-1">
                   {p.modes.map((m) => <span key={m} title={modeLabel[m]} className="size-7 grid place-items-center rounded-lg bg-brand-50 text-brand">{modeIcon[m]}</span>)}
                 </div>
@@ -244,12 +258,18 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
   const nav = useNavigate()
   const toast = useToast()
   usePublicDirectory()
+  useHospitalOps()
   const pubCfg = getProviderPublicSettings(provider.id)
+  const docRule = getDoctorOpsRule(provider.id)
   const { data, loading, setData } = useAsync(() => adminApi.providerProfile(provider.id), [provider.id])
   const [isPublic, setIsPublic] = useState(pubCfg.isPublic)
   const [marketplaceListed, setMarketplaceListed] = useState(pubCfg.marketplaceListed)
   const [guestBookingEnabled, setGuestBookingEnabled] = useState(pubCfg.guestBookingEnabled)
   const [acceptingNew, setAcceptingNew] = useState(pubCfg.acceptingNewPatients)
+  const [seatTier, setSeatTier] = useState<DoctorSeatTier>(docRule.seatTier)
+  const [exposeSlots, setExposeSlots] = useState(docRule.slotMode === 'slots')
+  const [visitingNote, setVisitingNote] = useState(docRule.visitingNote ?? `${docRule.clinic.daysLabel} · ${docRule.clinic.fixedStart}–${docRule.clinic.fixedEnd} (call-centre coordinated)`)
+  const [ent, setEnt] = useState(docRule.entitlements)
   const [preview, setPreview] = useState(false)
   const [lang, setLang] = useState('')
   const [edu, setEdu] = useState('')
@@ -266,8 +286,14 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
       languagesOverride: p.languages,
       educationOverride: p.education,
     }, true)
+    await updateDoctorOpsRule(provider.id, {
+      seatTier,
+      slotMode: exposeSlots ? 'slots' : 'order',
+      visitingNote: exposeSlots ? undefined : visitingNote,
+      entitlements: ent,
+    }, true)
     return adminApi.saveProviderProfile({ ...p, listed: isPublic })
-  }, { success: `${provider.name}'s profile & public visibility saved` })
+  }, { success: `${provider.name}'s profile, seat tier & slot mode saved` })
   const set = (patch: Partial<ProviderProfile>) => data && setData({ ...data, ...patch })
   const setLoc = (i: number, patch: Partial<ProviderProfile['locations'][number]>) => data && set({ locations: data.locations.map((l, j) => (j === i ? { ...l, ...patch } : l)) })
 
@@ -324,6 +350,86 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
                 />
               </div>
             )}
+          </section>
+
+          <section className="rounded-2xl border border-line bg-surface p-4 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-[14.5px]">
+                <Crown className="size-4 text-ai" />
+                Per-doctor SaaS plan, limits & time-slot mode
+              </div>
+              <Badge tone={TIER_PRESETS[seatTier].badgeTone}>{seatTier}</Badge>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-2">
+              {(['Standard', 'Pro Clinical', 'Flagship VIP'] as DoctorSeatTier[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setSeatTier(t)
+                    setEnt({ ...TIER_PRESETS[t].entitlements })
+                  }}
+                  className={cn(
+                    'rounded-xl border p-3 text-left transition cursor-pointer',
+                    seatTier === t ? 'border-brand bg-brand-50/70 ring-1 ring-brand/25' : 'border-line hover:border-stone-300',
+                  )}
+                >
+                  <div className="flex items-center justify-between text-[13px] font-semibold">
+                    <span>{t}</span>
+                    <span className="text-[11px] text-muted tabular-nums">
+                      {TIER_PRESETS[t].monthlyAddonNpr ? `+${money(TIER_PRESETS[t].monthlyAddonNpr)}/mo` : 'Base'}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-muted mt-1 leading-snug">{TIER_PRESETS[t].summary}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-line">
+              <Checkbox
+                checked={ent.aiScribeMinutesLimit === 'unlimited'}
+                onChange={(v) => setEnt({ ...ent, aiScribeMinutesLimit: v ? 'unlimited' : 3000 })}
+                label="Unlimited AI Scribe minutes"
+              />
+              <Checkbox
+                checked={ent.nurseAssistedVideo}
+                onChange={(v) => setEnt({ ...ent, nurseAssistedVideo: v })}
+                label="4-party Nurse + Carer video room"
+              />
+              <Checkbox
+                checked={ent.callCentrePriorityQueue}
+                onChange={(v) => setEnt({ ...ent, callCentrePriorityQueue: v })}
+                label="Call-centre managed VIP booking desk"
+              />
+              <Checkbox
+                checked={ent.sohFeaturedSpotlight}
+                onChange={(v) => setEnt({ ...ent, sohFeaturedSpotlight: v })}
+                label="SOH network featured doctor spotlight"
+              />
+            </div>
+
+            <div className="rounded-xl bg-stone-50 border border-line p-3.5 space-y-3">
+              <Toggle
+                checked={exposeSlots}
+                onChange={setExposeSlots}
+                label="Expose exact time slots to patients & guests"
+                description={
+                  exposeSlots
+                    ? 'Users pick exact clock times directly (standard OPD doctors).'
+                    : 'Slots hidden — users place a Consultation Order and Call Centre assigns the exact time.'
+                }
+              />
+              {!exposeSlots && (
+                <Field label="Visiting clinic window note (shown to patients & call centre)">
+                  <Input value={visitingNote} onChange={(e) => setVisitingNote(e.target.value)} />
+                </Field>
+              )}
+              <div className="text-[12px] text-muted flex items-center gap-1.5">
+                <Clock className="size-3.5 text-brand" />
+                Fixed OPD clinic block: <b className="text-ink">{docRule.clinic.daysLabel} · {docRule.clinic.fixedStart}–{docRule.clinic.fixedEnd}</b> ({docRule.clinic.room}, managed by {docRule.clinic.managedByNurse})
+              </div>
+            </div>
           </section>
 
           <section>

@@ -56,7 +56,10 @@ export default function VideoRoom() {
   const [reconnecting, setReconnecting] = useState(false)
   const [scribeOn, setScribeOn] = useState(true)
   const [lineIdx, setLineIdx] = useState(0)
-  const [tiles, setTiles] = useState<Tile[]>([])
+  const [tiles, setTiles] = useState<Tile[]>([
+    { id: 'wp2', name: 'Grace Thomas', role: 'OPD Nurse' },
+    { id: 'wp1', name: 'Kamala Shrestha', role: 'Patient Assistant' },
+  ])
   const [waitingList, setWaitingList] = useState(M.WAITING_PARTICIPANTS)
   const [captures, setCaptures] = useState<{ id: string; label: string; at: string }[]>([])
   const [notes, setNotes] = useState('')
@@ -202,6 +205,9 @@ export default function VideoRoom() {
           </div>
         </div>
         {recording && <span className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-rose-500/15 text-rose-300 text-[12px] font-semibold"><span className="size-2 rounded-full bg-rose-500 animate-pulse" /> REC</span>}
+        <span className="hidden xl:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-emerald-400/15 text-emerald-200 text-[12px] font-medium">
+          <Users className="size-3.5" /> {2 + tiles.length}-party care room
+        </span>
         {scribeOn && <span className="hidden md:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-violet-400/15 text-violet-200 text-[12px] font-semibold"><Sparkles className="size-3.5" /> Scribe {listening ? 'listening' : 'paused'}</span>}
         <div className={cn('flex items-center gap-2 h-9 px-3 rounded-xl bg-white/[0.06] tabular-nums', remaining < 120 && 'bg-amber-500/20 text-amber-200')}>
           <Timer className="size-4 text-white/50" />
@@ -305,7 +311,9 @@ export default function VideoRoom() {
       </div>
 
       <GuestModal open={modal === 'guest'} onClose={() => setModal(null)} onJoin={(g) => {
-        setTimeout(() => { setTiles((t) => [...t, { id: 'g' + Date.now(), name: g.name, role: 'Guest' }]); toast.success(`${g.name} joined as a guest`) }, 2200)
+        const found = M.GUEST_DIRECTORY.find((x) => x.name === g.name)
+        const roleTag = found ? found.role.split(' · ')[0] : 'Guest'
+        setTimeout(() => { setTiles((t) => [...t, { id: 'g' + Date.now(), name: g.name, role: roleTag }]); toast.success(`${g.name} joined (${roleTag})`) }, 1200)
       }} />
       <Modal open={modal === 'consent'} onClose={() => setModal(null)} size="sm" title="Record this consultation?" subtitle={`${first} will be asked to consent on their screen.`}
         footer={<><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button><Button variant="danger" icon={<CircleDot className="size-4" />} onClick={() => { setRecording(true); setModal(null); toast.success(`${first} consented · recording started`) }}>Patient consented — record</Button></>}>

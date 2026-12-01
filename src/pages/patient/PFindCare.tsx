@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Activity, Baby, Bone, Brain, Building2, CalendarCheck, Clock, Droplet, FlaskConical, Globe, Heart, MapPin, MessageSquareText, Phone, Search, ShieldCheck,
+  Activity, Baby, Bone, Brain, Building2, CalendarCheck, Clock, Crown, Droplet, FlaskConical, Globe, Headset, Heart, MapPin, MessageSquareText, Phone, Search, ShieldCheck,
   SlidersHorizontal, Smile, Star, Stethoscope, Video, X,
 } from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, Drawer, EmptyState, Input, PageHeader, Select, Skeleton, Toggle } from '../../components/ui'
@@ -11,6 +11,7 @@ import { useAsync } from '../../lib/hooks'
 import { cn, fmtDay, fmtTime, money } from '../../lib/utils'
 import { at, DEPARTMENTS, type Mode, type Provider } from '../../lib/data'
 import { organisation } from '../../lib/mock/portal1'
+import { getDoctorOpsRule, useHospitalOps } from '../../lib/mock/hospitalOps'
 
 const MODE_META: Record<Mode, { label: string; icon: ReactNode }> = {
   video: { label: 'Video', icon: <Video className="size-3.5" /> },
@@ -28,6 +29,7 @@ type Sort = 'recommended' | 'rating' | 'fee' | 'soonest' | 'experience'
 export default function PFindCare() {
   const nav = useNavigate()
   const { member } = usePortalMember()
+  useHospitalOps()
   const [params] = useSearchParams()
   const [search, setSearch] = useState(params.get('q') ?? '')
   const [dept, setDept] = useState<string>(params.get('dept') ?? '')
@@ -246,6 +248,8 @@ function quickSlotsFor(p: Provider): { dayOffset: number; dayLabel: string; time
 
 function ProviderCard({ p, i, activeMode, onView, onBook }: { p: Provider; i: number; activeMode?: Mode; onView: () => void; onBook: (dayOffset?: number, slotTime?: string) => void }) {
   const qs = quickSlotsFor(p)
+  const rule = getDoctorOpsRule(p.id)
+  const isOrderMode = rule.slotMode === 'order'
   return (
     <Card className="p-5 flex flex-col hover:shadow-pop transition animate-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
       <div className="flex items-start gap-4">
@@ -255,7 +259,10 @@ function ProviderCard({ p, i, activeMode, onView, onBook }: { p: Provider; i: nu
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <button type="button" onClick={onView} className="font-semibold text-[16px] truncate hover:text-brand transition cursor-pointer text-left block max-w-full">{p.name}</button>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onClick={onView} className="font-semibold text-[16px] truncate hover:text-brand transition cursor-pointer text-left block max-w-full">{p.name}</button>
+                {rule.entitlements.sohFeaturedSpotlight && <Badge tone="ai"><Crown className="size-3" />VIP</Badge>}
+              </div>
               <div className="text-[12.5px] text-muted">{p.title}</div>
             </div>
             {p.online && <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 whitespace-nowrap"><span className="size-1.5 rounded-full bg-emerald-500" />Online now</span>}
@@ -275,25 +282,40 @@ function ProviderCard({ p, i, activeMode, onView, onBook }: { p: Provider; i: nu
         </div>
       </div>
 
-      {/* Quick slot strip */}
-      <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
-        <div className="flex items-center justify-between text-[11.5px] mb-1.5">
-          <span className="text-muted">Open slots · <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b></span>
-          <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">All times →</button>
+      {/* Quick slot strip or Visiting Specialist Order mode */}
+      {isOrderMode ? (
+        <div className="mt-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11.5px]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
+              <Headset className="size-3.5 text-amber-700" />
+              Visiting window · Call-centre slotted
+            </span>
+            <Badge tone="warning">Order mode</Badge>
+          </div>
+          <div className="mt-1 text-[12px] text-ink/80 leading-snug">
+            {rule.visitingNote ?? `${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd} (limited specialist block)`}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {qs.times.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => onBook(qs.dayOffset, t)}
-              className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
-            >
-              {fmtTime(at(0, t))}
-            </button>
-          ))}
+      ) : (
+        <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
+          <div className="flex items-center justify-between text-[11.5px] mb-1.5">
+            <span className="text-muted">Open slots · <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b></span>
+            <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">All times →</button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {qs.times.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => onBook(qs.dayOffset, t)}
+                className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
+              >
+                {fmtTime(at(0, t))}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="flex-1" />
       <div className="mt-4 pt-3.5 border-t border-line flex items-center gap-2">
@@ -302,7 +324,11 @@ function ProviderCard({ p, i, activeMode, onView, onBook }: { p: Provider; i: nu
           <div className="text-[14px] font-semibold tabular-nums">{money(p.fee)}</div>
         </div>
         <Button size="sm" variant="secondary" onClick={onView}>View profile</Button>
-        <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>Book slot</Button>
+        {isOrderMode ? (
+          <Button size="sm" icon={<Headset className="size-3.5" />} onClick={() => onBook(qs.dayOffset)}>Place order</Button>
+        ) : (
+          <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>Book slot</Button>
+        )}
       </div>
       <div className="mt-2.5 text-[11.5px] text-muted flex items-center gap-1"><ShieldCheck className="size-3.5 text-emerald-600" />Membership discounts applied automatically at checkout</div>
     </Card>

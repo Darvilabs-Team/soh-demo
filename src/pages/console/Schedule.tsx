@@ -2,18 +2,26 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Activity, AlertCircle, CalendarClock, CalendarDays, CalendarPlus, CalendarX2, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, CreditCard, Gift,
-  HeartPulse, List, MapPin, MessageSquareText, Plus, Search, Settings2, Stethoscope, Thermometer, Trash2, UserCheck, UserX, Users, Video, Weight, X, Columns3,
+  HeartPulse, List, Lock, MapPin, MessageSquareText, Plus, Search, Send, Settings2, Stethoscope, Thermometer, Trash2, UserCheck, UserX, Users, Video, Weight, X, Columns3,
 } from '../../components/icons'
 import {
   Avatar, Badge, Button, Card, CardHeader, Drawer, EmptyState, Field, Input, Modal, PageHeader, Segmented, Select, Skeleton, StatusBadge, Table, Td, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { ORG, type Appointment, type Mode, type Patient, type Provider } from '../../lib/data'
-import { useAsync, useSession, useToast } from '../../lib/hooks'
-import { cn, fmtDate, fmtTime, money } from '../../lib/utils'
+import { useAsync, useSession, useToast, type Role } from '../../lib/hooks'
+import { ago, cn, fmtDate, fmtTime, money } from '../../lib/utils'
 import {
   CANCEL_REASONS, PROVIDER_LOCATION, SERVICES, getAvailability, recordVitals, saveAvailability, type Availability, type Vitals,
 } from '../../lib/mock/patients'
+import {
+  getDoctorOpsRule,
+  resolveDoctorTimeRequest,
+  submitDoctorTimeRequest,
+  updateDoctorOpsRule,
+  useHospitalOps,
+  type DoctorTimeRequest,
+} from '../../lib/mock/hospitalOps'
 import { Mounted } from '../../components/motion'
 
 type View = 'day' | 'week' | 'list'
@@ -41,6 +49,8 @@ export default function Schedule() {
   const { role } = useSession()
   const nav = useNavigate()
   const toast = useToast()
+  const ops = useHospitalOps()
+  const pendingTimeReqs = ops.timeRequests.filter((r) => r.status === 'pending')
   const [view, setView] = useState<View>('day')
   const [date, setDate] = useState(() => startOfDay(new Date()))
   const [providerFilter, setProviderFilter] = useState<string>(role === 'provider' ? 'p1' : 'all')
@@ -92,12 +102,73 @@ export default function Schedule() {
       <PageHeader
         eyebrow={role === 'team' ? 'Front desk · Cardiology OPD' : 'Scheduling'}
         title="Schedule"
-        subtitle={role === 'team' ? 'Manage arrivals, check patients in and capture intake vitals before they see the clinician.' : 'Every provider, location and consultation mode in one calendar — in-person, video and text.'}
+        subtitle={
+          role === 'team'
+            ? 'Manage fixed doctor clinic blocks, OPD tokens, arrivals and clinician schedule change requests.'
+            : role === 'provider'
+              ? 'Your fixed OPD service hours are managed by Nursing & Practice Admin. Submit a request to shift clinic time or block leave.'
+              : 'Every provider, location and consultation mode in one calendar — in-person, video and text.'
+        }
         actions={<>
-          <Button variant="secondary" icon={<Settings2 className="size-4" />} onClick={() => setAvailFor(providerFilter !== 'all' ? providerFilter : 'p1')}>Manage availability</Button>
+          <Button
+            variant="secondary"
+            icon={role === 'provider' ? <Clock className="size-4" /> : <Settings2 className="size-4" />}
+            onClick={() => setAvailFor(providerFilter !== 'all' ? providerFilter : 'p1')}
+          >
+            {role === 'provider'
+              ? 'Request schedule change'
+              : `Clinic hours & requests${pendingTimeReqs.length ? ` · ${pendingTimeReqs.length}` : ''}`}
+          </Button>
           <Button icon={<CalendarPlus className="size-4" />} onClick={() => setNewOpen(true)}>New appointment</Button>
         </>}
       />
+
+      {(role === 'team' || role === 'admin') && pendingTimeReqs.length > 0 && (
+        <Card className="p-4 mb-4 border-amber-200 bg-amber-50/50 animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="text-[13.5px] font-semibold text-amber-950 flex items-center gap-2">
+              <Clock className="size-4 text-amber-700" />
+              Doctor clinic-time requests awaiting {role === 'team' ? 'Nurse' : 'Admin'} approval ({pendingTimeReqs.length})
+            </div>
+            <span className="text-[12px] text-muted">Doctors cannot edit fixed clinic hours directly</span>
+          </div>
+          <div className="grid md:grid-cols-2 gap-2.5">
+            {pendingTimeReqs.map((req) => (
+              <div key={req.id} className="rounded-xl bg-surface border border-line p-3 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-[13.5px]">{req.providerName}</span>
+                    <Badge tone="warning">{req.dateLabel}</Badge>
+                  </div>
+                  <div className="text-[12.5px] text-ink/85 mt-0.5">{req.requestedChange}</div>
+                  <div className="text-[11.5px] text-muted mt-0.5">{req.reason} · {ago(req.createdAt)}</div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      await resolveDoctorTimeRequest(req.id, 'approved', role === 'team' ? 'Grace Thomas (RN)' : 'Practice Admin')
+                      toast.success(`Approved ${req.providerName}'s clinic window update`)
+                    }}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={async () => {
+                      await resolveDoctorTimeRequest(req.id, 'declined', role === 'team' ? 'Grace Thomas (RN)' : 'Practice Admin')
+                      toast.info(`Declined request from ${req.providerName}`)
+                    }}
+                  >
+                    Decline
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {/* KPI strip */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5 animate-fade-up">
@@ -204,7 +275,7 @@ export default function Schedule() {
       )}</Mounted>
       <NewAppointment open={newOpen} onClose={() => setNewOpen(false)} patients={pats.data ?? []} providers={provs.data ?? []} defaultProvider={providerFilter !== 'all' ? providerFilter : 'p1'} defaultOffset={Math.max(0, offsetOf(date))}
         onBooked={(a) => { appts.setData((l) => [...(l ?? []), a]); setDate(startOfDay(new Date(a.start))); setSelected(a.id) }} />
-      <AvailabilityDrawer providerId={availFor} onClose={() => setAvailFor(null)} providers={provs.data ?? []} onSwitch={setAvailFor} />
+      <AvailabilityDrawer role={role} providerId={availFor} onClose={() => setAvailFor(null)} providers={provs.data ?? []} onSwitch={setAvailFor} />
       <VitalsModal apptId={vitalsFor} onClose={() => setVitalsFor(null)} patient={vitalsFor ? patientMap[appts.data?.find((a) => a.id === vitalsFor)?.patientId ?? ''] : undefined} />
     </div>
   )
@@ -718,31 +789,210 @@ function NewAppointment({ open, onClose, patients, providers, defaultProvider, d
   )
 }
 
-// ---------------- Availability ----------------
-function AvailabilityDrawer({ providerId, onClose, providers, onSwitch }: { providerId: string | null; onClose: () => void; providers: Provider[]; onSwitch: (id: string) => void }) {
+// ---------------- Availability & Clinic-Time Requests ----------------
+function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: { role: Role | null; providerId: string | null; onClose: () => void; providers: Provider[]; onSwitch: (id: string) => void }) {
   const toast = useToast()
+  const ops = useHospitalOps()
   const { data, loading, setData } = useAsync(() => (providerId ? getAvailability(providerId) : Promise.resolve(undefined)), [providerId])
   const [saving, setSaving] = useState(false)
   const [leave, setLeave] = useState({ from: '', to: '', reason: '' })
+  const [reqKind, setReqKind] = useState<DoctorTimeRequest['kind']>('shift-window')
+  const [reqDate, setReqDate] = useState('Tomorrow')
+  const [reqChange, setReqChange] = useState('Shift OPD window 09:30–13:30 → 10:30–14:30')
+  const [reqReason, setReqReason] = useState('')
+  const [submittingReq, setSubmittingReq] = useState(false)
+
   const set = (fn: (a: Availability) => Availability) => setData((a) => (a ? fn(a) : a))
   const prov = providers.find((p) => p.id === providerId)
+  const rule = getDoctorOpsRule(providerId ?? 'p1')
+  const isDoctorReadOnly = role === 'provider'
+  const provRequests = ops.timeRequests.filter((r) => r.providerId === (providerId ?? 'p1'))
   const weeklyHours = data ? data.hours.filter((h) => h.enabled).reduce((s, h) => { const [a, b] = [h.start, h.end].map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))); return s + Math.max(0, b - a) }, 0) / 60 : 0
+
   return (
-    <Drawer open={!!providerId} onClose={onClose} width={620} title="Manage availability" subtitle={prov ? `${prov.name} · ${prov.department}` : undefined}
-      footer={<>
-        <span className="mr-auto text-[12.5px] text-muted">{data && <><b className="text-ink tabular-nums">{weeklyHours.toFixed(1)} h</b>/week · ~{Math.floor((weeklyHours * 60) / (data.slot + data.buffer))} bookable slots</>}</span>
-        <Button variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button loading={saving} disabled={!data} onClick={async () => {
-          setSaving(true)
-          const r = await saveAvailability(data!)
-          setSaving(false)
-          toast.success(`Availability published · ${r.slotsPublished} slots opened on patient app & website`)
-          onClose()
-        }}>Save & publish</Button>
-      </>}>
-      {loading || !data ? <div className="space-y-3"><Skeleton className="h-10 w-full" />{Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> : (
+    <Drawer
+      open={!!providerId}
+      onClose={onClose}
+      width={620}
+      title={isDoctorReadOnly ? 'Clinic service hours & change requests' : 'Manage fixed clinic hours & availability'}
+      subtitle={prov ? `${prov.name} · ${prov.department} · ${rule.clinic.room}` : undefined}
+      footer={
+        isDoctorReadOnly ? (
+          <>
+            <span className="mr-auto text-[12px] text-muted flex items-center gap-1.5">
+              <Lock className="size-3.5 text-amber-600" /> Fixed clinic hours managed by {rule.clinic.managedByNurse}
+            </span>
+            <Button variant="secondary" onClick={onClose}>Close</Button>
+          </>
+        ) : (
+          <>
+            <span className="mr-auto text-[12.5px] text-muted">{data && <><b className="text-ink tabular-nums">{weeklyHours.toFixed(1)} h</b>/week · ~{Math.floor((weeklyHours * 60) / (data.slot + data.buffer))} bookable slots</>}</span>
+            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button loading={saving} disabled={!data} onClick={async () => {
+              setSaving(true)
+              const r = await saveAvailability(data!)
+              setSaving(false)
+              toast.success(`Availability published · ${r.slotsPublished} slots opened on patient app & website`)
+              onClose()
+            }}>Save & publish</Button>
+          </>
+        )
+      }
+    >
+      {loading || !data ? <div className="space-y-3"><Skeleton className="h-10 w-full" />{Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> : isDoctorReadOnly ? (
+        <div className="space-y-5">
+          <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 flex items-start gap-3">
+            <span className="size-9 rounded-xl bg-amber-100 text-amber-800 grid place-items-center shrink-0">
+              <Lock className="size-4.5" />
+            </span>
+            <div className="text-[13px] leading-relaxed">
+              <div className="font-semibold text-amber-950">Allotted clinic hours are locked for clinicians</div>
+              <p className="text-ink/80 mt-0.5">
+                Hospital OPD service windows and token caps are fixed by Nursing & Practice Administration so room allocations and patient tokens stay synchronised. Submit a request below to shift hours, adjust slot duration, or block leave.
+              </p>
+            </div>
+          </div>
+
+          {/* Read-only allotted clinic block */}
+          <div className="rounded-2xl border border-line bg-stone-50/70 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Current fixed OPD block</div>
+              <Badge tone="brand">{rule.slotMode === 'order' ? 'Call-centre order mode' : `${data.slot} min direct slots`}</Badge>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-3 text-[13px]">
+              <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="text-[11px] text-muted">Service days & hours</div>
+                <div className="font-semibold mt-0.5 tabular-nums">{rule.clinic.daysLabel} · {rule.clinic.fixedStart}–{rule.clinic.fixedEnd}</div>
+              </div>
+              <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="text-[11px] text-muted">Assigned OPD room</div>
+                <div className="font-semibold mt-0.5 truncate">{rule.clinic.room}</div>
+              </div>
+              <div className="rounded-xl bg-surface border border-line p-3">
+                <div className="text-[11px] text-muted">Token cap / Nurse</div>
+                <div className="font-semibold mt-0.5">{rule.clinic.tokenCap} tokens · {rule.clinic.managedByNurse.split(' ')[0]}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Submit schedule request form */}
+          <div className="rounded-2xl border border-line p-4 space-y-3.5">
+            <div className="font-semibold text-[14.5px] flex items-center gap-2">
+              <Send className="size-4 text-brand" />
+              Request schedule / clinic-time change
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field label="Request type">
+                <Select
+                  value={reqKind}
+                  onChange={(e) => {
+                    const k = e.target.value as DoctorTimeRequest['kind']
+                    setReqKind(k)
+                    if (k === 'extend-clinic') setReqChange(`Extend OPD end time ${rule.clinic.fixedEnd} → 14:30 (+2 follow-up tokens)`)
+                    else if (k === 'shift-window') setReqChange(`Shift OPD window ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd} → 10:30–14:30`)
+                    else if (k === 'slot-duration') setReqChange('Change new-patient slot duration 20 min → 30 min')
+                    else setReqChange('Block afternoon clinic for cath-lab / academic conference')
+                  }}
+                >
+                  <option value="shift-window">Shift clinic start / end window</option>
+                  <option value="extend-clinic">Extend clinic / add follow-up tokens</option>
+                  <option value="slot-duration">Change slot duration</option>
+                  <option value="leave-block">Leave / OT block unavailability</option>
+                </Select>
+              </Field>
+              <Field label="Effective date / period">
+                <Input value={reqDate} onChange={(e) => setReqDate(e.target.value)} placeholder="e.g. Tomorrow, This Thursday, 12–14 Dec" />
+              </Field>
+            </div>
+            <Field label="Requested change">
+              <Input value={reqChange} onChange={(e) => setReqChange(e.target.value)} />
+            </Field>
+            <Field label="Clinical / operational reason">
+              <Textarea value={reqReason} onChange={(e) => setReqReason(e.target.value)} placeholder="e.g. Emergency cath-lab procedure or inpatient round overlap" className="min-h-[68px]" />
+            </Field>
+            <div className="flex justify-end">
+              <Button
+                loading={submittingReq}
+                disabled={!reqChange.trim()}
+                icon={<Send className="size-4" />}
+                onClick={async () => {
+                  setSubmittingReq(true)
+                  await submitDoctorTimeRequest({
+                    providerId: providerId ?? 'p1',
+                    providerName: prov?.name ?? 'Dr. Ananya Sharma',
+                    kind: reqKind,
+                    requestedChange: reqChange.trim(),
+                    dateLabel: reqDate.trim() || 'Upcoming clinic',
+                    reason: reqReason.trim() || 'Clinical schedule coordination',
+                  })
+                  setSubmittingReq(false)
+                  setReqReason('')
+                  toast.success('Request sent to OPD Charge Nurse & Practice Admin')
+                }}
+              >
+                Submit request for approval
+              </Button>
+            </div>
+          </div>
+
+          {/* Submitted requests list */}
+          <div>
+            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Submitted requests ({provRequests.length})</div>
+            <div className="space-y-2">
+              {provRequests.map((r) => (
+                <div key={r.id} className="rounded-xl border border-line p-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium">{r.requestedChange}</div>
+                    <div className="text-[12px] text-muted mt-0.5">{r.dateLabel} · {r.reason} · {ago(r.createdAt)}</div>
+                    {r.reviewedBy && <div className="text-[11.5px] text-muted mt-0.5">Reviewed by {r.reviewedBy}</div>}
+                  </div>
+                  <Badge tone={r.status === 'approved' ? 'success' : r.status === 'declined' ? 'danger' : 'warning'}>
+                    {r.status}
+                  </Badge>
+                </div>
+              ))}
+              {!provRequests.length && <p className="text-[13px] text-muted">No schedule requests submitted yet.</p>}
+            </div>
+          </div>
+        </div>
+      ) : (
         <div className="space-y-6">
           <Field label="Provider"><Select value={providerId ?? ''} onChange={(e) => onSwitch(e.target.value)}>{providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+
+          {/* Nurse / Admin Fixed Clinic Service Block */}
+          <div className="rounded-2xl border border-brand-200/80 bg-brand-50/40 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[13px] font-semibold text-ink flex items-center gap-1.5">
+                <Stethoscope className="size-4 text-brand" />
+                Fixed OPD clinic block (Nurse-managed)
+              </div>
+              <Badge tone="brand">{rule.clinic.managedByNurse}</Badge>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-3">
+              <Field label="Fixed start">
+                <Input
+                  type="time"
+                  value={rule.clinic.fixedStart}
+                  onChange={(e) => updateDoctorOpsRule(providerId ?? 'p1', { clinic: { fixedStart: e.target.value } }, true)}
+                />
+              </Field>
+              <Field label="Fixed end">
+                <Input
+                  type="time"
+                  value={rule.clinic.fixedEnd}
+                  onChange={(e) => updateDoctorOpsRule(providerId ?? 'p1', { clinic: { fixedEnd: e.target.value } }, true)}
+                />
+              </Field>
+              <Field label="OPD token cap">
+                <Input
+                  type="number"
+                  value={rule.clinic.tokenCap}
+                  onChange={(e) => updateDoctorOpsRule(providerId ?? 'p1', { clinic: { tokenCap: Number(e.target.value) || 10 } }, true)}
+                />
+              </Field>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             <Field label="Slot duration"><Select value={data.slot} onChange={(e) => set((a) => ({ ...a, slot: Number(e.target.value) }))}>{[10, 15, 20, 30, 45, 60].map((n) => <option key={n} value={n}>{n} min</option>)}</Select></Field>
             <Field label="Buffer"><Select value={data.buffer} onChange={(e) => set((a) => ({ ...a, buffer: Number(e.target.value) }))}>{[0, 5, 10, 15].map((n) => <option key={n} value={n}>{n} min</option>)}</Select></Field>

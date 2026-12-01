@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
-  ArrowLeft, Award, BadgeCheck, Banknote, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight,
-  Clock, CreditCard, Eye, Globe, GraduationCap, Lock, MapPin, MessageSquareText, Phone, ShieldCheck, Smartphone, Star, Users, Video, Wallet,
+  ArrowLeft, Award, BadgeCheck, Banknote, BellRing, Building2, CalendarCheck, CalendarPlus, Check, ChevronLeft, ChevronRight,
+  Clock, CreditCard, Crown, Eye, Globe, GraduationCap, Headset, Lock, MapPin, MessageSquareText, Phone, ShieldCheck, Smartphone, Star, Users, Video, Wallet,
 } from '../../components/icons'
 import { Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, SkeletonRows, Textarea } from '../../components/ui'
 import { HospitalMark } from '../../components/HospitalLogo'
@@ -19,6 +19,7 @@ import {
   type GuestBookingRecord,
   type PublicDoctor,
 } from '../../lib/mock/publicDirectory'
+import { getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
 import { PublicHeader } from './PublicDoctors'
 
 const MODE_INFO: Record<Mode, { label: string; sub: string; icon: ReactNode; minutes: number }> = {
@@ -45,6 +46,7 @@ export default function PublicDoctorProfile() {
   const { role } = useSession()
   const toast = useToast()
   const store = usePublicDirectory()
+  useHospitalOps()
   const bookRef = useRef<HTMLDivElement>(null)
 
   const scope = params.get('scope') === 'tenant' ? 'tenant' : 'network'
@@ -79,6 +81,7 @@ export default function PublicDoctorProfile() {
   const isVisibleToGuest = doc.isPublic && (!doc.isPrimaryTenant || store.tenantConfig.publicDirectoryEnabled)
   const showFee = !doc.isPrimaryTenant || store.tenantConfig.showFeesPublicly
   const breakdown = ratingBreakdown(doc.rating)
+  const rule = getDoctorOpsRule(doc.id)
 
   if (!isVisibleToGuest) {
     return (
@@ -154,6 +157,7 @@ export default function PublicDoctorProfile() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h1 className="font-display text-[28px] md:text-[32px] font-semibold leading-tight">{doc.name}</h1>
                       <BadgeCheck className="size-6 text-brand" />
+                      {rule.entitlements.sohFeaturedSpotlight && <Badge tone="ai"><Crown className="size-3" />Featured</Badge>}
                     </div>
                     <div className="text-[14px] text-muted">
                       {doc.title} · {doc.specialty}
@@ -181,6 +185,7 @@ export default function PublicDoctorProfile() {
                   <Badge tone="brand"><Building2 className="size-3" />{doc.department}</Badge>
                   <Badge><Globe className="size-3" />{doc.languages.join(' · ')}</Badge>
                   <Badge><MapPin className="size-3" />{doc.location}</Badge>
+                  {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Order mode · Call-centre slotted</Badge>}
                 </div>
               </div>
             </Card>
@@ -312,11 +317,19 @@ function HeroStat({ icon, value, label }: { icon: ReactNode; value: string; labe
   )
 }
 
+const GUEST_ORDER_WINDOWS: ConsultationOrder['preferredWindow'][] = [
+  'Afternoon (13:00–16:30)',
+  'Morning (09:00–12:00)',
+  'Earliest available',
+]
+
 function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolean }) {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const toast = useToast()
   const { role } = useSession()
+  const ops = useHospitalOps()
+  const rule = getDoctorOpsRule(doc.id)
 
   const nowHHMM = new Date().toTimeString().slice(0, 5)
   const initialMode = useMemo<Mode>(() => {
@@ -344,6 +357,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
   const [mode, setMode] = useState<Mode>(initialMode)
   const [day, setDay] = useState(initialDay)
   const [slot, setSlot] = useState<string>(() => params.get('slot') ?? '')
+  const [preferredWindow, setPreferredWindow] = useState<ConsultationOrder['preferredWindow']>('Afternoon (13:00–16:30)')
 
   const [guestName, setGuestName] = useState('')
   const [phone, setPhone] = useState('+977 98')
@@ -356,6 +370,9 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
 
   const [pay, setPay] = useState<string>('esewa')
   const [done, setDone] = useState<GuestBookingRecord | null>(null)
+  const [orderDone, setOrderDone] = useState<ConsultationOrder | null>(null)
+
+  const isOrderMode = rule.slotMode === 'order' && mode !== 'text'
 
   useEffect(() => {
     if (mode !== 'in-person' && pay === 'clinic') setPay('esewa')
@@ -367,8 +384,27 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
   const startIso = slot ? at(day, slot) : at(day, '10:00')
 
   const [submitBooking, submitting] = useAction(
-    () =>
-      bookGuestAppointment({
+    async () => {
+      if (isOrderMode) {
+        const ord = await placeConsultationOrder({
+          patientName: guestName.trim(),
+          phone: phone.trim(),
+          hospitalId: doc.hospitalId,
+          hospitalShort: doc.hospitalShort,
+          providerId: doc.id,
+          providerName: doc.name,
+          specialty: doc.specialty,
+          mode,
+          preferredDayOffset: day,
+          preferredWindow,
+          reason: reason.trim() || 'Guest consultation order',
+          fee,
+          paid: pay !== 'clinic',
+        })
+        setOrderDone(ord)
+        return null
+      }
+      const booked = await bookGuestAppointment({
         doctor: doc,
         mode,
         startIso,
@@ -379,8 +415,15 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         reason: reason.trim() || 'Consultation',
         paymentMethod: PAY_METHODS.find((m) => m.id === pay)?.label ?? pay,
         paid: pay !== 'clinic',
-      }),
-    { success: 'Guest booking confirmed — SMS & WhatsApp confirmation sent' },
+      })
+      setDone(booked)
+      return booked
+    },
+    {
+      success: isOrderMode
+        ? 'Guest consultation order placed — SOH call centre will assign your exact slot'
+        : 'Guest booking confirmed — SMS & WhatsApp confirmation sent',
+    },
   )
 
   if (!doc.guestBookingEnabled) {
@@ -413,6 +456,50 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
     )
   }
 
+  if (orderDone) {
+    return (
+      <Card className="p-6 text-center animate-fade-up">
+        <div className="mx-auto size-14 rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200 grid place-items-center">
+          <Headset className="size-7" />
+        </div>
+        <h2 className="font-display text-[24px] font-semibold mt-4">Consultation order placed</h2>
+        <p className="text-[13.5px] text-muted mt-1">
+          {MODE_INFO[orderDone.mode].label} request with {orderDone.providerName}
+        </p>
+
+        <div className="mt-5 rounded-2xl bg-stone-50 border border-line/70 p-4 text-left space-y-2 text-[13.5px]">
+          <Row label="Order ref" value={orderDone.orderRef} />
+          <Row label="Preferred window" value={`${fmtDay(at(orderDone.preferredDayOffset, '12:00'))} · ${orderDone.preferredWindow}`} />
+          <Row label="Slot status" value="Call centre assigning exact time" />
+          <Row label="Patient" value={`${orderDone.patientName} · ${orderDone.phone}`} />
+          <Row label={orderDone.paid ? 'Paid' : 'Due at clinic'} value={money(orderDone.fee)} />
+        </div>
+
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-50 text-brand-700 p-3 text-left text-[12.5px]">
+          <BellRing className="size-4 shrink-0 mt-0.5" />
+          <span>
+            SOH Call Centre will confirm your exact OPD token / video slot via SMS & WhatsApp to {orderDone.phone}, plus send a {ops.preAlert.leadMinutes}-minute pre-visit alert.
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-2">
+          <Button onClick={() => nav('/register')}>Create account to track order</Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setOrderDone(null)
+              setStep(0)
+              setSlot('')
+              setReason('')
+            }}
+          >
+            Place another order
+          </Button>
+        </div>
+      </Card>
+    )
+  }
+
   if (done) {
     return (
       <Card className="p-6 text-center animate-fade-up">
@@ -433,11 +520,11 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         </div>
 
         <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-50 text-brand-700 p-3 text-left text-[12.5px]">
-          <Smartphone className="size-4 shrink-0 mt-0.5" />
+          <BellRing className="size-4 shrink-0 mt-0.5" />
           <span>
             {done.mode === 'video'
-              ? `Browser video join link sent via SMS & WhatsApp to ${done.phone}. No app install or login needed to join.`
-              : `OPD token & directions sent via SMS & WhatsApp to ${done.phone}.`}
+              ? `Browser video join link sent via SMS & WhatsApp to ${done.phone}. Pre-visit alert set for ${ops.preAlert.leadMinutes} minutes before.`
+              : `OPD token & directions sent via SMS & WhatsApp to ${done.phone}. Pre-visit alert set for ${ops.preAlert.leadMinutes} minutes before.`}
           </span>
         </div>
 
@@ -475,7 +562,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
     )
   }
 
-  const canStep0 = mode === 'text' || !!slot
+  const canStep0 = mode === 'text' || isOrderMode || !!slot
   const canStep1 = guestName.trim().length >= 2 && phone.replace(/\D/g, '').length >= 8 && otpVerified
 
   return (
@@ -483,8 +570,8 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
       <div className="px-5 pt-5 pb-4 border-b border-line">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold text-[16px]">Book as guest</h2>
-            <p className="text-[12px] text-muted">No account needed · verify mobile via OTP</p>
+            <h2 className="font-semibold text-[16px]">{isOrderMode ? 'Place consultation order' : 'Book as guest'}</h2>
+            <p className="text-[12px] text-muted">{isOrderMode ? 'Call centre confirms exact slot · OTP verified' : 'No account needed · verify mobile via OTP'}</p>
           </div>
           <Badge tone="brand">Step {step + 1} / 3</Badge>
         </div>
@@ -584,26 +671,56 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
                   })}
                 </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {slots.map((s) => (
-                    <button
-                      key={s.time}
-                      type="button"
-                      disabled={!s.available}
-                      onClick={() => setSlot(s.time)}
-                      className={cn(
-                        'h-9.5 rounded-xl text-[12.5px] font-medium tabular-nums border transition cursor-pointer',
-                        slot === s.time
-                          ? 'bg-brand text-white border-brand'
-                          : s.available
-                            ? 'border-line hover:border-brand hover:text-brand'
-                            : 'border-transparent bg-stone-50 text-stone-500 line-through cursor-not-allowed',
-                      )}
-                    >
-                      {fmtTime(at(0, s.time))}
-                    </button>
-                  ))}
-                </div>
+                {isOrderMode ? (
+                  <div className="mt-3 space-y-2.5">
+                    <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3 text-[12px] text-ink/85">
+                      <div className="font-semibold text-amber-900 flex items-center gap-1.5">
+                        <Headset className="size-3.5 text-amber-700" />
+                        Visiting specialist · Call-centre coordinated
+                      </div>
+                      <div className="mt-0.5">
+                        {rule.visitingNote ?? `${doc.name} conducts limited visiting clinics (${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}).`}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      {GUEST_ORDER_WINDOWS.map((w) => (
+                        <button
+                          key={w}
+                          type="button"
+                          onClick={() => setPreferredWindow(w)}
+                          className={cn(
+                            'w-full h-9.5 px-3 rounded-xl border text-left text-[12.5px] font-medium flex items-center justify-between transition cursor-pointer',
+                            preferredWindow === w ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand/60',
+                          )}
+                        >
+                          <span>{w}</span>
+                          {preferredWindow === w && <Check className="size-3.5" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {slots.map((s) => (
+                      <button
+                        key={s.time}
+                        type="button"
+                        disabled={!s.available}
+                        onClick={() => setSlot(s.time)}
+                        className={cn(
+                          'h-9.5 rounded-xl text-[12.5px] font-medium tabular-nums border transition cursor-pointer',
+                          slot === s.time
+                            ? 'bg-brand text-white border-brand'
+                            : s.available
+                              ? 'border-line hover:border-brand hover:text-brand'
+                              : 'border-transparent bg-stone-50 text-stone-500 line-through cursor-not-allowed',
+                        )}
+                      >
+                        {fmtTime(at(0, s.time))}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -712,8 +829,13 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
             <div className="rounded-2xl bg-stone-50 border border-line/70 p-4 space-y-2 text-[13.5px]">
               <Row label="Clinician" value={doc.name} />
               <Row label="Hospital" value={doc.hospitalName} />
-              <Row label="Visit" value={MODE_INFO[mode].label} />
-              {mode !== 'text' && <Row label="When" value={`${fmtDay(startIso)}, ${fmtTime(startIso)}`} />}
+              <Row label="Visit" value={isOrderMode ? `${MODE_INFO[mode].label} (Order)` : MODE_INFO[mode].label} />
+              {mode !== 'text' && (
+                <Row
+                  label={isOrderMode ? 'Preferred window' : 'When'}
+                  value={isOrderMode ? `${fmtDay(days[day].iso)} · ${preferredWindow}` : `${fmtDay(startIso)}, ${fmtTime(startIso)}`}
+                />
+              )}
               <Row label="Guest patient" value={`${guestName} · ${phone}`} />
               <div className="flex items-center justify-between pt-2 border-t border-line">
                 <span className="font-semibold">Consultation fee</span>
@@ -773,8 +895,8 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
           </Button>
         )}
         {step === 2 && (
-          <Button loading={submitting} onClick={async () => setDone(await submitBooking())} icon={<ShieldCheck className="size-4" />}>
-            {pay === 'clinic' ? 'Confirm booking' : `Pay ${money(fee)}`}
+          <Button loading={submitting} onClick={() => submitBooking()} icon={<ShieldCheck className="size-4" />}>
+            {isOrderMode ? (pay === 'clinic' ? 'Place order' : `Pay ${money(fee)} & place order`) : pay === 'clinic' ? 'Confirm booking' : `Pay ${money(fee)}`}
           </Button>
         )}
       </div>

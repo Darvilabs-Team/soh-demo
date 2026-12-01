@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  Activity, AlertTriangle, ArrowLeft, BadgeCheck, CalendarPlus, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Copy, Crown, Download, FileText,
+  Activity, AlertTriangle, ArrowLeft, BadgeCheck, Building2, CalendarPlus, Check, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Copy, Crown, Download, FileText,
   FlaskConical, Fingerprint, HeartPulse, Loader2, Mail, MessageSquareText, Pencil, Phone, Pill, Plus, Receipt, RefreshCw, Search, Send, ShieldAlert,
   Sparkles, Stethoscope, Trash2, Upload, Users, Video, X, Droplet, Footprints, Scale, Wind, Gauge, MapPin, Ban, ExternalLink, ListChecks,
 } from '../../components/icons'
@@ -18,6 +18,8 @@ import {
   CARE_TEAM, DOC_EXTRACTS, DRUGS, LAB_PANELS, LAB_TRENDS, NOTE_TEMPLATES, QUESTIONNAIRES, QUESTIONNAIRE_RESULTS, aiPatientSummary, assignQuestionnaire,
   checkInteractions, deletePatient, exportRecord, orderLab, savePatientSettings, saveNote, signPrescription, uploadDocument, CATEGORIES,
 } from '../../lib/mock/patients'
+import { getPatientReferral, useHospitalOps } from '../../lib/mock/hospitalOps'
+import { ClinicianGoalsCard } from './MonitoringPatient'
 import { SignaturePad } from './Patients'
 import { BodyTwinWorkspace } from '../../components/BodyTwinWorkspace'
 
@@ -39,6 +41,7 @@ export default function PatientChart() {
   const { id = 'u1' } = useParams()
   const nav = useNavigate()
   const { role } = useSession()
+  useHospitalOps()
   const { data: p, loading, setData: setP } = useAsync(() => api.patient(id), [id])
   const rec = useAsync(() => api.patientRecords(id), [id])
   const [tab, setTab] = useState<Tab>('overview')
@@ -151,6 +154,20 @@ function Header({ p, onLink, actions, role }: { p: Patient; onLink: () => void; 
                 : <span className="inline-flex items-center gap-1 h-6 px-2 rounded-md text-[12px] font-medium bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200">NKDA</span>}
               {p.conditions.map((c) => <Badge key={c}>{c}</Badge>)}
             </div>
+            {(() => {
+              const ref = getPatientReferral(p.id)
+              if (!ref || ref.source === 'self') return null
+              return (
+                <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl bg-brand-50/70 border border-brand-200/80 px-3 py-1.5 text-[12px] text-ink/85">
+                  {ref.source === 'hospital' ? <Building2 className="size-3.5 text-brand" /> : <Stethoscope className="size-3.5 text-brand" />}
+                  <span>
+                    Enrolled via <b className="text-ink">{ref.source === 'hospital' ? 'Hospital referral' : 'Doctor referral'}</b>:{' '}
+                    {[ref.referrerName, ref.referrerFacility].filter(Boolean).join(' · ')}
+                    {ref.referrerCode && <span className="font-mono text-muted ml-1.5">({ref.referrerCode})</span>}
+                  </span>
+                </div>
+              )
+            })()}
           </div>
         </div>
         <div className="lg:w-[340px] shrink-0 grid grid-cols-2 gap-px bg-line rounded-2xl overflow-hidden border border-line self-start">
@@ -226,6 +243,7 @@ function Overview({ p, r, rxs, upcoming, onTab }: { p: Patient; r: Records; rxs:
           })}
         </div>
         <AISummary p={p} />
+        <ClinicianGoalsCard patientId={p.id} patientName={p.name} />
         <div className="grid md:grid-cols-2 gap-5">
           <Card>
             <CardHeader title="Active problems" icon={<ClipboardList />} subtitle={`${p.conditions.length} on problem list`} />

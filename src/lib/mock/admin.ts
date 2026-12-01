@@ -75,16 +75,18 @@ export const PERMISSIONS = [
   { id: 'settings', label: 'Settings', hint: 'Organisation, services, branding' },
   { id: 'ai', label: 'AI tools', hint: 'Scribe, coding, drafts, knowledge' },
   { id: 'export', label: 'Export data', hint: 'CSV / FHIR bulk export' },
+  { id: 'contentDraft', label: 'Write content', hint: 'Draft patient education articles' },
+  { id: 'contentApprove', label: 'Approve content', hint: 'Clinical sign-off, publish to patients' },
 ] as const
 export type PermissionId = (typeof PERMISSIONS)[number]['id']
 
 const roleMatrix: { role: string; users: number; system?: boolean; perms: Record<PermissionId, boolean> }[] = [
-  { role: 'Provider', users: 86, system: true, perms: { phi: true, notes: true, rx: true, billing: false, reports: true, settings: false, ai: true, export: false } },
-  { role: 'Nurse', users: 142, perms: { phi: true, notes: true, rx: false, billing: false, reports: false, settings: false, ai: true, export: false } },
-  { role: 'Concierge', users: 18, perms: { phi: true, notes: false, rx: false, billing: false, reports: false, settings: false, ai: true, export: false } },
-  { role: 'Front desk', users: 34, perms: { phi: false, notes: false, rx: false, billing: true, reports: false, settings: false, ai: false, export: false } },
-  { role: 'Billing', users: 12, perms: { phi: false, notes: false, rx: false, billing: true, reports: true, settings: false, ai: false, export: true } },
-  { role: 'Practice admin', users: 6, system: true, perms: { phi: false, notes: false, rx: false, billing: true, reports: true, settings: true, ai: true, export: true } },
+  { role: 'Provider', users: 86, system: true, perms: { phi: true, notes: true, rx: true, billing: false, reports: true, settings: false, ai: true, export: false, contentDraft: true, contentApprove: true } },
+  { role: 'Nurse', users: 142, perms: { phi: true, notes: true, rx: false, billing: false, reports: false, settings: false, ai: true, export: false, contentDraft: true, contentApprove: false } },
+  { role: 'Concierge', users: 18, perms: { phi: true, notes: false, rx: false, billing: false, reports: false, settings: false, ai: true, export: false, contentDraft: false, contentApprove: false } },
+  { role: 'Front desk', users: 34, perms: { phi: false, notes: false, rx: false, billing: true, reports: false, settings: false, ai: false, export: false, contentDraft: false, contentApprove: false } },
+  { role: 'Billing', users: 12, perms: { phi: false, notes: false, rx: false, billing: true, reports: true, settings: false, ai: false, export: true, contentDraft: false, contentApprove: false } },
+  { role: 'Practice admin', users: 6, system: true, perms: { phi: false, notes: false, rx: false, billing: true, reports: true, settings: true, ai: true, export: true, contentDraft: true, contentApprove: false } },
 ]
 
 const signature = {

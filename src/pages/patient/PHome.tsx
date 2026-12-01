@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, ResponsiveContainer, YAxis } from 'recharts'
 import {
-  Activity, AlertTriangle, ArrowRight, Bell, CalendarDays, Check, ChevronRight, CircleDot, Clock, CreditCard, Droplet, FileHeart, FileText, FlaskConical,
-  Gauge, HeartPulse, Link2, MapPin, Zap, MessageCircle, Pill, RefreshCw, Scale, ShieldCheck, Sparkles, Stethoscope, Upload, Users, Video, Watch,
+  Activity, AlertTriangle, ArrowRight, Bell, BookOpenText, CalendarDays, Check, ChevronRight, CircleDot, Clock, CreditCard, Droplet, FileHeart, FileText, FlaskConical,
+  Gauge, HeartPulse, Link2, MapPin, Zap, MessageCircle, Pill, RefreshCw, Scale, ShieldCheck, Sparkles, Stethoscope, Target, Upload, Users, Video, Watch,
 } from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, PhaseBadge, Progress, Skeleton, SkeletonRows, Toggle } from '../../components/ui'
 import { PortalHero, usePortalMember, useT, type Member } from '../../components/PatientShell'
@@ -17,6 +17,8 @@ import {
   familyOverview, logReading, markMed, memberAppointments, memberCoachTip, memberMeta, memberVitals, pidOf, recentRecords, todaysMeds, type VitalTile,
 } from '../../lib/mock/portal1'
 import { AiLangSwitch, CARE_NOW_SPECIALTIES, coachInLang, ListenButton, myProgrammes } from '../../lib/mock/portal3'
+import { authorOf, categoryLabel, contentApi } from '../../lib/mock/content'
+import { getPatientGoals, toggleGoalCheckInToday, useHospitalOps } from '../../lib/mock/hospitalOps'
 
 const firstName = (n: string) => n.split(' ')[0]
 const greeting = () => {
@@ -151,20 +153,124 @@ function MemberHome({ member, provMap, familyMode }: { member: Member; provMap: 
       <div className="grid lg:grid-cols-3 gap-5 items-start">
         <div className="lg:col-span-2 space-y-5 min-w-0">
           <CareTasks member={member} rpm={meta.rpm} onWeightLogged={() => setVitalsRev((r) => r + 1)} />
+          <DoctorGoalsHomeCard pid={pid} />
           <VitalsAndDevicesCard member={member} rev={vitalsRev} />
           <DashboardHealthLogCard memberName={member.name} memberId={member.id} />
           <CoachCard member={member} />
-          <RecentRecords member={member} />
         </div>
         <div className="space-y-5 min-w-0">
           <CareNowSidebarCard member={member} />
           <QuickActions />
+          <RecentRecords member={member} />
+          <ReadingCard member={member} />
           <OutstandingBill pid={pid} member={member} />
           <MembershipCard member={member} />
           <CareTeam provMap={provMap} appts={appts.data ?? []} />
         </div>
       </div>
     </div>
+  )
+}
+
+function DoctorGoalsHomeCard({ pid }: { pid: string }) {
+  const nav = useNavigate()
+  const toast = useToast()
+  useHospitalOps()
+  const goals = getPatientGoals(pid)
+  if (goals.length === 0) return null
+
+  return (
+    <Card>
+      <CardHeader
+        icon={<Target />}
+        title="Personalized goals from your doctor"
+        subtitle={`${goals.filter((g) => g.completedToday).length} of ${goals.length} daily targets checked off`}
+        action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/health')}>All goals <ArrowRight className="size-3.5" /></Button>}
+      />
+      <div className="px-5 pb-5 grid sm:grid-cols-2 gap-3">
+        {goals.slice(0, 4).map((g) => (
+          <div key={g.id} className={cn('rounded-xl border p-3.5 flex flex-col justify-between gap-2.5', g.completedToday ? 'border-emerald-200 bg-emerald-50/35' : 'border-line')}>
+            <div>
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <Badge tone={g.status === 'needs-attention' ? 'warning' : 'brand'}>{g.category}</Badge>
+                <span className="text-muted truncate">{g.prescribedBy}</span>
+              </div>
+              <div className="font-medium text-[13.5px] mt-1.5 leading-snug">{g.title}</div>
+              <div className="text-[12px] text-muted mt-0.5 truncate">Target: {g.targetLabel}</div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Progress value={g.progressPct} tone={g.completedToday ? 'success' : 'brand'} className="flex-1" />
+              <button
+                type="button"
+                onClick={async () => {
+                  await toggleGoalCheckInToday(pid, g.id)
+                  toast.success(g.completedToday ? 'Unmarked today' : `Checked in: ${g.title}`)
+                }}
+                className={cn(
+                  'h-7 px-2.5 rounded-lg text-[11.5px] font-semibold inline-flex items-center gap-1 border transition cursor-pointer shrink-0',
+                  g.completedToday ? 'bg-emerald-600 text-white border-emerald-600' : 'border-line hover:border-brand hover:text-brand',
+                )}
+              >
+                <Check className="size-3" /> {g.completedToday ? 'Done' : 'Check in'}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function ReadingCard({ member }: { member: Member }) {
+  const nav = useNavigate()
+  const feed = useAsync(() => contentApi.feed(member.id), [member.id])
+  const items = (feed.data?.items ?? []).filter((i) => i.score > 0 && !(i.read && i.read.pct >= 95)).slice(0, 2)
+  const self = member.relation === 'Self'
+  if (!feed.loading && items.length === 0) return null
+
+  return (
+    <Card className="animate-fade-up">
+      <CardHeader
+        icon={<BookOpenText />}
+        title="Reading for your condition"
+        subtitle={self ? 'Written & reviewed by your doctors' : `Chosen for ${firstName(member.name)}'s conditions`}
+        action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/learn')}>Library <ArrowRight className="size-3.5" /></Button>}
+      />
+      <div className="px-4 pb-4 space-y-2.5">
+        {feed.loading ? (
+          <><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-20 rounded-xl" /></>
+        ) : items.map((i) => {
+          const author = authorOf(i.article)
+          return (
+            <button
+              key={i.article.id}
+              onClick={() => nav(`/portal/learn?post=${i.article.id}`)}
+              className="w-full text-left rounded-xl border border-line p-3 hover:bg-ink/[0.02] hover:border-brand-200 transition-colors cursor-pointer"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 size-8 shrink-0 rounded-lg bg-brand-50 text-brand grid place-items-center [&>svg]:size-4"><BookOpenText /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-[13px] leading-snug line-clamp-2">{i.article.title}</div>
+                  <div className="text-[11.5px] text-muted mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span>{categoryLabel(i.article.category)}</span>
+                    <span aria-hidden>·</span>
+                    <span className="tabular-nums">{i.article.readMins} min</span>
+                    <span aria-hidden>·</span>
+                    <span className="truncate">{author.name}</span>
+                  </div>
+                  {i.because.length > 0 && (
+                    <span className="inline-flex items-center gap-1.5 h-5 px-2 mt-1.5 rounded text-[10.5px] font-medium bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200">
+                      For {self ? 'your' : 'their'} {i.because[0].toLowerCase()}
+                    </span>
+                  )}
+                </div>
+                <ChevronRight className="size-4 text-stone-400 shrink-0 mt-1.5" />
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </Card>
   )
 }
 
@@ -584,19 +690,19 @@ function RecentRecords({ member }: { member: Member }) {
   const icon = { note: <FileText />, lab: <FlaskConical />, rx: <Pill />, doc: <FileHeart /> }
   return (
     <Card className="animate-fade-up">
-      <CardHeader icon={<FileHeart />} title="Recent records" subtitle="Visit summaries, results & prescriptions" action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/records')}>All records <ArrowRight className="size-3.5" /></Button>} />
+      <CardHeader icon={<FileHeart />} title="Recent records" subtitle="Summaries, labs & prescriptions" action={<Button size="sm" variant="ghost" onClick={() => nav('/portal/records')}>All <ArrowRight className="size-3.5" /></Button>} />
       {loading ? <SkeletonRows rows={3} /> : (
         <div className="divide-y divide-line">
           {(data ?? []).map((r) => (
-            <button key={r.id} onClick={() => nav('/portal/records')} className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-stone-50/70 transition cursor-pointer">
+            <button key={r.id} onClick={() => nav('/portal/records')} className="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-stone-50/70 transition cursor-pointer">
               <span className="size-8 rounded-md bg-stone-100 text-ink/75 grid place-items-center [&>svg]:size-4 shrink-0">{icon[r.kind]}</span>
               <div className="flex-1 min-w-0">
-                <div className="text-[13.5px] font-medium truncate">{r.title}</div>
-                <div className="text-[12px] text-muted truncate">{r.sub}</div>
+                <div className="text-[13px] font-medium truncate">{r.title}</div>
+                <div className="text-[11.5px] text-muted truncate">{r.sub}</div>
               </div>
               {r.flag === 'high' && <Badge tone="warning">Review</Badge>}
-              <span className="text-[12px] text-muted whitespace-nowrap hidden sm:block">{fmtDate(r.date, { day: 'numeric', month: 'short' })}</span>
-              <ChevronRight className="size-4 text-stone-300" />
+              <span className="text-[11.5px] text-muted whitespace-nowrap tabular-nums">{fmtDate(r.date, { day: 'numeric', month: 'short' })}</span>
+              <ChevronRight className="size-4 text-stone-300 shrink-0" />
             </button>
           ))}
         </div>

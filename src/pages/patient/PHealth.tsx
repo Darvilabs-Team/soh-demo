@@ -3,16 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Activity, AlertTriangle, ArrowRight, Bell, BookHeart, CalendarCheck, Check, CheckCircle2, ChevronRight, CircleDot, Droplet, Footprints, Gauge, HeartPulse,
-  Link2, MessageSquareHeart, Pill, Plus, Scale, Search, Sparkles, Watch, Wind,
+  Link2, MessageSquareHeart, Pill, Plus, Scale, Search, Sparkles, Target, Watch, Wind,
 } from '../../components/icons'
 import {
-  AIBadge, Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Segmented, Skeleton, Toggle,
+  AIBadge, Avatar, Badge, Button, Card, CardHeader, EmptyState, Field, Input, Modal, PageHeader, Progress, Segmented, Skeleton, Toggle,
 } from '../../components/ui'
 import { PortalHero, usePortalMember } from '../../components/PatientShell'
 import { DOMAIN_META } from '../../components/DailyHealthLogger'
 import { twinApi, useTwinStore, type DeviceIconKind } from '../../lib/mock/bodyTwin'
 import { api } from '../../lib/api'
 import { fromAiLang, toAiLang, useAction, useAsync, useLang, useToast } from '../../lib/hooks'
+import { pidOf } from '../../lib/mock/portal1'
+import { getPatientGoals, toggleGoalCheckInToday, useHospitalOps } from '../../lib/mock/hospitalOps'
 import { AiLangSwitch, coachInLang, ListenButton } from '../../lib/mock/portal3'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import * as M from '../../lib/mock/portal2'
@@ -62,6 +64,7 @@ export default function PHealth() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6 mt-6">
         <div className="space-y-6 min-w-0">
+          <PatientGoalsSection pid={pidOf(member)} />
           <section>
             <div className="flex items-center justify-between mb-3"><h2 className="font-semibold text-[17px]">Today’s readings</h2><span className="text-[12.5px] text-muted">Tap a tracker for trends</span></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -454,6 +457,70 @@ function Devices() {
             3D Twin
           </Button>
         </div>
+      </div>
+    </Card>
+  )
+}
+
+function PatientGoalsSection({ pid }: { pid: string }) {
+  useHospitalOps()
+  const toast = useToast()
+  const goals = getPatientGoals(pid)
+  if (goals.length === 0) return null
+
+  return (
+    <Card className="p-5 animate-fade-up">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-2.5">
+          <span className="size-9 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0">
+            <Target className="size-4.5" />
+          </span>
+          <div>
+            <h2 className="font-semibold text-[16px]">Personalized goals from your doctor</h2>
+            <p className="text-[12.5px] text-muted">Targets set by your Meridian clinicians · check off daily progress</p>
+          </div>
+        </div>
+        <Badge tone="brand">{goals.filter((g) => g.completedToday).length}/{goals.length} checked today</Badge>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-3.5">
+        {goals.map((g) => (
+          <div key={g.id} className={cn('rounded-2xl border p-4 flex flex-col justify-between gap-3 transition', g.completedToday ? 'border-emerald-200 bg-emerald-50/35' : 'border-line bg-surface')}>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={g.status === 'needs-attention' ? 'warning' : 'brand'}>{g.category}</Badge>
+                <span className="text-[11.5px] text-muted">Set by {g.prescribedBy}</span>
+              </div>
+              <div className="font-semibold text-[14.5px] mt-2">{g.title}</div>
+              <div className="text-[12.5px] text-muted mt-0.5">
+                Target: <b className="text-ink">{g.targetLabel}</b> · {g.currentLabel}
+              </div>
+              {g.clinicianNote && <p className="mt-2 text-[12px] text-ink/75 leading-relaxed bg-stone-50 border border-line/70 rounded-xl px-3 py-2">{g.clinicianNote}</p>}
+            </div>
+
+            <div className="space-y-2.5">
+              <div>
+                <div className="flex justify-between text-[11.5px] text-muted mb-1">
+                  <span>Goal progress</span>
+                  <span className="tabular-nums font-semibold text-ink">{g.progressPct}%</span>
+                </div>
+                <Progress value={g.progressPct} tone={g.completedToday ? 'success' : g.status === 'needs-attention' ? 'warning' : 'brand'} />
+              </div>
+              <Button
+                size="sm"
+                variant={g.completedToday ? 'secondary' : 'primary'}
+                className="w-full"
+                icon={<Check className="size-3.5" />}
+                onClick={async () => {
+                  await toggleGoalCheckInToday(pid, g.id)
+                  toast.success(g.completedToday ? 'Daily check-in unmarked' : `Logged progress for "${g.title}" · shared with ${g.prescribedBy}`)
+                }}
+              >
+                {g.completedToday ? 'Completed today' : 'Mark today’s target done'}
+              </Button>
+            </div>
+          </div>
+        ))}
       </div>
     </Card>
   )

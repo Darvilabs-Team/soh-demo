@@ -16,8 +16,9 @@ import { ORG, PROVIDERS } from '../../lib/data'
 import { api } from '../../lib/api'
 import { getProviderPublicSettings, updateTenantPublicConfig, usePublicDirectory } from '../../lib/mock/publicDirectory'
 import { ago, cn, fmtDate, inkOn } from '../../lib/utils'
+import ContentTab from './branding/ContentTab'
 
-type TabId = 'brand' | 'website' | 'languages' | 'api'
+type TabId = 'brand' | 'website' | 'content' | 'languages' | 'api'
 
 export default function Branding() {
   const [tab, setTab] = useState<TabId>('brand')
@@ -32,11 +33,13 @@ export default function Branding() {
       <Tabs<TabId> className="mb-6" value={tab} onChange={setTab} tabs={[
         { id: 'brand', label: 'White-label' },
         { id: 'website', label: 'Portal website' },
+        { id: 'content', label: 'Content' },
         { id: 'languages', label: 'Languages', count: LANGUAGES.filter((l) => l.enabled).length },
         { id: 'api', label: 'API access' },
       ]} />
       {tab === 'brand' && <WhiteLabel />}
       {tab === 'website' && <Website />}
+      {tab === 'content' && <ContentTab />}
       {tab === 'languages' && <LanguagesTab />}
       {tab === 'api' && <ApiAccess />}
     </div>

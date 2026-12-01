@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, BarChart3, Building, BrainCircuit, ServerCog, Rocket, LockKeyhole, KeySquare, Gauge, Library, Settings2, ScrollText, Bell, BookOpenText, Building2, CalendarDays, ChevronDown, ChevronsUpDown, CreditCard, FileClock, Globe2,
+  Activity, BarChart3, Building, BrainCircuit, ClipboardCheck, ServerCog, Rocket, LockKeyhole, KeySquare, Gauge, Library, Settings2, ScrollText, Bell, BookOpenText, Building2, CalendarDays, ChevronDown, ChevronsUpDown, CreditCard, FileClock, Globe2,
   HeartPulse, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, Palette, Pill, Search, Send, ShieldCheck, Sparkles, Stethoscope, Headset, UserCog, Mic, Tags, Users, Video, Crown, X,
 } from './icons'
 import { Avatar, Badge, Button, Card, Kbd, ThemeSegment, ThemeToggle } from './ui'
@@ -10,11 +10,12 @@ import { RouteSkeleton } from './skeletons'
 import { MeridianLogoMark, SohLogoMark, VendorLogoMark } from './HospitalLogo'
 import { NETWORK_ROLES, OPERATOR, ROLE_USER, VENDOR, useAiOutage, useAsync, useBrand, useSession, useToast, type Role } from '../lib/hooks'
 import { supportOpenCount } from '../lib/mock/care'
+import { pendingReviewCountSync } from '../lib/mock/content'
 import { api } from '../lib/api'
 import { ago, cn } from '../lib/utils'
 import { ORG, PATIENTS } from '../lib/data'
 
-type BadgeKey = 'video' | 'messages' | 'monitoring' | 'support'
+type BadgeKey = 'video' | 'messages' | 'monitoring' | 'support' | 'content'
 type NavItem = { to: string; label: string; icon: ReactNode; roles?: Role[]; badge?: BadgeKey; phase?: number }
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'Home', items: [
@@ -56,6 +57,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/app/scribe', label: 'AI Scribe studio', icon: <Mic />, roles: ['provider', 'admin'] },
     { to: '/app/coding', label: 'Clinical coding', icon: <Tags />, roles: ['provider', 'admin'] },
     { to: '/app/knowledge', label: 'Knowledge assistant', icon: <BookOpenText />, roles: ['provider', 'admin', 'concierge', 'team'] },
+    { to: '/app/content-review', label: 'Content review', icon: <ClipboardCheck />, roles: ['provider', 'admin'], badge: 'content' },
     { to: '/app/reports', label: 'Reports & analytics', icon: <BarChart3 />, roles: ['admin', 'provider'] },
     { to: '/app/insights', label: 'Executive insights', icon: <Gauge />, roles: ['management', 'admin'] },
     { to: '/app/report-library', label: 'Report library', icon: <Library />, roles: ['management', 'admin'] },
@@ -103,9 +105,9 @@ export function ConsoleShell() {
   }, [])
 
   // Sidebar badges read the live store, so clearing the waiting room or an alert updates them.
-  const [counts, setCounts] = useState(() => ({ ...api.navCounts(), support: supportOpenCount() }))
+  const [counts, setCounts] = useState(() => ({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync() }))
   useEffect(() => {
-    const tick = () => setCounts({ ...api.navCounts(), support: supportOpenCount() })
+    const tick = () => setCounts({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync() })
     tick()
     const t = setInterval(tick, 2500)
     return () => clearInterval(t)

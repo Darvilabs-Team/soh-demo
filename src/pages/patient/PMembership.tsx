@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, Crown, FileText, Gift, HeartPulse, Pause, PiggyBank, Play, Receipt, RefreshCw, ShieldCheck, Sparkles,
+  ArrowUpRight, BadgeCheck, CalendarClock, Check, CheckCircle2, Crown, FileText, Gift, HeartPulse, Package, Pause, PiggyBank, Play, Receipt, RefreshCw, ShieldCheck, Sparkles,
   UserPlus, Users, X,
 } from '../../components/icons'
 import {
@@ -12,6 +12,7 @@ import { PLANS } from '../../lib/data'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, deepTone, fmtDate, money } from '../../lib/utils'
 import { memberships, memberships2, type CoveredPerson, type MemberDetail } from '../../lib/mock/commerce'
+import { purchaseHealthcareBundle, useHospitalOps, type HealthcareBundle } from '../../lib/mock/hospitalOps'
 import * as M from '../../lib/mock/portal2'
 import { Mounted } from '../../components/motion'
 
@@ -21,7 +22,10 @@ const ME = 'mb1'
 
 export default function PMembership() {
   const { member } = usePortalMember()
+  const ops = useHospitalOps()
   const { data: plans, loading } = useAsync(() => api.plans(), [])
+  const [catalog, setCatalog] = useState<'membership' | 'bundles'>('membership')
+  const [buyingBundle, setBuyingBundle] = useState<HealthcareBundle | null>(null)
   const [auto, setAuto] = useState(M.MEMBERSHIP.autoRenew)
   const [checkout, setCheckout] = useState<Plan | null>(null)
   const [current, setCurrent] = useState(M.MEMBERSHIP.plan)
@@ -46,9 +50,96 @@ export default function PMembership() {
 
   return (
     <div>
-      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Membership <PhaseBadge /></span>} title="Your membership"
-        subtitle={`Benefits, savings and plan options${member.relation !== 'Self' ? ` · viewing ${member.name.split(' ')[0]}` : ''}.`}
+      <PageHeader eyebrow={<span className="inline-flex items-center gap-2">Membership &amp; Bundles <PhaseBadge /></span>} title="Plans &amp; healthcare bundles"
+        subtitle={`Recurring care plans and fixed-price diagnostic & recovery bundle packages${member.relation !== 'Self' ? ` · viewing ${member.name.split(' ')[0]}` : ''}.`}
         actions={<Button variant="secondary" icon={<Gift className="size-4" />} onClick={() => toast.success('Invite link copied — friends get 1 month free, you get Rs. 1,000 credit')}>Refer a friend</Button>} />
+
+      <div className="mb-6">
+        <Segmented
+          value={catalog}
+          onChange={setCatalog}
+          options={[
+            { id: 'membership', label: <><Crown className="size-3.5" /> Subscription membership</> },
+            { id: 'bundles', label: <><Package className="size-3.5" /> Healthcare bundle packages ({ops.bundles.length})</> },
+          ]}
+        />
+      </div>
+
+      {catalog === 'bundles' ? (
+        <div className="space-y-6 animate-fade-up">
+          {ops.bundlePurchases.length > 0 && (
+            <Card className="p-5 border-emerald-200 bg-emerald-50/40">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="font-semibold text-[15px] flex items-center gap-2">
+                  <BadgeCheck className="size-4.5 text-emerald-700" /> Your active bundle package vouchers
+                </div>
+                <Badge tone="success" dot>{ops.bundlePurchases.length} active</Badge>
+              </div>
+              <div className="grid md:grid-cols-2 gap-3">
+                {ops.bundlePurchases.map((bp) => (
+                  <div key={bp.id} className="rounded-2xl bg-surface border border-line p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[14px]">{bp.bundleName}</span>
+                      <span className="font-mono text-[12px] font-semibold text-brand">{bp.voucherCode}</span>
+                    </div>
+                    <div className="text-[12px] text-muted">
+                      For <b className="text-ink">{bp.patientName}</b> · Valid until {fmtDate(bp.expiresAt)}
+                    </div>
+                    <div className="pt-1">
+                      <div className="flex justify-between text-[12px] mb-1">
+                        <span className="text-muted">Included services redeemed</span>
+                        <span className="font-semibold tabular-nums">{bp.itemsUsed} / {bp.itemsTotal}</span>
+                      </div>
+                      <Progress value={(bp.itemsUsed / bp.itemsTotal) * 100} tone="success" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          <div className="grid md:grid-cols-2 gap-4">
+            {ops.bundles.map((b) => {
+              const savePct = Math.round(((b.mrp - b.price) / b.mrp) * 100)
+              return (
+                <Card key={b.id} className="overflow-hidden flex flex-col hover:shadow-pop transition">
+                  <div className="p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(b.color)}, color-mix(in oklab, ${deepTone(b.color)} 55%, #0b1d26))` }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
+                      {b.popular && <span className="text-[11px] font-semibold bg-amber-400 text-ink px-2 py-0.5 rounded-md">Popular package</span>}
+                    </div>
+                    <h3 className="font-display text-[22px] font-semibold leading-snug mt-3">{b.name}</h3>
+                    <p className="text-[12.5px] text-white/75 mt-1">{b.tagline}</p>
+                    <div className="mt-4 flex items-baseline gap-2">
+                      <span className="font-display text-[28px] font-semibold tabular-nums">{money(b.price)}</span>
+                      <span className="text-[13px] text-white/60 line-through tabular-nums">{money(b.mrp)}</span>
+                      <span className="text-[11.5px] font-semibold bg-emerald-400/20 text-emerald-200 px-2 py-0.5 rounded-md">Save {savePct}%</span>
+                    </div>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <ul className="space-y-2 text-[13px]">
+                      {b.includes.map((inc) => (
+                        <li key={inc.label} className="flex items-start justify-between gap-2">
+                          <span className="flex items-start gap-2">
+                            <Check className="size-4 shrink-0 mt-0.5" style={{ color: b.color }} />
+                            <span>{inc.label}</span>
+                          </span>
+                          <Badge tone="neutral">{inc.qty}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="pt-3 border-t border-line flex items-center justify-between gap-3">
+                      <span className="text-[12px] text-muted">Valid for {b.validityDays} days · family transferable</span>
+                      <Button size="sm" onClick={() => setBuyingBundle(b)}>Buy package</Button>
+                    </div>
+                  </div>
+                </Card>
+              )
+            })}
+          </div>
+        </div>
+      ) : (
+        <>
 
       {(paused || ended) && (
         <div className={cn('rounded-2xl border px-5 py-4 mb-6 flex flex-wrap items-center gap-3 animate-fade-up', ended ? 'border-stone-300 bg-stone-50' : 'border-amber-200 bg-amber-50')}>
@@ -152,6 +243,47 @@ export default function PMembership() {
           })}
         </div>
       </section>
+        </>
+      )}
+      <Mounted value={buyingBundle}>{(b, isOpen) => (
+        <Modal
+          open={isOpen}
+          onClose={() => setBuyingBundle(null)}
+          size="sm"
+          title={`Buy ${b.name}`}
+          subtitle={`One-time clinical bundle for ${member.name} · valid ${b.validityDays} days`}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setBuyingBundle(null)}>Cancel</Button>
+              <Button
+                icon={<ShieldCheck className="size-4" />}
+                onClick={async () => {
+                  const p = await purchaseHealthcareBundle({ bundle: b, memberId: member.id, patientName: member.name })
+                  toast.success(`Voucher ${p.voucherCode} issued · ready at OPD, Lab & Radiology`)
+                  setBuyingBundle(null)
+                }}
+              >
+                Pay {money(b.price)} &amp; issue voucher
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3 text-[13px]">
+            <div className="rounded-xl bg-stone-50 border border-line p-3.5 space-y-1.5">
+              {b.includes.map((inc) => (
+                <div key={inc.label} className="flex justify-between gap-2">
+                  <span>{inc.label}</span>
+                  <span className="text-muted font-medium">{inc.qty}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between pt-1 font-semibold text-[14.5px]">
+              <span>Bundle total (saves {money(b.mrp - b.price)})</span>
+              <span className="tabular-nums">{money(b.price)}</span>
+            </div>
+          </div>
+        </Modal>
+      )}</Mounted>
       <Mounted value={checkout}>{(checkout, isOpen) => <Checkout open={isOpen} plan={checkout} from={cur} onClose={() => setCheckout(null)} onDone={(n) => { setCurrent(n); setEnded(false); setAuto(true) }} />}</Mounted>
       <PauseModal open={pausing} renews={m.renews} onClose={() => setPausing(false)} onDone={(until) => { setPaused(until); setPausing(false) }} />
       <CancelModal open={cancelling} plan={current} renews={m.renews} saved={m.savings.total} onClose={() => setCancelling(false)} onDone={() => { setEnded(true); setAuto(false); setCancelling(false) }} />

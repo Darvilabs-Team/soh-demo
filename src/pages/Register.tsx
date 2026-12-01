@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Eraser, Fingerprint, Mail, PenLine, Phone, ShieldCheck, Users } from '../components/icons'
+import { ArrowLeft, ArrowRight, Building2, Check, Eraser, Fingerprint, Mail, PenLine, Phone, ShieldCheck, Stethoscope, Users } from '../components/icons'
 import { Badge, Button, Checkbox, Field, Input, Select, ThemeToggle } from '../components/ui'
 import { BrandMark } from '../components/ConsoleShell'
 import { useBrand, useSession, useToast } from '../lib/hooks'
+import { recordPatientReferral, type ReferralSourceKind } from '../lib/mock/hospitalOps'
 import { cn, sleep } from '../lib/utils'
 
 const STEPS = ['Account', 'Verify', 'About you', 'Health ID', 'Consent']
@@ -15,7 +16,21 @@ export default function Register() {
   const nav = useNavigate()
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [form, setForm] = useState({ phone: '+977 98010 22841', email: 'rajesh.s@example.com', first: 'Rajesh', last: 'Shrestha', dob: '1968-03-14', sex: 'M', lang: 'English', city: 'Kathmandu', nhid: '' })
+  const [form, setForm] = useState({
+    phone: '+977 98010 22841',
+    email: 'rajesh.s@example.com',
+    first: 'Rajesh',
+    last: 'Shrestha',
+    dob: '1968-03-14',
+    sex: 'M',
+    lang: 'English',
+    city: 'Kathmandu',
+    nhid: '',
+    refSource: 'hospital' as ReferralSourceKind,
+    refName: 'Dr. Dipak Gurung',
+    refFacility: 'Himal Care Hospital · Pokhara',
+    refCode: 'REF-HCH-209',
+  })
   const [verified, setVerified] = useState({ phone: false, email: false })
   const [consents, setConsents] = useState({ terms: false, privacy: false, tele: false, ai: true, marketing: false })
   const [signed, setSigned] = useState(false)
@@ -27,6 +42,14 @@ export default function Register() {
     await sleep(600)
     setBusy(false)
     if (step === STEPS.length - 1) {
+      await recordPatientReferral({
+        patientId: 'u1',
+        source: form.refSource,
+        referrerName: form.refSource !== 'self' ? form.refName.trim() || undefined : undefined,
+        referrerFacility: form.refSource !== 'self' ? form.refFacility.trim() || undefined : undefined,
+        referrerCode: form.refSource !== 'self' ? form.refCode.trim() || undefined : undefined,
+        enrolledAt: new Date().toISOString(),
+      })
       toast.success('Account created — welcome to ' + brand.short)
       setRole('patient')
       nav('/portal')
@@ -99,6 +122,46 @@ export default function Register() {
                 <Field label="Sex"><Select value={form.sex} onChange={set('sex')}><option value="M">Male</option><option value="F">Female</option><option value="O">Other / prefer not to say</option></Select></Field>
                 <Field label="City"><Input value={form.city} onChange={set('city')} /></Field>
                 <Field label="Preferred language" hint="Used by AI tools and notifications"><Select value={form.lang} onChange={set('lang')}>{['English', 'नेपाली (Nepali)', 'हिन्दी (Hindi)', 'বাংলা (Bengali)', 'தமிழ் (Tamil)'].map((l) => <option key={l}>{l}</option>)}</Select></Field>
+              </div>
+
+              <div className="mt-6 pt-5 border-t border-line space-y-3.5">
+                <div>
+                  <div className="text-[13px] font-semibold text-ink">Enrollment referral source</div>
+                  <div className="text-[12px] text-muted">Were you referred to {brand.short} by a doctor or partner hospital?</div>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {([
+                    ['self', 'Self / Walk-in', <Users key="s" className="size-4" />],
+                    ['doctor', 'Referred by Doctor', <Stethoscope key="d" className="size-4" />],
+                    ['hospital', 'Referred by Hospital', <Building2 key="h" className="size-4" />],
+                  ] as const).map(([id, label, icon]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, refSource: id }))}
+                      className={cn(
+                        'h-11 px-3 rounded-xl border text-[13px] font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer',
+                        form.refSource === id ? 'border-brand bg-brand-50 text-brand-700' : 'border-line hover:border-stone-300',
+                      )}
+                    >
+                      {icon}
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+                {form.refSource !== 'self' && (
+                  <div className="grid sm:grid-cols-3 gap-3 rounded-2xl bg-stone-50 border border-line p-4 animate-fade-up">
+                    <Field label={form.refSource === 'doctor' ? 'Referring doctor name' : 'Referring clinician / desk'}>
+                      <Input value={form.refName} onChange={set('refName')} placeholder="e.g. Dr. Dipak Gurung" />
+                    </Field>
+                    <Field label={form.refSource === 'hospital' ? 'Referring hospital / clinic' : 'Clinic / practice'}>
+                      <Input value={form.refFacility} onChange={set('refFacility')} placeholder="e.g. Himal Care Hospital" />
+                    </Field>
+                    <Field label="Referral ID / code (optional)">
+                      <Input value={form.refCode} onChange={set('refCode')} placeholder="REF-HCH-209" />
+                    </Field>
+                  </div>
+                )}
               </div>
             </>
           )}

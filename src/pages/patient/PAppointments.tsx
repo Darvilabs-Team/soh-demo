@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Building2, CalendarDays, CalendarPlus, CalendarX2, Clock, FileText, MapPin, MessageSquareText, Navigation, Pill, Receipt, RefreshCw, ShieldCheck,
+  BellRing, Building2, CalendarDays, CalendarPlus, CalendarX2, Clock, FileText, Headset, MapPin, MessageSquareText, Navigation, Pill, Receipt, RefreshCw, ShieldCheck,
   Star, Stethoscope, Video, XCircle,
 } from '../../components/icons'
 import { Avatar, Badge, Button, Card, EmptyState, Field, Modal, PageHeader, Select, Skeleton, SkeletonRows, StatusBadge, Tabs, Textarea } from '../../components/ui'
@@ -11,6 +11,7 @@ import { useAction, useAsync } from '../../lib/hooks'
 import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { at, type Appointment, type Provider } from '../../lib/data'
 import { addToCalendar, cancelPolicy, memberAppointments, pidOf, submitFeedback, updateAppt } from '../../lib/mock/portal1'
+import { useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
 import { Mounted } from '../../components/motion'
 
 type Tab = 'upcoming' | 'past' | 'cancelled'
@@ -22,10 +23,16 @@ export default function PAppointments() {
   const nav = useNavigate()
   const { member } = usePortalMember()
   const pid = pidOf(member)
+  const ops = useHospitalOps()
   const [tab, setTab] = useState<Tab>('upcoming')
-  const appts = useAsync(() => memberAppointments(pid), [pid])
+  const appts = useAsync(() => memberAppointments(pid), [pid, ops.consultOrders.length])
   const provs = useAsync(() => api.providers(), [])
   const pm = useMemo(() => Object.fromEntries((provs.data ?? []).map((p) => [p.id, p])), [provs.data])
+
+  const myPendingOrders = useMemo(
+    () => ops.consultOrders.filter((o) => (o.patientId === pid || o.patientName === member.name) && o.status === 'pending-slot'),
+    [ops.consultOrders, pid, member.name],
+  )
 
   const [resched, setResched] = useState<Appointment | null>(null)
   const [cancel, setCancel] = useState<Appointment | null>(null)
@@ -50,11 +57,33 @@ export default function PAppointments() {
     <div>
       <PageHeader eyebrow="My visits" title={member.relation === 'Self' ? 'Appointments' : `${first}'s appointments`} subtitle="Join video visits, reschedule in a tap and find every summary, prescription and receipt in one place." actions={<Button onClick={() => nav('/portal/find')} icon={<CalendarPlus className="size-4" />}>Book a visit</Button>} />
 
-      <Tabs<Tab> className="mb-5" value={tab} onChange={setTab} tabs={[{ id: 'upcoming', label: 'Upcoming', count: groups.upcoming.length }, { id: 'past', label: 'Past', count: groups.past.length }, { id: 'cancelled', label: 'Cancelled', count: groups.cancelled.length }]} />
+      {ops.preAlert.enabled && (
+        <Card className="mb-4 px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-brand-50/50 border-brand-200/70">
+          <div className="flex items-center gap-2.5 text-[13px] text-ink/85">
+            <span className="size-8 rounded-lg bg-brand text-white grid place-items-center shrink-0"><BellRing className="size-4" /></span>
+            <span>
+              <b className="text-ink">{ops.preAlert.leadMinutes}-minute pre-visit alert active</b> — automatic reminder via{' '}
+              {[ops.preAlert.channels.whatsapp && 'WhatsApp', ops.preAlert.channels.sms && 'SMS', ops.preAlert.channels.push && 'App push', ops.preAlert.channels.email && 'Email'].filter(Boolean).join(' & ')}
+              {ops.preAlert.secondaryReminderHours > 0 && ` (+ ${ops.preAlert.secondaryReminderHours}h advance notice)`}.
+            </span>
+          </div>
+          <Badge tone="brand">{ops.preAlert.leadMinutes}m pre-alert</Badge>
+        </Card>
+      )}
+
+      <Tabs<Tab> className="mb-5" value={tab} onChange={setTab} tabs={[{ id: 'upcoming', label: 'Upcoming', count: groups.upcoming.length + myPendingOrders.length }, { id: 'past', label: 'Past', count: groups.past.length }, { id: 'cancelled', label: 'Cancelled', count: groups.cancelled.length }]} />
+
+      {tab === 'upcoming' && myPendingOrders.length > 0 && (
+        <div className="space-y-3 mb-4">
+          {myPendingOrders.map((ord) => (
+            <OrderPendingCard key={ord.id} ord={ord} />
+          ))}
+        </div>
+      )}
 
       {appts.loading || provs.loading ? (
         <div className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <Card key={i} className="p-5"><div className="flex gap-4"><Skeleton className="size-16 rounded-2xl" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-3 w-1/2" /><Skeleton className="h-9 w-2/3" /></div></div></Card>)}</div>
-      ) : list.length === 0 ? (
+      ) : list.length === 0 && !(tab === 'upcoming' && myPendingOrders.length > 0) ? (
         <Card>
           <EmptyState icon={tab === 'cancelled' ? <CalendarX2 /> : <CalendarDays />} title={tab === 'upcoming' ? 'No upcoming appointments' : tab === 'past' ? 'No past visits yet' : 'No cancelled appointments'}
             body={tab === 'upcoming' ? `Book a video, in-clinic or text consultation${member.relation !== 'Self' ? ` for ${first}` : ''} — many specialists have slots today.` : undefined}
@@ -77,6 +106,38 @@ export default function PAppointments() {
       <Mounted value={notes}>{(notes, isOpen) => <DocModal open={isOpen} a={notes.a} p={pm[notes.a.providerId]} kind={notes.kind} pid={pid} onClose={() => setNotes(null)} />}</Mounted>
       <Mounted value={feedback}>{(feedback, isOpen) => <FeedbackModal open={isOpen} a={feedback} p={pm[feedback.providerId]} onClose={() => setFeedback(null)} onDone={(n) => { setRated((r) => ({ ...r, [feedback.id]: n })); setFeedback(null) }} />}</Mounted>
     </div>
+  )
+}
+
+function OrderPendingCard({ ord }: { ord: ConsultationOrder }) {
+  const prefIso = at(ord.preferredDayOffset, '12:00')
+  return (
+    <Card className="p-5 border-amber-200 bg-amber-50/40 animate-fade-up">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <span className="size-12 rounded-2xl bg-amber-100 text-amber-800 grid place-items-center shrink-0">
+          <Headset className="size-6" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[15px]">Consultation Order · {ord.orderRef}</span>
+            <Badge tone="warning" dot>Awaiting call-centre slot</Badge>
+            <Badge>{ord.mode === 'video' ? 'Video' : 'In-clinic'}</Badge>
+          </div>
+          <div className="mt-1.5 flex items-center gap-2 text-[13.5px]">
+            <Avatar name={ord.providerName} size={24} />
+            <span className="font-medium">{ord.providerName}</span>
+            <span className="text-muted">· {ord.specialty}</span>
+          </div>
+          <div className="mt-1 text-[12.5px] text-muted">
+            Preferred: <b className="text-ink">{fmtDay(prefIso)} · {ord.preferredWindow}</b> · {ord.reason}
+          </div>
+        </div>
+        <div className="text-left sm:text-right shrink-0">
+          <div className="text-[13.5px] font-semibold tabular-nums">{money(ord.fee)}</div>
+          <div className="text-[11.5px] text-muted">{ord.paid ? 'Paid · Priority queue' : 'Pay at clinic'}</div>
+        </div>
+      </div>
+    </Card>
   )
 }
 

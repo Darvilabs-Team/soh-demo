@@ -150,6 +150,7 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 |---|---|
 | Custom domains & white-labelled apps | Branding → White-label (live recolour, DNS verify, app mock-up) |
 | Portal website (pages, banners, SEO, analytics) | Branding → Portal website |
+| Health blog & patient education | Branding → Content; `/portal/learn` (see §23) |
 | Multi-language | Branding → Languages; patient language switcher |
 | API access with rate limits | Branding → API access |
 
@@ -253,6 +254,49 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 | Manual fallback if AI is unavailable | **AI Scribe studio → Reliability & governance → Simulate AI outage** |
 | Responsive design / WCAG target | Every screen checked at 390 px and 1440 px |
 | Plan-based limits, scalability | Organisation → Plan & limits; admin dashboard Plan & usage |
+
+## 23. Patient education & health content
+
+Not in the original client document — added after benchmarking ContinuousCare / Virtual Practice,
+where the health blog is a first-class module doing acquisition, engagement and trust work at once.
+
+| Capability | Where |
+|---|---|
+| Authoring with a provider byline | Branding → Content → post editor (byline + "clinically reviewed by") |
+| Block editor (paragraph, heading, list, safety callout, pull quote) | Editor → Content tab |
+| AI outline drafting | Editor → *Draft outline* (topic → structure, confidence, accept / reject, `HumanReviewNote`) |
+| AI draft lint (reading level, safety callout, meta length, targeting) | Editor → *Check draft* |
+| SEO metadata & search-result preview | Editor → SEO & targeting (meta title/description with character counters, keywords) |
+| Condition targeting | Editor → SEO & targeting → conditions; decides whose portal feed the post reaches |
+| Multi-language publication | Editor → SEO & targeting → languages (English, नेपाली, हिन्दी) |
+| **Clinical sign-off before publication** | Editor → Publish → *Send for clinical review*; `/app/content-review` |
+| **Reviewer queue for the named clinician** | Content review — assigned to me / all open, with waiting time |
+| **Attestation recorded verbatim** | Review drawer → approve requires the attestation checkbox; stored on the article |
+| **Approval pinned to a version** | Review and approval carry a content hash; editing invalidates the approval |
+| **Readers keep the approved version** | `/blog` and `/portal/learn` serve the approved snapshot, not the working copy |
+| **Only the reviewing clinician may approve** | Admins see the queue read-only: "Only Dr … can approve this" |
+| **Content events in the audit trail** | Audit & compliance → Admin & config (request, approve, reject, publish, schedule, unpublish, invalidating edit) |
+| **Publishing permissions** | Team → Roles & permissions → *Write content* / *Approve content* |
+| **Editorial pipeline on the admin dashboard** | Overview → Health library (draft / in review / approved / scheduled / live, plus warnings) |
+| **Clinician's own queue on their dashboard** | Overview → "n articles waiting for your clinical sign-off" |
+| Publish, schedule, send for clinical review, unpublish | Editor → Publish |
+| Push notification on publish, with reach | Editor → Publish → *Notify patients*; toast reports the number reached |
+| Per-post analytics (readers, read depth, shares, saves, bookings) | Posts table; Editor → Publish |
+| Organic search performance | Content → Search performance (query, position, clicks, impressions, landing post) |
+| **Public blog index (no sign-in)** | `/blog` — hero, search, category filter, most-read, booking CTA |
+| **Public article (no sign-in)** | `/blog/:slug` — byline linking to the public profile, share, author CTA, registration band |
+| Unpublished posts stay private | `/blog/:slug` returns "article isn't available" for draft / in-review / scheduled |
+| Public navigation | *Health library* in the public header and footer, and on the sign-in page |
+| Console → live blog | Content → *Open live blog*; a published post's URL in the editor opens it |
+| Patient reading surface | `/portal/learn` — "For you" ranked against the member's conditions |
+| Continue reading & reading progress | `/portal/learn` (progress bar on the card, scroll-tracked depth reported back) |
+| Save / bookmark, share, print | Reader toolbar |
+| Listen (text-to-speech) in three languages | Reader → *Listen* + language switch (shares §21's speech layer) |
+| Related posts | Reader → *Read next* |
+| Conversion back into care | Reader → *Ask a question* (text consult), *Book with …* (provider profile) |
+| Medical disclaimer | Library footer and every reader view |
+| Surfaced on the patient home | `/portal` → *Reading for your condition* |
+| Family-aware | Targeting follows the selected family member, not just the account holder |
 
 ## Appendix B: end-to-end care journey
 

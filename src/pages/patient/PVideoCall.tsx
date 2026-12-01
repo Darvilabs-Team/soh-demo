@@ -170,6 +170,14 @@ function PreJoin({ doctor, specialty, when, mic, cam, setMic, setCam, onJoin, on
             <Avatar name={doctor} size={44} online />
             <div className="min-w-0"><div className="font-semibold truncate">{doctor}</div><div className="text-[12.5px] text-muted truncate">{specialty} · {fmtDay(when)}, {fmtTime(when)}</div></div>
           </div>
+          <div className="mt-3 rounded-2xl bg-brand-50/60 border border-brand-200/70 p-3 text-[12.5px]">
+            <div className="font-semibold text-ink flex items-center gap-1.5">
+              <Users className="size-4 text-brand" /> 4-party clinical care room
+            </div>
+            <div className="text-muted mt-0.5 leading-snug">
+              Joining together: <b className="text-ink">{doctor}</b> (Doctor), <b className="text-ink">Grace Thomas, RN</b> (OPD Nurse), <b className="text-ink">{member.name.split(' ')[0]}</b> (Patient) &amp; <b className="text-ink">Kamala Shrestha</b> (Patient Assistant / Carer).
+            </div>
+          </div>
           {isFamilyManager && member.relation !== 'Self' && (
             <div className="mt-3 rounded-xl bg-ai-50 text-ai p-3 text-[12.5px] flex gap-2"><Users className="size-4 shrink-0 mt-0.5" />You're joining as family carer for {member.name.split(' ')[0]}. The doctor will see this as an assisted call.</div>
           )}
@@ -286,13 +294,18 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
   const [t, setT] = useState(0)
   const [front, setFront] = useState(true)
   const [chat, setChat] = useState(false)
-  const [msgs, setMsgs] = useState<{ from: 'me' | 'dr' | 'sys'; text: string }[]>([{ from: 'sys', text: 'Chat is part of your visit record' }])
+  const [msgs, setMsgs] = useState<{ from: 'me' | 'dr' | 'sys'; text: string }[]>([
+    { from: 'sys', text: '4-party care room active · Doctor, OPD Nurse, Patient & Patient Assistant' },
+    { from: 'dr', text: 'Grace Thomas (OPD Nurse): Intake vitals & morning weight (80.3 kg) verified and shared with Dr. Sharma.' },
+  ])
   const [draft, setDraft] = useState('')
   const [net, setNet] = useState<'ok' | 'reconnecting' | 'restored'>('ok')
-  const [family, setFamily] = useState(isFamilyManager && member.relation !== 'Self')
+  const [family, setFamily] = useState(true)
+  const nurseJoined = true
   const fileRef = useRef<HTMLInputElement>(null)
   const assisted = isFamilyManager && member.relation !== 'Self'
   const selfName = isFamilyManager ? 'Kamala Shrestha' : member.name
+  const partyCount = 2 + (nurseJoined ? 1 : 0) + (family && !assisted ? 1 : 0)
 
   useEffect(() => {
     const i = setInterval(() => setT((x) => x + 1), 1000)
@@ -326,7 +339,9 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
           <div className="min-w-0 hidden sm:block"><div className="text-[14px] font-semibold truncate">{doctor}</div><div className="text-[11.5px] text-white/55 truncate">{specialty}</div></div>
         </div>
         <div className="flex items-center gap-2">
-          {family && <span className="h-8 px-3 rounded-full bg-ai/80 text-[12px] font-medium flex items-center gap-1.5 animate-fade-up" title={assisted ? `Kamala is assisting ${member.name}` : 'Family carer joined'}><Users className="size-3.5" />Assisted call</span>}
+          <span className="h-8 px-3 rounded-full bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-400/30 text-[12px] font-medium flex items-center gap-1.5 animate-fade-up" title="Doctor + OPD Nurse + Patient + Patient Assistant">
+            <Users className="size-3.5" />{partyCount}-party care call
+          </span>
           <span className="h-8 px-3 rounded-full bg-white/10 text-[12px] font-medium hidden md:flex items-center gap-1.5"><Signal className="size-3.5 text-emerald-300" />HD 720p</span>
           <span className="h-8 px-3 rounded-full bg-white/10 text-[12px] font-medium flex items-center gap-1.5"><Lock className="size-3.5" /><span className="hidden sm:inline">Encrypted</span></span>
         </div>
@@ -371,9 +386,9 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
             </div>
           </div>
 
-          {/* self view + carer */}
-          <div className="absolute right-3 top-3 md:right-5 md:top-5 flex flex-col gap-2.5">
-            <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#1b4252] ring-1 ring-white/20 shadow-pop relative grid place-items-center">
+          {/* self view + OPD nurse + patient assistant */}
+          <div className="absolute right-3 top-3 md:right-5 md:top-5 flex flex-col gap-2">
+            <div className="w-28 md:w-44 aspect-[4/3] md:aspect-video rounded-2xl overflow-hidden bg-[#1b4252] ring-1 ring-white/20 shadow-pop relative grid place-items-center">
               {cam ? (
                 webcamFeedFor(selfName) ? (
                   <img src={webcamFeedFor(selfName)} alt={selfName} className="size-full object-cover object-top" />
@@ -383,16 +398,26 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
               ) : (
                 <CameraOff className="size-6 text-white/50" />
               )}
-              <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/50 backdrop-blur rounded-md px-1.5 py-0.5 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-300" />}{assisted ? `You & ${member.name.split(' ')[0]}` : 'You'}{!front && ' · rear'}</span>
+              <span className="absolute left-2 bottom-1.5 text-[10.5px] font-medium bg-black/55 backdrop-blur rounded-md px-1.5 py-0.5 flex items-center gap-1">{!mic && <MicOff className="size-3 text-rose-300" />}{assisted ? `You & ${member.name.split(' ')[0]}` : 'You · Patient'}{!front && ' · rear'}</span>
             </div>
+            {nurseJoined && (
+              <div className="w-28 md:w-44 aspect-[4/3] md:aspect-video rounded-2xl overflow-hidden bg-[#163442] ring-1 ring-brand-300/60 shadow-pop relative grid place-items-center animate-fade-up">
+                {webcamFeedFor('Grace Thomas') ? (
+                  <img src={webcamFeedFor('Grace Thomas')} alt="Grace Thomas" className="size-full object-cover object-top" />
+                ) : (
+                  <Avatar name="Grace Thomas" size={48} />
+                )}
+                <span className="absolute left-2 bottom-1.5 text-[10.5px] font-medium bg-black/55 backdrop-blur rounded-md px-1.5 py-0.5 truncate max-w-[calc(100%-12px)]">Grace · OPD Nurse</span>
+              </div>
+            )}
             {family && !assisted && (
-              <div className="w-28 md:w-44 aspect-[3/4] md:aspect-video rounded-2xl overflow-hidden bg-[#1e293b] ring-2 ring-emerald-400/70 shadow-pop relative grid place-items-center animate-fade-up">
+              <div className="w-28 md:w-44 aspect-[4/3] md:aspect-video rounded-2xl overflow-hidden bg-[#1e293b] ring-2 ring-emerald-400/70 shadow-pop relative grid place-items-center animate-fade-up">
                 {webcamFeedFor('Kamala Shrestha') ? (
                   <img src={webcamFeedFor('Kamala Shrestha')} alt="Kamala Shrestha" className="size-full object-cover object-top" />
                 ) : (
                   <Avatar name="Kamala Shrestha" size={48} />
                 )}
-                <span className="absolute left-2 bottom-2 text-[11px] font-medium bg-black/50 backdrop-blur rounded-md px-1.5 py-0.5">Kamala · spouse</span>
+                <span className="absolute left-2 bottom-1.5 text-[10.5px] font-medium bg-black/55 backdrop-blur rounded-md px-1.5 py-0.5 truncate max-w-[calc(100%-12px)]">Kamala · Assistant</span>
               </div>
             )}
           </div>
@@ -419,6 +444,16 @@ function InCall({ doctor, specialty, mic, cam, setMic, setCam, onEnd }: { doctor
         <RoundBtn on={cam} onClick={() => setCam(!cam)} label={cam ? 'Turn camera off' : 'Turn camera on'}>{cam ? <Camera /> : <CameraOff />}</RoundBtn>
         <RoundBtn on onClick={() => { setFront(!front); toast.info(front ? 'Switched to rear camera' : 'Switched to front camera') }} label="Switch camera"><SwitchCamera /></RoundBtn>
         <RoundBtn on={!chat} onClick={() => setChat(!chat)} label="Chat"><MessageSquare /></RoundBtn>
+        <RoundBtn
+          on={!family}
+          onClick={() => {
+            setFamily((f) => !f)
+            toast.info(!family ? 'Kamala Shrestha (Patient Assistant) joined the room' : 'Patient Assistant stepped out')
+          }}
+          label="Toggle patient assistant"
+        >
+          <Users />
+        </RoundBtn>
         <RoundBtn on onClick={() => fileRef.current?.click()} label="Share a file"><FileUp /></RoundBtn>
         <button onClick={() => onEnd(t)} className="h-12 px-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-medium text-sm flex items-center gap-2 cursor-pointer active:scale-95 transition"><PhoneOff className="size-5" /><span className="hidden sm:inline">End visit</span></button>
       </div>

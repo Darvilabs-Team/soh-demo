@@ -7,9 +7,11 @@ import {
   Badge, Button, Card, Checkbox, Field, Input, Modal, PageHeader, Progress, Segmented, Select, Textarea, Toggle,
 } from '../../components/ui'
 import { api } from '../../lib/api'
-import { DEPARTMENTS, ORG } from '../../lib/data'
+import { DEPARTMENTS, ORG, PROVIDERS } from '../../lib/data'
 import { useBrand, useToast } from '../../lib/hooks'
+import { getDoctorOpsRule, TIER_PRESETS, updateDoctorOpsRule, updatePreAlertConfig, useHospitalOps, type DoctorSeatTier, type PreAlertConfig } from '../../lib/mock/hospitalOps'
 import { ago, cn, money } from '../../lib/utils'
+import { Avatar, Table, Td } from '../../components/ui'
 
 type SectionId = 'general' | 'locations' | 'services' | 'payments' | 'discounts' | 'billable' | 'notifications' | 'security' | 'registration' | 'categories' | 'feedback' | 'plan'
 
@@ -428,6 +430,8 @@ const EVENTS: { event: string; group: string; on: Ch[] }[] = [
 function Notifications() {
   const s = useSave('Notifications')
   const toast = useToast()
+  const ops = useHospitalOps()
+  const pre = ops.preAlert
   const [m, setM] = useState(EVENTS)
   const [sms, setSms] = useState({ provider: 'Sparrow SMS', sender: 'MERIDIAN', fallback: 'Aakash SMS', dlt: 'Registered' })
   const [msg, setMsg] = useState({ audience: 'All RPM patients', channel: 'push' as Ch, title: 'Winter heart health check-in', body: 'Cold weather can raise blood pressure. Log your readings today and book a free review with your care team.' })
@@ -436,7 +440,58 @@ function Notifications() {
   const { brand } = useBrand()
   return (
     <>
-      <SectionHead title="Notifications" subtitle="Choose which channels fire for each event. Patients can opt out per channel from their profile." s={s} values={{ m, sms }} />
+      <SectionHead title="Notifications" subtitle="Choose which channels fire for each event, including configurable pre-consultation client alerts." s={s} values={{ m, sms, pre }} />
+
+      <Panel className="mb-6 bg-stone-50/70">
+        <PanelTitle
+          hint="Fires automatically before every scheduled video or in-clinic visit so patients & family carers join on time"
+          action={<Badge tone="brand" dot>{pre.enabled ? `${pre.leadMinutes} min pre-alert active` : 'Paused'}</Badge>}
+        >
+          Pre-consultation client alert (configurable)
+        </PanelTitle>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <Field label="Primary pre-visit alert">
+            <Select
+              value={String(pre.leadMinutes)}
+              onChange={async (e) => {
+                const mins = Number(e.target.value) as PreAlertConfig['leadMinutes']
+                await updatePreAlertConfig({ leadMinutes: mins }, true)
+                toast.success(`Pre-visit client alert updated to ${mins} minutes before`)
+              }}
+            >
+              {[5, 10, 15, 30, 60].map((mins) => (
+                <option key={mins} value={mins}>{mins} minutes before{mins === 15 ? ' (Recommended)' : ''}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Advance day-before reminder">
+            <Select
+              value={String(pre.secondaryReminderHours)}
+              onChange={(e) => updatePreAlertConfig({ secondaryReminderHours: Number(e.target.value) as PreAlertConfig['secondaryReminderHours'] }, true)}
+            >
+              <option value="24">24 hours before</option>
+              <option value="12">12 hours before</option>
+              <option value="0">Off (pre-alert only)</option>
+            </Select>
+          </Field>
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-4 pb-1">
+            {(['whatsapp', 'sms', 'push', 'email'] as const).map((ch) => (
+              <Checkbox
+                key={ch}
+                checked={pre.channels[ch]}
+                onChange={(v) => updatePreAlertConfig({ channels: { ...pre.channels, [ch]: v } }, true)}
+                label={ch === 'whatsapp' ? 'WhatsApp' : ch.toUpperCase()}
+              />
+            ))}
+            <Toggle
+              checked={pre.enabled}
+              onChange={(enabled) => updatePreAlertConfig({ enabled }, true)}
+              label="Enabled"
+            />
+          </div>
+        </div>
+      </Panel>
+
       <div className="rounded-2xl border border-line overflow-x-auto scroll-thin mb-8">
         <table className="w-full text-sm min-w-[680px]">
           <thead><tr className="border-b border-line bg-stone-50/60"><th className="text-left px-4 py-3 text-[12px] uppercase tracking-wide text-muted font-medium">Event</th>{CHANNELS.map((c) => <th key={c.id} className="px-3 py-3"><span className="flex flex-col items-center gap-1 text-[12px] font-medium text-ink/75"><span className="text-brand">{c.icon}</span>{c.label}</span></th>)}</tr></thead>
@@ -713,6 +768,7 @@ function Feedback() {
 function Plan() {
   const s = useSave('Plan & limits')
   const toast = useToast()
+  useHospitalOps()
   const meters = [
     { label: 'Concurrent video sessions', used: 46, limit: 100, unit: '' , icon: <Video className="size-4" /> },
     { label: 'AI Scribe minutes (this month)', used: 38420, limit: 50000, unit: ' min', icon: <Sparkles className="size-4" /> },
@@ -751,6 +807,52 @@ function Plan() {
           )
         })}
       </div>
+      <div className="mt-6 rounded-2xl border border-line overflow-hidden">
+        <div className="px-5 py-4 bg-stone-50/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold text-[15px]">Per-doctor plans & feature limits</h3>
+            <p className="text-[12.5px] text-muted">Enable flagship capabilities (unlimited AI Scribe, 4-party Nurse video, Call-centre order queue & SOH spotlight) per clinician.</p>
+          </div>
+          <Badge tone="ai">Per-doctor entitlements</Badge>
+        </div>
+        <Table head={['Clinician', 'Department', 'Doctor tier', 'AI Scribe limit', 'Booking mode', 'Key unlocked features']}>
+          {PROVIDERS.map((p) => {
+            const r = getDoctorOpsRule(p.id)
+            return (
+              <tr key={p.id} className="hover:bg-stone-50/50">
+                <Td><div className="flex items-center gap-2.5"><Avatar name={p.name} size={30} /><span className="font-medium whitespace-nowrap">{p.name}</span></div></Td>
+                <Td className="text-muted whitespace-nowrap">{p.department}</Td>
+                <Td>
+                  <Select
+                    value={r.seatTier}
+                    onChange={async (e) => {
+                      const next = e.target.value as DoctorSeatTier
+                      await updateDoctorOpsRule(p.id, { seatTier: next }, true)
+                      toast.success(`${p.name} moved to ${next} doctor tier`)
+                    }}
+                    className="!h-8 !w-38 text-[12.5px]"
+                  >
+                    <option value="Standard">Standard</option>
+                    <option value="Pro Clinical">Pro Clinical</option>
+                    <option value="Flagship VIP">Flagship VIP</option>
+                  </Select>
+                </Td>
+                <Td className="tabular-nums whitespace-nowrap">{r.entitlements.aiScribeMinutesLimit === 'unlimited' ? 'Unlimited' : `${r.entitlements.aiScribeMinutesLimit.toLocaleString()} min`}</Td>
+                <Td>{r.slotMode === 'order' ? <Badge tone="warning">Order (Call centre)</Badge> : <Badge tone="neutral">Direct slots</Badge>}</Td>
+                <Td>
+                  <div className="flex flex-wrap gap-1">
+                    {r.entitlements.nurseAssistedVideo && <Badge tone="brand">4-party Nurse call</Badge>}
+                    {r.entitlements.callCentrePriorityQueue && <Badge tone="info">Call-centre VIP desk</Badge>}
+                    {r.entitlements.sohFeaturedSpotlight && <Badge tone="ai">SOH Spotlight</Badge>}
+                    {!r.entitlements.nurseAssistedVideo && !r.entitlements.sohFeaturedSpotlight && <span className="text-[12px] text-muted">Core OPD & video</span>}
+                  </div>
+                </Td>
+              </tr>
+            )
+          })}
+        </Table>
+      </div>
+
       <div className="mt-6 space-y-4">
         <Toggle checked={over} onChange={setOver} label="Allow overage billing" description="Usage beyond plan limits is billed at contract rates instead of being blocked. Video sessions are never interrupted mid-call." />
         <div className="flex items-center gap-2 text-[13px] text-muted"><Globe2 className="size-4" /> Billing contact: finance@meridianhospital.health · <Tag className="size-4" /> PO-2026-0418 · <KeyRound className="size-4" /> Contract ID ENT-MER-0091</div>

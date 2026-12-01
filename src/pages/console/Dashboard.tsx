@@ -2,14 +2,16 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  Activity, AlertTriangle, ArrowRight, ArrowUpRight, Building2, CalendarCheck2, CheckCircle2, Clock, Copy, CreditCard, ExternalLink, Globe, HeartPulse, Headset, Lock, MessageSquareText,
+  Activity, AlertTriangle, ArrowRight, ArrowUpRight, BookOpenText, Building2, CalendarCheck2, CheckCircle2, ClipboardCheck, Clock, Copy, CreditCard, ExternalLink, Globe, HeartPulse, Headset, Lock, MessageSquareText,
   PenLine, PhoneCall, Send, ShieldCheck, Sparkles, Stethoscope, Timer, UserCheck, Users, Video, Wallet, Thermometer, ClipboardList,
 } from '../../components/icons'
 import { AIBadge, Avatar, Badge, Button, Card, CardHeader, Confidence, Field, Input, Modal, PageHeader, Progress, Skeleton, Stat, StatusBadge, Table, Td, Textarea, Toggle } from '../../components/ui'
 import { api } from '../../lib/api'
 import { ROLE_USER, useAsync, useBrand, useSession, useToast } from '../../lib/hooks'
 import { ago, cn, fmtTime, money } from '../../lib/utils'
+import { approvalState, contentApi } from '../../lib/mock/content'
 import { getProviderPublicSettings, updateProviderPublicSettings, usePublicDirectory } from '../../lib/mock/publicDirectory'
+import { getDoctorOpsRule, resolveDoctorTimeRequest, updateDoctorOpsRule, useHospitalOps } from '../../lib/mock/hospitalOps'
 import PlatformHome from './platform/PlatformHome'
 import { DEFAULT_FILTERS, scope } from '../../lib/mock/insights'
 import OperatorHome from './operator/OperatorHome'
@@ -51,6 +53,8 @@ function ProviderHome() {
           <Button variant="secondary" icon={<CalendarCheck2 className="size-4" />} onClick={() => nav('/app/schedule')}>Schedule</Button>
           <Button icon={<Video className="size-4" />} onClick={() => nav('/app/video')}>Start instant consult</Button>
         </>} />
+
+      <ContentReviewBanner />
 
       {/* Next up hero */}
       {loading ? <Skeleton className="h-40 rounded-3xl mb-6" /> : waiting && (
@@ -325,6 +329,95 @@ function ClinicianPublicProfileCard({ providerId }: { providerId: string }) {
   )
 }
 
+/** Articles sent to this clinician for sign-off. Nothing publishes under their name until they act. */
+function ContentReviewBanner() {
+  const nav = useNavigate()
+  const queue = useAsync(() => contentApi.reviewQueue('p1'), [])
+  const mine = queue.data?.mine ?? []
+  if (queue.loading || mine.length === 0) return null
+  const oldest = [...mine].sort((a, b) => a.review!.requestedAt.localeCompare(b.review!.requestedAt))[0]
+
+  return (
+    <Card className="p-5 mb-6 border-amber-200 bg-amber-50 animate-fade-up">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        <span className="size-10 shrink-0 rounded-xl bg-amber-100 text-amber-700 grid place-items-center [&>svg]:size-5"><ClipboardCheck /></span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-semibold text-[14.5px] text-amber-900">
+            {mine.length} article{mine.length > 1 ? 's' : ''} waiting for your clinical sign-off
+          </h3>
+          <p className="text-[12.5px] text-amber-800/80 mt-1 leading-relaxed">
+            “{oldest.title}” — sent by {oldest.review!.requestedBy} {ago(oldest.review!.requestedAt)}.
+            It publishes under your name, so it needs your approval first.
+          </p>
+        </div>
+        <Button className="shrink-0" onClick={() => nav('/app/content-review')}>Review now</Button>
+      </div>
+    </Card>
+  )
+}
+
+/** Where every article in the health library currently sits. */
+function ContentPipelineCard() {
+  const nav = useNavigate()
+  const posts = useAsync(() => contentApi.articles(), [])
+  const all = posts.data ?? []
+  const awaiting = all.filter((a) => a.review && !a.review.decision)
+  const stale = all.filter((a) => a.review?.decision === 'approved' && !approvalState(a).ok && a.status !== 'published')
+  const steps = [
+    { id: 'draft', label: 'Draft', n: all.filter((a) => a.status === 'draft').length },
+    { id: 'in-review', label: 'In clinical review', n: all.filter((a) => a.status === 'in-review').length },
+    { id: 'approved', label: 'Approved, not yet live', n: all.filter((a) => a.status === 'approved').length },
+    { id: 'scheduled', label: 'Scheduled', n: all.filter((a) => a.status === 'scheduled').length },
+    { id: 'published', label: 'Live', n: all.filter((a) => a.status === 'published').length },
+  ]
+
+  return (
+    <Card className="mb-6 animate-fade-up">
+      <CardHeader
+        icon={<BookOpenText />}
+        title="Health library"
+        subtitle="Patient education pipeline — every article needs a clinician's sign-off before it reaches patients"
+        action={
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => nav('/app/content-review')}>Review queue</Button>
+            <Button size="sm" onClick={() => nav('/app/branding')}>Manage content</Button>
+          </div>
+        }
+      />
+      <div className="px-5 pb-5">
+        {posts.loading ? <Skeleton className="h-20 rounded-xl" /> : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {steps.map((st) => (
+                <div key={st.id} className="rounded-xl bg-stone-50 border border-line p-3.5">
+                  <div className="font-display text-[22px] font-semibold tabular-nums leading-none">{st.n}</div>
+                  <div className="text-[12px] text-muted mt-1.5 leading-snug">{st.label}</div>
+                </div>
+              ))}
+            </div>
+            {(awaiting.length > 0 || stale.length > 0) && (
+              <div className="mt-3.5 space-y-2">
+                {awaiting.length > 0 && (
+                  <div className="flex items-center gap-2 text-[12.5px] text-amber-800">
+                    <ClipboardCheck className="size-4 shrink-0" />
+                    {awaiting.length} waiting on a clinician — oldest {ago([...awaiting].sort((a, b) => a.review!.requestedAt.localeCompare(b.review!.requestedAt))[0].review!.requestedAt)}
+                  </div>
+                )}
+                {stale.length > 0 && (
+                  <div className="flex items-center gap-2 text-[12.5px] text-rose-700">
+                    <AlertTriangle className="size-4 shrink-0" />
+                    {stale.length} edited since approval — needs re-review before it can publish
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  )
+}
+
 function ApptRow({ a, actions }: { a: Appointment; actions?: React.ReactNode }) {
   const nav = useNavigate()
   const p = patient(a.patientId)
@@ -377,6 +470,8 @@ function AdminHome() {
         <Stat label="Patient NPS" value="72" icon={<CheckCircle2 />} tone="success" delta={{ value: '3 pts', up: true }} />
         <Stat label="AI note acceptance" value="87%" icon={<Sparkles />} tone="ai" hint="Human-in-loop 100%" />
       </div>
+
+      <ContentPipelineCard />
       <div className="grid xl:grid-cols-[1.7fr_1fr] gap-6">
         <Card className="animate-fade-up">
           <CardHeader title="Revenue by service line" subtitle="Last 12 months · in thousands (Rs.)" icon={<CreditCard />} />
@@ -474,22 +569,170 @@ function AdminHome() {
 function TeamHome() {
   const nav = useNavigate()
   const toast = useToast()
+  const ops = useHospitalOps()
+  const [clinicDocId, setClinicDocId] = useState('p1')
   const todays = useMemo(() => APPOINTMENTS.filter((a) => new Date(a.start).toDateString() === new Date().toDateString()).sort((a, b) => a.start.localeCompare(b.start)), [])
   const [checked, setChecked] = useState<Record<string, boolean>>(() => Object.fromEntries(todays.filter((a) => a.status === 'checked-in').map((a) => [a.id, true])))
   const [vitalsFor, setVitalsFor] = useState<Appointment | null>(null)
   const [saving, setSaving] = useState(false)
   const inPerson = todays.filter((a) => a.mode === 'in-person' && a.status !== 'cancelled' && a.status !== 'completed')
   const { data: ov } = useAsync(() => api.rpmOverview())
+  const activeRule = getDoctorOpsRule(clinicDocId)
+  const activeDoc = provider(clinicDocId)
+  const pendingReqs = ops.timeRequests.filter((r) => r.status === 'pending')
   return (
     <>
-      <PageHeader eyebrow={`${today()} · Cardiology OPD`} title={`${greeting()}, Grace`} subtitle="Front desk & nursing station — arrivals, intake vitals and monitoring triage."
-        actions={<><Button variant="secondary" icon={<PhoneCall className="size-4" />} onClick={() => nav('/app/support')}>Call-backs</Button><Button icon={<UserCheck className="size-4" />} onClick={() => nav('/app/schedule')}>Walk-in booking</Button></>} />
+      <PageHeader eyebrow={`${today()} · Cardiology & Multispeciality OPD`} title={`${greeting()}, Grace`} subtitle="OPD Nursing Station — manage fixed doctor clinic windows, token sequence, arrivals and intake vitals."
+        actions={<><Button variant="secondary" icon={<PhoneCall className="size-4" />} onClick={() => nav('/app/support')}>Call-backs</Button><Button icon={<UserCheck className="size-4" />} onClick={() => nav('/app/schedule')}>Walk-in & clinic blocks</Button></>} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <Stat label="Arrivals expected" value={inPerson.length + 6} icon={<Users />} hint="across 3 providers" />
+        <Stat label="Arrivals expected" value={inPerson.length + 6} icon={<Users />} hint="across fixed OPD blocks" />
         <Stat label="Checked in" value={Object.values(checked).filter(Boolean).length + 3} icon={<UserCheck />} tone="success" />
-        <Stat label="Vitals pending" value={inPerson.filter((a) => !checked[a.id]).length} icon={<Thermometer />} tone="warning" />
+        <Stat label="Doctor time requests" value={pendingReqs.length} icon={<Clock />} tone={pendingReqs.length ? 'warning' : 'brand'} hint="Nurse / Admin approval" />
         <Stat label="RPM triage queue" value={ov?.alerts.length ?? '—'} icon={<HeartPulse />} tone="danger" hint="2 critical" />
       </div>
+
+      {/* Fixed OPD Clinic Service Window & Token Queue Control */}
+      <Card className="mb-6 p-5 animate-fade-up">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-line">
+          <div>
+            <div className="flex items-center gap-2">
+              <Stethoscope className="size-4.5 text-brand" />
+              <h2 className="font-semibold text-[15.5px]">Fixed OPD clinic windows & token queue</h2>
+              <Badge tone="brand">Nurse-managed</Badge>
+            </div>
+            <p className="text-[12.5px] text-muted mt-0.5">
+              Service blocks are fixed per doctor at each campus; advance OPD tokens, manage clinic delays and regulate walk-in intake.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {['p1', 'p5', 'p2', 'p6'].map((pid) => {
+              const p = provider(pid)
+              const r = getDoctorOpsRule(pid)
+              return (
+                <button
+                  key={pid}
+                  type="button"
+                  onClick={() => setClinicDocId(pid)}
+                  className={cn(
+                    'h-9 px-3 rounded-xl border text-[12.5px] font-medium inline-flex items-center gap-2 transition cursor-pointer',
+                    clinicDocId === pid ? 'bg-panel text-white border-panel' : 'border-line hover:border-stone-300',
+                  )}
+                >
+                  <span>{p.name.replace('Dr. ', '')}</span>
+                  <span className={cn('text-[11px] tabular-nums', clinicDocId === pid ? 'text-white/70' : 'text-muted')}>
+                    {r.clinic.fixedStart}–{r.clinic.fixedEnd}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="mt-4 grid lg:grid-cols-[1.2fr_1fr] gap-5 items-start">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-50 border border-line p-3.5">
+              <div className="flex items-center gap-3">
+                <Avatar name={activeDoc.name} size={40} online={activeDoc.online} />
+                <div>
+                  <div className="font-semibold text-[14px] flex items-center gap-2">
+                    {activeDoc.name}
+                    {activeRule.slotMode === 'order' && <Badge tone="warning">Order mode</Badge>}
+                  </div>
+                  <div className="text-[12px] text-muted">
+                    {activeRule.clinic.room} · Fixed {activeRule.clinic.daysLabel} <b className="text-ink tabular-nums">{activeRule.clinic.fixedStart}–{activeRule.clinic.fixedEnd}</b>
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] text-muted uppercase tracking-wider">Active OPD token</div>
+                <div className="font-display text-[22px] font-semibold tabular-nums text-brand">
+                  #{String(activeRule.clinic.activeToken).padStart(2, '0')} <span className="text-[13px] font-sans text-muted">/ {activeRule.clinic.tokenCap}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              {activeRule.clinic.tokens.map((tk) => (
+                <div key={tk.tokenNo} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-line text-[13px]">
+                  <span className="font-mono font-semibold text-brand tabular-nums">#{String(tk.tokenNo).padStart(2, '0')}</span>
+                  <span className="font-medium flex-1 truncate">{tk.patientName}</span>
+                  <span className="text-muted tabular-nums text-[12px]">{tk.estTime}</span>
+                  <Badge tone={tk.status === 'in-room' ? 'brand' : tk.status === 'completed' ? 'success' : tk.status === 'vitals-done' ? 'info' : 'neutral'}>
+                    {tk.status}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-line p-4 space-y-3.5 bg-surface">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold">Live clinic block controls</span>
+              <Badge tone={activeRule.clinic.delayMins > 0 ? 'warning' : 'success'}>
+                {activeRule.clinic.delayMins > 0 ? `Delayed +${activeRule.clinic.delayMins}m` : 'Running on time'}
+              </Badge>
+            </div>
+            <div>
+              <div className="text-[11.5px] text-muted mb-1.5">Clinic delay broadcast (updates patient pre-alerts)</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[0, 15, 30].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => {
+                      updateDoctorOpsRule(
+                        clinicDocId,
+                        { clinic: { delayMins: mins, sessionStatus: mins > 0 ? 'delayed' : 'open' } },
+                        true,
+                      )
+                      toast.info(
+                        mins === 0
+                          ? `${activeDoc.name}'s clinic marked On time`
+                          : `+${mins}m delay set · patients in token queue notified via WhatsApp`,
+                      )
+                    }}
+                    className={cn(
+                      'h-8.5 rounded-lg border text-[12.5px] font-medium transition cursor-pointer',
+                      activeRule.clinic.delayMins === mins ? 'bg-brand text-white border-brand' : 'border-line hover:border-stone-300',
+                    )}
+                  >
+                    {mins === 0 ? 'On time' : `+${mins} min`}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Toggle
+              checked={activeRule.clinic.walkInsOpen}
+              onChange={(v) => {
+                updateDoctorOpsRule(clinicDocId, { clinic: { walkInsOpen: v } }, true)
+                toast.info(v ? 'Walk-in token intake opened' : 'Walk-in tokens paused for this fixed block')
+              }}
+              label="Allow walk-in tokens inside fixed window"
+              description={`Cap ${activeRule.clinic.tokenCap} patients · managed by ${activeRule.clinic.managedByNurse}`}
+            />
+            <div className="pt-1 flex gap-2">
+              <Button
+                size="sm"
+                className="flex-1"
+                onClick={() => {
+                  const nextToken = Math.min(activeRule.clinic.tokenCap, activeRule.clinic.activeToken + 1)
+                  const nextTokens = activeRule.clinic.tokens.map((t) =>
+                    t.tokenNo < nextToken ? { ...t, status: 'completed' as const } : t.tokenNo === nextToken ? { ...t, status: 'in-room' as const } : t,
+                  )
+                  updateDoctorOpsRule(clinicDocId, { clinic: { activeToken: nextToken, tokens: nextTokens } }, true)
+                  toast.success(`Called Token #${String(nextToken).padStart(2, '0')} into ${activeRule.clinic.room}`)
+                }}
+              >
+                Call next token (#{String(Math.min(activeRule.clinic.tokenCap, activeRule.clinic.activeToken + 1)).padStart(2, '0')})
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => nav('/app/video/a2')} icon={<Video className="size-3.5" />}>
+                Join 4-party room
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
       <div className="grid xl:grid-cols-[1.5fr_1fr] gap-6">
         <Card className="animate-fade-up">
           <CardHeader title="Arrival & check-in queue" subtitle="In-person visits today" icon={<ClipboardList />} />
@@ -505,6 +748,47 @@ function TeamHome() {
           </div>
         </Card>
         <div className="space-y-6">
+          {pendingReqs.length > 0 && (
+            <Card className="p-5 border-amber-200 bg-amber-50/40 animate-fade-up">
+              <div className="font-semibold text-[14.5px] flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2"><Clock className="size-4 text-amber-700" /> Doctor schedule requests</span>
+                <Badge tone="warning">{pendingReqs.length} pending</Badge>
+              </div>
+              <div className="mt-3 space-y-2.5">
+                {pendingReqs.map((r) => (
+                  <div key={r.id} className="rounded-xl bg-surface border border-line p-3">
+                    <div className="flex items-center justify-between gap-2 text-[13px]">
+                      <span className="font-semibold">{r.providerName}</span>
+                      <span className="text-[11.5px] text-muted">{r.dateLabel}</span>
+                    </div>
+                    <div className="text-[12.5px] text-ink/85 mt-0.5">{r.requestedChange}</div>
+                    <div className="text-[11.5px] text-muted mt-0.5">{r.reason}</div>
+                    <div className="mt-2.5 flex gap-2">
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          await resolveDoctorTimeRequest(r.id, 'approved', 'Grace Thomas (RN)')
+                          toast.success(`Approved ${r.providerName}'s request · OPD block updated`)
+                        }}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={async () => {
+                          await resolveDoctorTimeRequest(r.id, 'declined', 'Grace Thomas (RN)')
+                          toast.info(`Declined ${r.providerName}'s request`)
+                        }}
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
           <Card className="animate-fade-up">
             <CardHeader title="Monitoring triage" subtitle="First-line review before escalation" icon={<HeartPulse />} action={<Button size="sm" variant="ghost" onClick={() => nav('/app/monitoring')}>Open <ArrowRight className="size-3.5" /></Button>} />
             <div className="px-5 pb-5 space-y-2">

@@ -101,9 +101,10 @@ export async function createGuestLink(_g: { name: string; expiry: string }) {
 }
 
 export const GUEST_DIRECTORY = [
+  { name: 'Grace Thomas', role: 'OPD Nurse · Intake vitals & care coordination' },
+  { name: 'Kamala Shrestha', role: 'Patient Assistant / Spouse · family caregiver' },
   { name: 'Dr. Nikhil Batra', role: 'Electrophysiologist · Meridian Heart Institute' },
   { name: 'Dr. Rohan Mehta', role: 'Endocrinologist · Meridian Central Campus' },
-  { name: 'Kamala Shrestha', role: 'Spouse · family caregiver' },
   { name: 'Interpreter — Nepali', role: 'Language services (on call)' },
 ]
 
@@ -117,8 +118,7 @@ export const DEVICES = {
 }
 
 export const WAITING_PARTICIPANTS = [
-  { id: 'wp1', name: 'Kamala Shrestha', role: 'Spouse · invited by patient', note: 'Joined from WhatsApp link' },
-  { id: 'wp2', name: 'Grace Thomas', role: 'Nurse · Cardiology OPD', note: 'Vitals intake complete' },
+  { id: 'wp3', name: 'Dr. Nikhil Batra', role: 'EP Specialist · Heart Institute', note: 'Available for rhythm consult' },
 ]
 
 export async function admitParticipant(id: string) {

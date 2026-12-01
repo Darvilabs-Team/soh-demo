@@ -20,6 +20,7 @@ const Billing = lazy(() => import('./pages/console/Billing'))
 const Orders = lazy(() => import('./pages/console/Orders'))
 const Memberships = lazy(() => import('./pages/console/Memberships'))
 const Knowledge = lazy(() => import('./pages/console/Knowledge'))
+const ContentReview = lazy(() => import('./pages/console/ContentReview'))
 const Reports = lazy(() => import('./pages/console/Reports'))
 const Team = lazy(() => import('./pages/console/Team'))
 const Organization = lazy(() => import('./pages/console/Organization'))
@@ -56,6 +57,7 @@ const PScreening = lazy(() => import('./pages/patient/PScreening'))
 const PBodyMap = lazy(() => import('./pages/patient/PBodyMap'))
 const PDevices = lazy(() => import('./pages/patient/PDevices'))
 const PLog = lazy(() => import('./pages/patient/PLog'))
+const PLearn = lazy(() => import('./pages/patient/PLearn'))
 const PRecords = lazy(() => import('./pages/patient/PRecords'))
 const PHealth = lazy(() => import('./pages/patient/PHealth'))
 const PMessages = lazy(() => import('./pages/patient/PMessages'))
@@ -69,6 +71,8 @@ import Login from './pages/Login'
 const Register = lazy(() => import('./pages/Register'))
 const GuestJoin = lazy(() => import('./pages/GuestJoin'))
 const PublicDoctors = lazy(() => import('./pages/public/PublicDoctors'))
+const PublicBlog = lazy(() => import('./pages/public/PublicBlog'))
+const PublicArticle = lazy(() => import('./pages/public/PublicArticle'))
 const PublicDoctorProfile = lazy(() => import('./pages/public/PublicDoctorProfile'))
 
 function RequireStaff({ children }: { children: ReactNode }) {
@@ -92,6 +96,8 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/doctors" element={<PublicDoctors />} />
         <Route path="/doctors/:id" element={<PublicDoctorProfile />} />
+        <Route path="/blog" element={<PublicBlog />} />
+        <Route path="/blog/:slug" element={<PublicArticle />} />
         <Route path="/join/:code" element={<GuestJoin />} />
         <Route path="/app" element={<RequireStaff><ConsoleShell /></RequireStaff>}>
           <Route index element={<Dashboard />} />
@@ -109,6 +115,7 @@ export default function App() {
           <Route path="orders" element={<Orders />} />
           <Route path="memberships" element={<Memberships />} />
           <Route path="knowledge" element={<Knowledge />} />
+          <Route path="content-review" element={<ContentReview />} />
           <Route path="reports" element={<Reports />} />
           <Route path="team" element={<Team />} />
           <Route path="organization" element={<Organization />} />
@@ -156,6 +163,7 @@ export default function App() {
           <Route path="support" element={<PSupport />} />
           <Route path="care-now" element={<PCareNow />} />
           <Route path="programs" element={<PPrograms />} />
+          <Route path="learn" element={<PLearn />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
