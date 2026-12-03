@@ -78,9 +78,16 @@ const tones: Record<Tone, string> = {
   ai: 'bg-ai-50 text-ai ring-ai-100',
   dark: 'bg-panel text-white ring-panel',
 }
+/**
+ * `cn` only joins classes, so a caller's `hidden` would lose to a built-in
+ * `inline-flex`. Leave the built-in display out when the caller hides the
+ * element (e.g. `hidden sm:inline-flex`), so the caller's classes decide.
+ */
+const inlineFlexUnlessHidden = (className?: string) => (/(^|\s)hidden(\s|$)/.test(className ?? '') ? '' : 'inline-flex')
+
 export function Badge({ tone = 'neutral', children, dot, className }: { tone?: Tone; children: ReactNode; dot?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[12px] font-medium ring-1 ring-inset whitespace-nowrap', tones[tone], className)}>
+    <span className={cn(inlineFlexUnlessHidden(className), 'items-center gap-1.5 h-6 px-2 rounded-md text-[12px] font-medium ring-1 ring-inset whitespace-nowrap', tones[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
@@ -103,7 +110,7 @@ export function StatusBadge({ status }: { status: string }) {
 // ---------------- AI labelling (human-in-the-loop) ----------------
 export function AIBadge({ children = 'Assisted', className }: { children?: ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1.5 h-5.5 px-2 rounded text-[11px] font-medium bg-ai-50 text-ai ring-1 ring-inset ring-ai-100 whitespace-nowrap', className)}>
+    <span className={cn(inlineFlexUnlessHidden(className), 'items-center gap-1.5 h-5.5 px-2 rounded text-[11px] font-medium bg-ai-50 text-ai ring-1 ring-inset ring-ai-100 whitespace-nowrap', className)}>
       <span className="size-1.5 rounded-full bg-ai/75" /> {children}
     </span>
   )

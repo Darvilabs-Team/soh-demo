@@ -82,7 +82,7 @@ export default function GuestJoin() {
           <Badge tone="dark" className="bg-white/10 ring-white/10"><Lock className="size-3" /> End-to-end encrypted</Badge>
           <span className="flex-1" />
           <span className="text-[13px] text-white/60 tabular-nums flex items-center gap-1.5"><span className="size-2 rounded-full bg-rose-500 animate-pulse" /> {timer}</span>
-          <span className="hidden sm:inline-flex"><Badge tone="warning"><Clock className="size-3" /> Access ends with the call</Badge></span>
+          <Badge tone="warning" className="hidden sm:inline-flex"><Clock className="size-3" /> Access ends with the call</Badge>
         </div>
         {visit && visit.stage !== 'with-doctor' && (
           <div className="px-5 py-2 text-[12.5px] bg-amber-400/10 text-amber-100 border-b border-white/10 flex items-center gap-2"><Hourglass className="size-3.5 shrink-0" />
