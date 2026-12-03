@@ -15,9 +15,10 @@ import { getDoctorOpsRule, resolveDoctorTimeRequest, updateDoctorOpsRule, useHos
 import PlatformHome from './platform/PlatformHome'
 import { DEFAULT_FILTERS, scope } from '../../lib/mock/insights'
 import OperatorHome from './operator/OperatorHome'
-import AgentDesk from './callcentre/AgentDesk'
 import ManagementHome from './management/ManagementHome'
 import { APPOINTMENTS, ORG, PATIENTS, PROVIDERS, REFERRALS, REVENUE_TREND, type Appointment } from '../../lib/data'
+import * as V from '../../lib/mock/videoVisits'
+import { RequestList, sortRequests } from '../../components/CallAccess'
 
 const patient = (id: string) => PATIENTS.find((p) => p.id === id)!
 const provider = (id: string) => PROVIDERS.find((p) => p.id === id)!
@@ -30,7 +31,6 @@ export default function Dashboard() {
   const { role } = useSession()
   if (role === 'superadmin') return <PlatformHome />
   if (role === 'operator') return <OperatorHome />
-  if (role === 'callcentre') return <AgentDesk />
   if (role === 'management') return <ManagementHome />
   if (role === 'admin') return <AdminHome />
   if (role === 'team') return <TeamHome />
@@ -45,6 +45,11 @@ function ProviderHome() {
   const nav = useNavigate()
   const { data, loading } = useAsync(() => api.dashboard())
   const waiting = data?.todays.find((a) => a.status === 'waiting')
+  // The patient reaches the doctor only after the nurse's intake video.
+  const { visits } = V.useVideoVisits()
+  const vv = waiting ? visits.find((v) => v.appointmentId === waiting.id && v.stage !== 'done') : undefined
+  const withNurse = vv?.stage === 'waiting-nurse' || vv?.stage === 'with-nurse'
+  const nurseVitals = vv?.intake?.sentAt ? vv.intake.vitals : undefined
   return (
     <>
       <PageHeader eyebrow={today()} title={`${greeting()}, Dr. Sharma`} subtitle="You have a full clinic today. Here's what needs you first."
@@ -63,28 +68,37 @@ function ProviderHome() {
             <div className="flex items-center gap-4 flex-1 min-w-0">
               <div className="relative"><Avatar name={patient(waiting.patientId).name} size={64} className="animate-pulse-ring" /></div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-brand-200"><span className="size-2 rounded-full bg-emerald-400 animate-pulse" /> In your waiting room · 2 min</div>
+                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-brand-200">
+                  <span className={cn('size-2 rounded-full animate-pulse', withNurse ? 'bg-amber-400' : 'bg-emerald-400')} />
+                  {!vv ? `Video visit · ${fmtTime(waiting.start)}` : vv.stage === 'waiting-nurse' ? `Waiting for ${V.ASSIGNED_NURSE.name} · intake video` : withNurse ? `With ${V.ASSIGNED_NURSE.name} · intake video` : vv.stage === 'with-doctor' ? 'In your call' : `Ready for you · intake sent by ${V.ASSIGNED_NURSE.first}`}
+                </div>
                 <div className="text-2xl font-semibold mt-1">{patient(waiting.patientId).name}</div>
                 <div className="text-white/60 text-sm mt-0.5">{patient(waiting.patientId).age}{patient(waiting.patientId).sex} · {waiting.reason}</div>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 lg:w-[420px]">
-              {[['Weight', '80.3 kg', '+2.1'], ['Resting HR', '84 bpm', '+10'], ['SpO₂', '94%', '−3']].map(([l, v, d]) => (
-                <div key={l} className="rounded-2xl bg-white/[0.07] ring-1 ring-white/10 p-3">
+              {(nurseVitals
+                ? [['BP', nurseVitals.bp, 'Nurse · on video'], ['Heart rate', nurseVitals.hr ? `${nurseVitals.hr} bpm` : '—', 'Nurse · on video'], ['SpO₂', nurseVitals.spo2 ? `${nurseVitals.spo2}%` : '—', 'Nurse · on video']]
+                : [['Weight', '80.3 kg', '+2.1 · home scale'], ['Resting HR', '84 bpm', '+10 · RPM'], ['SpO₂', '94%', '−3 · RPM']]).map(([l, v, d]) => (
+                <div key={l} className="rounded-2xl bg-white/[0.07] ring-1 ring-white/10 p-3 min-w-0">
                   <div className="text-[11.5px] text-white/50">{l}</div>
-                  <div className="font-semibold tabular-nums mt-0.5">{v}</div>
-                  <div className="text-[11.5px] text-rose-300 font-medium">{d}</div>
+                  <div className="font-semibold tabular-nums mt-0.5 truncate">{v}</div>
+                  <div className={cn('text-[11.5px] font-medium truncate', nurseVitals ? 'text-sky-200' : 'text-rose-300')}>{d}</div>
                 </div>
               ))}
             </div>
             <div className="flex lg:flex-col gap-2">
-              <Button size="lg" className="flex-1 lg:flex-none" onClick={() => nav(`/app/video/${waiting.id}`)} icon={<Video className="size-4" />}>Admit & start</Button>
+              {withNurse
+                ? <Button size="lg" variant="secondary" className="flex-1 lg:flex-none" onClick={() => nav('/app/video')} icon={<Clock className="size-4" />}>With nurse · view</Button>
+                : !vv
+                  ? <Button size="lg" variant="secondary" className="flex-1 lg:flex-none" onClick={() => nav('/app/video')} icon={<Video className="size-4" />}>Waiting room</Button>
+                  : <Button size="lg" className="flex-1 lg:flex-none" onClick={() => nav(`/app/video/${waiting.id}`)} icon={<Video className="size-4" />}>{vv.stage === 'with-doctor' ? 'Rejoin call' : 'Admit & start'}</Button>}
               <Button size="lg" variant="ghost" className="flex-1 lg:flex-none text-white/80 hover:text-white hover:bg-white/10" onClick={() => nav(`/app/patients/${waiting.patientId}`)}>Open chart</Button>
             </div>
           </div>
           <div className="relative mt-5 flex items-start gap-2.5 rounded-2xl bg-white/[0.05] ring-1 ring-white/10 p-3.5 text-[13.5px]">
             <Sparkles className="size-4 text-violet-300 mt-0.5 shrink-0" />
-            <span className="text-white/80"><b className="text-white">Pre-visit brief:</b> weight up 2.1 kg in 5 days with rising resting HR — pattern consistent with fluid retention (91% confidence). Patient reports salty food at a family event. Last NT-proBNP 640 pg/mL.</span>
+            <span className="text-white/80">{withNurse && <><b className="text-white">{vv?.stage === 'waiting-nurse' ? `${V.ASSIGNED_NURSE.first} starts the intake video next` : `${V.ASSIGNED_NURSE.first} is taking details and vitals on video`}</b> — {patient(waiting.patientId).name.split(' ')[0]} joins your queue when {V.ASSIGNED_NURSE.first} sends them. </>}<b className="text-white">Pre-visit brief:</b> weight up 2.1 kg in 5 days with rising resting HR — pattern consistent with fluid retention (91% confidence). Patient reports salty food at a family event. Last NT-proBNP 640 pg/mL.</span>
           </div>
         </div>
       )}
@@ -421,6 +435,9 @@ function ContentPipelineCard() {
 function ApptRow({ a, actions }: { a: Appointment; actions?: React.ReactNode }) {
   const nav = useNavigate()
   const p = patient(a.patientId)
+  const { visits } = V.useVideoVisits()
+  const vv = a.mode === 'video' ? visits.find((v) => v.appointmentId === a.id && v.stage !== 'done') : undefined
+  const withNurse = vv?.stage === 'waiting-nurse' || vv?.stage === 'with-nurse'
   const ModeIcon = a.mode === 'video' ? Video : a.mode === 'text' ? MessageSquareText : Stethoscope
   return (
     <div className={cn('flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-stone-50 transition', a.status === 'cancelled' && 'opacity-50')}>
@@ -431,9 +448,11 @@ function ApptRow({ a, actions }: { a: Appointment; actions?: React.ReactNode }) 
         <div className="flex items-center gap-2"><button onClick={() => nav(`/app/patients/${p.id}`)} className="text-sm font-semibold truncate hover:text-brand cursor-pointer">{p.name}</button><span className="text-[12px] text-muted hidden 2xl:inline">{p.age}{p.sex} · {p.mrn}</span></div>
         <div className="text-[12.5px] text-muted truncate flex items-center gap-1.5"><ModeIcon className="size-3.5" />{a.reason}</div>
       </div>
-      <StatusBadge status={a.status} />
+      {vv ? <Badge tone={withNurse ? 'warning' : vv.stage === 'ready' ? 'success' : 'info'} dot>{V.STAGE_LABEL[vv.stage]}</Badge> : <StatusBadge status={a.status} />}
       {actions ?? (a.mode === 'video' && ['waiting', 'scheduled'].includes(a.status) ? (
-        <Button size="sm" variant={a.status === 'waiting' ? 'primary' : 'secondary'} onClick={() => nav(`/app/video/${a.id}`)}>{a.status === 'waiting' ? 'Admit' : 'Join'}</Button>
+        withNurse
+          ? <Button size="sm" variant="secondary" onClick={() => nav('/app/video')}>View</Button>
+          : <Button size="sm" variant={vv?.stage === 'ready' ? 'primary' : 'secondary'} onClick={() => nav(vv ? `/app/video/${a.id}` : a.status === 'waiting' ? '/app/video' : `/app/video/${a.id}`)}>{vv?.stage === 'ready' ? 'Admit' : vv?.stage === 'with-doctor' ? 'Rejoin' : a.status === 'waiting' ? 'View' : 'Join'}</Button>
       ) : <span className="w-[58px] hidden sm:block" />)}
     </div>
   )
@@ -566,6 +585,44 @@ function AdminHome() {
 // ======================================================================
 // Team user (nurse / front desk)
 // ======================================================================
+/** The nurse's video work at a glance: who is waiting for an intake video, and who wants to join a call. */
+function VideoIntakeCard() {
+  const nav = useNavigate()
+  const { visits, requests } = V.useVideoVisits()
+  const live = visits.filter((v) => v.stage !== 'done')
+  const queue = live.filter((v) => v.stage === 'waiting-nurse' || v.stage === 'with-nurse').sort((a, b) => a.joinedAt.localeCompare(b.joinedAt))
+  const sent = live.filter((v) => v.stage === 'ready').length
+  const pending = sortRequests(requests.filter((r) => r.status === 'pending' && live.some((v) => v.appointmentId === r.appointmentId)))
+  return (
+    <Card className={cn('animate-fade-up', (queue.length > 0 || pending.length > 0) && 'border-amber-200')}>
+      <CardHeader title="Video intake" icon={<Video />}
+        subtitle={`Open the video first, record vitals, then send to the doctor · ${sent} sent and waiting`}
+        action={<Button size="sm" variant="ghost" onClick={() => nav('/app/video')}>Open <ArrowRight className="size-3.5" /></Button>} />
+      <div className="px-5 pb-5 space-y-3">
+        {queue.length ? queue.map((v) => {
+          const p = patient(v.patientId)
+          return (
+            <div key={v.appointmentId} className="flex items-center gap-3 p-2.5 rounded-xl border border-line">
+              <Avatar name={p.name} size={34} />
+              <div className="flex-1 min-w-0">
+                <div className="text-[13.5px] font-medium truncate">{p.name}</div>
+                <div className="text-[12px] text-muted truncate">{v.stage === 'with-nurse' ? 'Intake video in progress' : `Waiting ${Math.max(1, Math.round((Date.now() - new Date(v.joinedAt).getTime()) / 60000))} min`} · {v.previsit.complaint}</div>
+              </div>
+              <Button size="sm" variant={v.stage === 'with-nurse' ? 'secondary' : 'dark'} icon={<Video className="size-3.5" />} onClick={() => nav(`/app/video/${v.appointmentId}/intake`)}>{v.stage === 'with-nurse' ? 'Resume' : 'Start'}</Button>
+            </div>
+          )
+        }) : <p className="text-[13px] text-muted">No one is waiting for an intake video.</p>}
+        {pending.length > 0 && (
+          <div className="pt-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Asking to join a call · your decision</div>
+            <RequestList requests={pending} canDecide showVisit />
+          </div>
+        )}
+      </div>
+    </Card>
+  )
+}
+
 function TeamHome() {
   const nav = useNavigate()
   const toast = useToast()
@@ -725,8 +782,8 @@ function TeamHome() {
               >
                 Call next token (#{String(Math.min(activeRule.clinic.tokenCap, activeRule.clinic.activeToken + 1)).padStart(2, '0')})
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => nav('/app/video/a2')} icon={<Video className="size-3.5" />}>
-                Join 4-party room
+              <Button size="sm" variant="secondary" onClick={() => nav('/app/video')} icon={<Video className="size-3.5" />}>
+                Video intake
               </Button>
             </div>
           </div>
@@ -748,6 +805,7 @@ function TeamHome() {
           </div>
         </Card>
         <div className="space-y-6">
+          <VideoIntakeCard />
           {pendingReqs.length > 0 && (
             <Card className="p-5 border-amber-200 bg-amber-50/40 animate-fade-up">
               <div className="font-semibold text-[14.5px] flex items-center justify-between gap-2">

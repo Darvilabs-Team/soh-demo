@@ -4,12 +4,13 @@ import {
   BadgeCheck, Check, CheckCircle2, Clock, CreditCard, Headphones, Languages, Lightbulb, Moon, Phone, Pill, Send, ShieldCheck,
   Smartphone, Sparkles, Star, Stethoscope, UserPlus, Users, Video, Wallet, X, Zap,
 } from '../../components/icons'
-import { Avatar, Badge, Button, Card, Field, Input, Modal, PageHeader, Skeleton, Textarea } from '../../components/ui'
+import { Avatar, Badge, Button, Card, Field, Input, Modal, PageHeader, Textarea } from '../../components/ui'
 import { PortalHero, usePortalMember, type Member } from '../../components/PatientShell'
 import { useAction, useAsync, useToast } from '../../lib/hooks'
 import { cn, money } from '../../lib/utils'
 import { PROVIDERS } from '../../lib/data'
 import { membershipBenefit, pidOf } from '../../lib/mock/portal1'
+import { inviteToCall } from '../../lib/mock/videoVisits'
 import {
   CARE_NOW_REASONS, CARE_NOW_SPECIALTIES, MEMBER_PHONES, careNowStatus, createInstantVisit, leaveQueue, payInstantVisit, sendCallInvite, type CareNowSpecialty,
 } from '../../lib/mock/portal3'
@@ -28,7 +29,7 @@ type Invitee = { id: string; name: string; phone: string; role: string; status: 
 type Paid = { ref: string; amount: number; method: string }
 
 export default function PCareNow() {
-  const { member, members } = usePortalMember()
+  const { member, members, isFamilyManager } = usePortalMember()
   const nav = useNavigate()
   const [phase, setPhase] = useState<Phase>('request')
   const [whoId, setWhoId] = useState(member.id)
@@ -52,7 +53,15 @@ export default function PCareNow() {
   if (phase === 'queue' && paid)
     return <Queue who={who} spec={spec} paid={paid} reason={reasonText} invitees={invitees} setInvitees={setInvitees} members={members} onMatched={() => setPhase('matched')} onLeave={() => { setPhase('request'); setPaid(null) }} />
   if (phase === 'matched' && paid)
-    return <Matched who={who} spec={spec} reason={reasonText} invitees={invitees} onJoin={async () => { try { const a = await createInstantVisit({ patientId: pidOf(who), specialtyId: spec.id, reason: reasonText || 'Instant consultation', fee: total }); nav(`/portal/consult/${a.id}`) } catch { nav('/portal/consult/a2') } }} />
+    return <Matched who={who} spec={spec} reason={reasonText} invitees={invitees} onJoin={async () => {
+      try {
+        const a = await createInstantVisit({ patientId: pidOf(who), specialtyId: spec.id, reason: reasonText || 'Instant consultation', fee: total })
+        // People invited while queueing still wait for the visit nurse's approval.
+        const inviter = isFamilyManager ? { name: 'Kamala Shrestha', role: 'family' as const } : { name: who.name, role: 'patient' as const }
+        await Promise.all(invitees.map((i) => inviteToCall({ appointmentId: a.id, name: i.name, relation: i.role, contact: i.phone, invitedBy: inviter })))
+        nav(`/portal/consult/${a.id}`)
+      } catch { nav('/portal/consult/a2') }
+    }} />
 
   return (
     <div>
@@ -367,7 +376,7 @@ function InviteModal({ open, onClose, members, onSent }: { open: boolean; onClos
   const reset = () => { setName(''); setPhone(''); setRole('Family member') }
   const valid = name.trim().length > 1 && phone.replace(/\D/g, '').length >= 9
   return (
-    <Modal open={open} onClose={onClose} title="Invite someone to the call" subtitle="They’ll join the same secure video room once the doctor connects." size="sm"
+    <Modal open={open} onClose={onClose} title="Invite someone to the call" subtitle="They join the same secure video room once the visit nurse approves them." size="sm"
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={sending} disabled={!valid} icon={<Send className="size-4" />} onClick={async () => { const r = await send({ name: name.trim(), phone: phone.trim(), role }); onSent({ id: r.link, name: r.name, phone: r.phone, role: r.role, status: 'invited' }); reset(); onClose() }}>Send invite</Button></>}>
       <div className="space-y-4">
         {members.length > 0 && (

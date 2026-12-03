@@ -44,8 +44,8 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 
 | Requirement | Where |
 |---|---|
-| Provider search & detailed profiles | `/portal/find`, `/portal/providers/:id` |
-| Book in-person and video appointments | Provider profile → 4-step booking |
+| Provider search & detailed profiles | `/portal/find`, `/portal/providers/:id`, public `/doctors/:id`. A doctor can practise at several hospitals; each location has its own days, hours and bookable times |
+| Book in-person and video appointments | Provider profile → pick a location → 4-step booking (times follow the location) |
 | View, reschedule, cancel, join | `/portal/appointments` |
 | View organisation, services, providers | `/portal/find` → Organisation & services |
 
@@ -53,12 +53,12 @@ Staff screens are under `/app/*`, the patient portal under `/portal/*`.
 
 | Requirement | Where |
 |---|---|
-| Patient: join a scheduled visit | Home / Appointments → Join → `/portal/consult/:id` (device check, waiting room, call) |
+| Patient: join a scheduled visit | Home / Appointments → Join → `/portal/consult/:id` (device check → nurse's intake video → doctor's queue → call with the doctor) |
 | Patient: instant consult | `/portal/care-now` (*See a doctor now*) |
-| Patient: multi-participant & assisted calls | Family member joins the call; *Invite a family member* in Care Now |
+| Patient: multi-participant & assisted calls | Family member joins the call; *Invite* during the call; *Invite a family member* in Care Now. The assigned nurse accepts or declines every request |
 | Provider: instant invite | Video consults → *Start instant consult* |
-| Waiting room, admit participants | Video consults (live waiting room); in-call *Waiting* button |
-| Add guests | *Invite guest*, in-call *Add guest*, guest view `/join/:code` |
+| Waiting room, admit participants | Nurse: Video consults → *Start intake video* (`/app/video/:id/intake`) → record vitals → *Send details to the doctor*. Doctor: *Admit* only once the details are sent. Join requests: nurse's header tray, dashboard and intake call |
+| Add guests | In-call *Invite* (doctor, nurse, patient, family); guest view `/join/:code` asks to join and waits for the nurse |
 | Pause/resume, screen share, screen capture, extend call | In-call control bar (`/app/video/:id`) |
 | Notes during call; change audio/video source | In-call Notes tab; *Devices* popover |
 | Graceful handling of interruptions | Simulated "reconnecting" banner in provider and patient calls |
@@ -308,8 +308,8 @@ Symptom check → AI screening / consult → e-prescription + pharmacy order →
 | SRS | Requirement | Where it is shown | Role |
 |---|---|---|---|
 | 3.1 | New patient accounts need nurse approval; duplicate detection | `/register` ends in *Pending approval* → `/app/approvals` (approve / reject / request info / link to existing record). Approval is locked to the Nurse role | Team |
-| 3.16 | Lab order tracking, partner upload, AI extraction, clinician review before release, patient plain-language results | `/app/partner` (lab), `/app/lab-orders`, `/portal/orders` → Lab results | Lab, Prov, Pt |
-| 3.17 | Pharmacy order tracking, dispensing record, prescribed-vs-dispensed AI check, delivery | `/app/partner` (pharmacy), `/app/pharmacy-orders`, `/portal/orders` → My orders | Rx, Prov, Pt |
+| 3.16 | Lab order tracking, partner upload, AI extraction, clinician review before release, patient plain-language results | `/app/partner` (lab), `/app/lab-orders` (not on the doctor's console), `/portal/orders` → Lab results | Lab, Adm, Pt |
+| 3.17 | Pharmacy order tracking, dispensing record, prescribed-vs-dispensed AI check, delivery | `/app/partner` (pharmacy), `/app/pharmacy-orders` (not on the doctor's console), `/portal/orders` → My orders | Rx, Adm, Pt |
 | 3.23 | Structured problems, medications, allergies, immunisations, vitals; medication reconciliation | Chart → Clinical lists; patient Records → Health profile ("Kept by your care team") | Prov, Pt |
 | 3.24 | Drug–drug, drug–allergy, duplicate therapy and dose-range checks; override with reason; source and version shown | Chart → Prescribe | Prov |
 | 3.25 | Granular, versioned consent with history; bilingual; proxy; enforced at point of use | Portal Profile → Privacy & consents; chart Settings → Consent; video room (recording, AI scribe); Interop share | Pt, Fam, Prov |
@@ -319,6 +319,17 @@ Symptom check → AI screening / consult → e-prescription + pharmacy order →
 | 3.30 | Care plans with goals, phases, patient tasks, adherence and nudges | Chart → Care plan; portal My health → Today's plan | Prov, Pt |
 | 3.31 | Break-the-glass emergency access with reason, time window, notifications and review | Chart of Imran Qureshi (restricted); Audit → Break-glass review | Prov, Adm |
 | — | Camera-based vital signs removed from scope | Screening now offers skin & oral review only | Pt |
+
+## Client change requests (Dec 2026)
+
+| # | Change | Where it is shown | Role |
+|---|---|---|---|
+| 1 | A doctor practises at several hospitals; bookable times follow the chosen location | `/doctors/:id`, `/portal/providers/:id`, `/portal/find` (location filter) | Pt, public |
+| 2 | Anyone can invite someone to a video call; the assigned nurse accepts or declines, and can remove people | In-call *Invite*; nurse header tray, dashboard, *Video consults*, intake call *Join requests*; `/join/:code` | Team, Prov, Pt, Fam, Guest |
+| 3 | The nurse's intake video comes first; the patient joins the doctor's queue only after the nurse sends details and vitals | `/app/video/:id/intake` (nurse), `/app/video` and `/app/video/:id` (doctor), `/portal/consult/:id` (patient) | Team, Prov, Pt |
+| 4 | Nurse sees payment status only, with no amounts or revenue | `/app/billing` as Team | Team |
+| 5 | No lab or pharmacy order desks on the doctor's console; the doctor sees only their own patients | Doctor's menu; Patients, search, charts, schedule | Prov |
+| 6 | Hospital call-centre management removed | — (specialist block orders are under *Attendance & waitlist → Specialist orders*) | — |
 
 ## Not in scope for this demo
 

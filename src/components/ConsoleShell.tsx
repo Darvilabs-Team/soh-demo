@@ -19,10 +19,13 @@ import { Navigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { ago, cn } from '../lib/utils'
 import { ORG, PATIENTS } from '../lib/data'
+import { useCareScope } from '../lib/careScope'
+import { useVideoVisits, videoBadgeCount } from '../lib/mock/videoVisits'
+import { CallAccessTray } from './CallAccess'
 
 type BadgeKey = 'video' | 'messages' | 'monitoring' | 'support' | 'content' | 'labs' | 'rx' | 'approvals'
 type NavItem = { to: string; label: string; icon: ReactNode; roles?: Role[]; badge?: BadgeKey }
-const HOSPITAL_ROLES: Role[] = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge']
+const HOSPITAL_ROLES: Role[] = ['superadmin', 'operator', 'management', 'provider', 'admin', 'team', 'concierge']
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'Home', items: [
     { to: '/app', label: 'Overview', icon: <LayoutDashboard />, roles: HOSPITAL_ROLES },
@@ -35,11 +38,6 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/app/onboarding', label: 'Onboarding pipeline', icon: <Rocket />, roles: ['operator'] },
     { to: '/app/config-templates', label: 'Configuration templates', icon: <Settings2 />, roles: ['operator'] },
     { to: '/app/plans-billing', label: 'Plans & hospital billing', icon: <CreditCard />, roles: ['operator'] },
-  ] },
-  { section: 'Contact centre', items: [
-    { to: '/app/contact-centre', label: 'Contact centre', icon: <Headset />, roles: ['operator'] },
-    { to: '/app/agent-desk', label: 'Agent desk', icon: <Headset />, roles: ['callcentre'] },
-    { to: '/app/cc-bookings', label: 'Book for any hospital', icon: <CalendarDays />, roles: ['callcentre'] },
   ] },
   { section: 'Platform & access', items: [
     { to: '/app/platform/ai', label: 'AI governance', icon: <BrainCircuit />, roles: ['superadmin'] },
@@ -56,8 +54,9 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/app/video', label: 'Video consults', icon: <Video />, roles: ['provider', 'team'], badge: 'video' },
     { to: '/app/messages', label: 'Text consults', icon: <MessageSquareText />, roles: ['provider'], badge: 'messages' },
     { to: '/app/monitoring', label: 'Remote monitoring', icon: <HeartPulse />, roles: ['provider', 'team', 'admin'], badge: 'monitoring' },
-    { to: '/app/lab-orders', label: 'Lab orders', icon: <FlaskConical />, roles: ['provider', 'admin', 'team', 'concierge'], badge: 'labs' },
-    { to: '/app/pharmacy-orders', label: 'Pharmacy orders', icon: <Pill />, roles: ['provider', 'admin', 'team', 'concierge'], badge: 'rx' },
+    // Lab and pharmacy order tracking is run by the nurses, front desk and admin — not part of the doctor's console.
+    { to: '/app/lab-orders', label: 'Lab orders', icon: <FlaskConical />, roles: ['admin', 'team', 'concierge'], badge: 'labs' },
+    { to: '/app/pharmacy-orders', label: 'Pharmacy orders', icon: <Pill />, roles: ['admin', 'team', 'concierge'], badge: 'rx' },
     { to: '/app/referrals', label: 'Referrals & journeys', icon: <Send />, roles: ['provider', 'admin', 'team', 'concierge'] },
     { to: '/app/support', label: 'Support inbox', icon: <Headset />, roles: ['concierge', 'team', 'admin'], badge: 'support' },
   ] },
@@ -120,14 +119,17 @@ export function ConsoleShell() {
   }, [])
 
   // Sidebar badges read the live store, so clearing the waiting room or an alert updates them.
-  const liveCounts = () => ({ ...api.navCounts(), support: supportOpenCount(), content: pendingReviewCountSync(), labs: labReviewCount(), rx: rxReviewCount(), approvals: pendingRegistrationCount() })
+  const liveCounts = () => ({ ...api.navCounts(), video: videoBadgeCount(role === 'team'), support: supportOpenCount(), content: pendingReviewCountSync(), labs: labReviewCount(), rx: rxReviewCount(), approvals: pendingRegistrationCount() })
   const [counts, setCounts] = useState(liveCounts)
+  // The video badge follows the visit store directly, so a nurse's decision shows at once.
+  useVideoVisits()
+  const videoCount = videoBadgeCount(role === 'team')
   useEffect(() => {
     const tick = () => setCounts(liveCounts())
     tick()
     const t = setInterval(tick, 2500)
     return () => clearInterval(t)
-  }, [loc.pathname])
+  }, [loc.pathname, role])
   const [aiDown] = useAiOutage()
   const isPartner = !!role && PARTNER_ROLES.includes(role)
   const isNetwork = (!!role && NETWORK_ROLES.includes(role)) || isPartner
@@ -146,10 +148,10 @@ export function ConsoleShell() {
       <div className="px-4 pt-5 pb-4">
         <div className="relative">
           <button onClick={() => !isNetwork && setCampusOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={campusOpen} className="w-full flex items-center gap-3 p-2 -m-2 rounded-xl hover:bg-white/5 transition text-left cursor-pointer">
-            {role === 'superadmin' ? <VendorLogoMark size={36} /> : role === 'operator' || role === 'callcentre' ? <SohLogoMark size={36} /> : <BrandMark dark />}
+            {role === 'superadmin' ? <VendorLogoMark size={36} /> : role === 'operator' ? <SohLogoMark size={36} /> : <BrandMark dark />}
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' || role === 'callcentre' ? OPERATOR.name : role === 'lab' ? LAB_USER.org : role === 'pharmacy' ? PHARMACY_USER.org : brand.short}</span>
-              <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : role === 'callcentre' ? 'Contact centre · all hospitals' : isPartner ? `Partner of ${brand.short}` : campusName}</span>
+              <span className="block text-[14px] font-semibold truncate">{role === 'superadmin' ? VENDOR.name : role === 'operator' ? OPERATOR.name : role === 'lab' ? LAB_USER.org : role === 'pharmacy' ? PHARMACY_USER.org : brand.short}</span>
+              <span className="block text-[12px] text-white/50 truncate">{role === 'superadmin' ? 'Technology vendor · infrastructure' : role === 'operator' ? 'Hospital network · 14 hospitals' : isPartner ? `Partner of ${brand.short}` : campusName}</span>
             </span>
             <ChevronsUpDown className="size-4 text-white/60" />
           </button>
@@ -181,7 +183,10 @@ export function ConsoleShell() {
                     {isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-brand" style={{ filter: 'brightness(1.5)' }} />}
                     {i.icon}
                     <span className="flex-1 truncate">{i.label}</span>
-                                        {i.badge && counts[i.badge] > 0 && <span aria-label={`${counts[i.badge]} pending`} className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-brand text-[11px] font-semibold text-white" style={{ filter: 'brightness(1.15)' }}>{counts[i.badge]}</span>}
+                                        {(() => {
+                                          const n = i.badge === 'video' ? videoCount : i.badge ? counts[i.badge] : 0
+                                          return n > 0 && <span aria-label={`${n} pending`} className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-brand text-[11px] font-semibold text-white" style={{ filter: 'brightness(1.15)' }}>{n}</span>
+                                        })()}
                   </>
                 )}
               </NavLink>
@@ -224,6 +229,7 @@ export function ConsoleShell() {
             : online && <span className="hidden xl:inline-flex items-center gap-2 text-[12.5px] text-muted mr-1"><span className="size-2 rounded-full bg-emerald-500 animate-pulse" /> All systems operational</span>}
           <ConnectivityPill />
           <ThemeToggle />
+          {role === 'team' && <CallAccessTray />}
           <Notifications />
           <UserMenu name={user.name} title={user.title} role={role ?? 'provider'} onSwitch={(r) => { setRole(r); nav(ROLE_USER[r].home) }} onSignOut={() => { setRole(null); nav('/') }} />
         </header>
@@ -294,7 +300,7 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
       <MenuCatcher open={open} onClose={() => setOpen(false)} />
       <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5 max-h-[calc(100vh-5rem)] overflow-y-auto scroll-thin">
             <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: view as</div>
-            {(['operator', 'callcentre', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'lab', 'pharmacy', 'patient', 'family', 'guest'] as Role[]).map((r) => (
+            {(['operator', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'lab', 'pharmacy', 'patient', 'family', 'guest'] as Role[]).map((r) => (
               <button key={r} onClick={() => { setOpen(false); onSwitch(r) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm hover:bg-stone-50 cursor-pointer', r === role && 'bg-brand-50')}>
                 <Avatar name={ROLE_USER[r].name} size={28} />
                 <span className="flex-1 min-w-0"><span className="block font-medium truncate">{ROLE_USER[r].name}</span><span className="block text-[11.5px] text-muted truncate">{ROLE_USER[r].title}</span></span>
@@ -316,6 +322,8 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
 function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
   const nav = useNavigate()
+  const care = useCareScope()
+  const { role } = useSession()
   useEffect(() => { if (open) setQ('') }, [open])
   const items = useMemo(() => {
     const actions = [
@@ -326,10 +334,13 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
       { label: 'Ask the knowledge assistant', hint: 'AI', to: '/app/knowledge', icon: <Sparkles className="size-4" /> },
       { label: 'View AI audit trail', hint: 'Compliance', to: '/app/audit', icon: <FileClock className="size-4" /> },
     ]
-    const patients = PATIENTS.map((p) => ({ label: p.name, hint: `${p.mrn} · ${p.age}${p.sex}`, to: `/app/patients/${p.id}`, icon: <Stethoscope className="size-4" /> }))
-    const all = [...actions, ...patients]
+    // A doctor can jump only to patients under their care.
+    // Offer only the shortcuts this role can open.
+    const allowed = (to: string) => { const item = NAV.flatMap((sec) => sec.items).find((i) => i.to === to); return !item?.roles || item.roles.includes(role ?? 'provider') }
+    const patients = PATIENTS.filter((p) => care.canSee(p.id) && allowed('/app/patients')).map((p) => ({ label: p.name, hint: `${p.mrn} · ${p.age}${p.sex}`, to: `/app/patients/${p.id}`, icon: <Stethoscope className="size-4" /> }))
+    const all = [...actions.filter((a) => allowed(a.to)), ...patients]
     return q ? all.filter((i) => (i.label + i.hint).toLowerCase().includes(q.toLowerCase())) : all.slice(0, 10)
-  }, [q])
+  }, [q, role, care.scoped, care.ids?.size])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4">

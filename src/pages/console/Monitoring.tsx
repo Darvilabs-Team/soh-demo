@@ -11,6 +11,7 @@ import {
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { PATIENTS } from '../../lib/data'
+import { useCareScope } from '../../lib/careScope'
 import { useAction, useAsync, useSession, useToast } from '../../lib/hooks'
 import { ago, cn, onTone } from '../../lib/utils'
 import { assignCarePlan, resyncIntegration, rpmRoster, type CarePlan, type DeviceKind, type Integration, type RpmRow } from '../../lib/mock/care'
@@ -42,8 +43,10 @@ export default function Monitoring() {
   const roster = useAsync(() => rpmRoster(), [])
   const [ackFor, setAckFor] = useState<Alert | null>(null)
   const [assignOpen, setAssignOpen] = useState<{ patientId?: string; planId?: string } | null>(null)
+  // A doctor's queue and roster hold only patients under their care.
+  const care = useCareScope()
 
-  const alerts = overview.data?.alerts ?? []
+  const alerts = (overview.data?.alerts ?? []).filter((a) => care.canSee(a.patientId))
   const critical = alerts.filter((a) => a.severity === 'critical').length
   const aiAlerts = alerts.filter((a) => a.ai).length
   const enrolledTotal = roster.data?.plans.reduce((s, p) => s + p.enrolled, 0) ?? 1538
@@ -76,7 +79,7 @@ export default function Monitoring() {
     />
   )
   const devices = <DeviceCard integrations={roster.data?.integrations} />
-  const patients = <PatientRoster rows={roster.data?.rows} plans={roster.data?.plans ?? []} alerts={alerts} onOpen={(pid) => nav(`/app/monitoring/${pid}`)} />
+  const patients = <PatientRoster rows={roster.data?.rows.filter((r) => care.canSee(r.patientId))} plans={roster.data?.plans ?? []} alerts={alerts} onOpen={(pid) => nav(`/app/monitoring/${pid}`)} />
   const library = <PlanLibrary plans={roster.data?.plans} onAssign={(planId) => setAssignOpen({ planId })} />
 
   return (
@@ -461,6 +464,7 @@ function PlanLibrary({ plans, onAssign }: { plans?: CarePlan[]; onAssign: (planI
 
 function AssignModal({ state, plans, onClose, onAssigned }: { state: { patientId?: string; planId?: string } | null; plans: CarePlan[]; onClose: () => void; onAssigned: () => void }) {
   const open = !!state
+  const care = useCareScope()
   const [patientId, setPatientId] = useState('')
   const [planId, setPlanId] = useState('')
   const [start, setStart] = useState(new Date().toISOString().slice(0, 10))
@@ -493,7 +497,7 @@ function AssignModal({ state, plans, onClose, onAssigned }: { state: { patientId
         <Field label="Patient">
           <Select value={patientId} onChange={(e) => setPatientId(e.target.value)}>
             <option value="">Select patient…</option>
-            {PATIENTS.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.mrn}</option>)}
+            {PATIENTS.filter((p) => care.canSee(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.mrn}</option>)}
           </Select>
         </Field>
         <Field label="Start date"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>

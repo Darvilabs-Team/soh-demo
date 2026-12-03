@@ -14,6 +14,7 @@ import { brandSlug, useAsync, useSession, useToast } from '../../lib/hooks'
 import { cn, fmtDate, ago } from '../../lib/utils'
 import { CATEGORIES, IMPORT_COLUMNS, IMPORT_SAMPLE, NEW_THIS_MONTH, TARGET_FIELDS, TOTAL_PATIENTS, bulkUpdatePatients, sendVerification } from '../../lib/mock/patients'
 import { getPatientReferral, recordPatientReferral, useHospitalOps, type ReferralSourceKind } from '../../lib/mock/hospitalOps'
+import { SIGNED_IN_PROVIDER, useCareScope } from '../../lib/careScope'
 
 type SortKey = 'name' | 'age' | 'risk' | 'lastVisit' | 'mrn' | 'category'
 type Filters = { category: string; risk: string; provider: string; rpm: string; nhid: string; status: string }
@@ -34,7 +35,10 @@ export default function Patients() {
   const toast = useToast()
   const { role } = useSession()
   useHospitalOps()
-  const { data, loading, setData } = useAsync(() => api.patients())
+  const care = useCareScope()
+  const { data: fetched, loading, setData } = useAsync(() => api.patients())
+  // A doctor sees only patients under their own care; other roles see the whole hospital.
+  const data = useMemo(() => (fetched ? fetched.filter((p) => care.canSee(p.id)) : fetched), [fetched, care.scoped, care.ids?.size])
   const provs = useAsync(() => api.providers())
   const providerMap = useMemo(() => Object.fromEntries((provs.data ?? []).map((p) => [p.id, p])), [provs.data])
 
@@ -100,21 +104,32 @@ export default function Patients() {
   return (
     <div>
       <PageHeader
-        eyebrow="Patient administration"
+        eyebrow={care.scoped ? 'My patients' : 'Patient administration'}
         title="Patients"
-        subtitle="Register, organise and manage every patient across Meridian — linked to the National Health ID for longitudinal records."
+        subtitle={care.scoped
+          ? 'Patients under your care — registered to you, or booked, messaged or referred by you. Other patients’ records are not visible to you.'
+          : 'Register, organise and manage every patient across Meridian — linked to the National Health ID for longitudinal records.'}
         actions={<>
           <Button variant="secondary" icon={<Upload className="size-4" />} onClick={() => setImportOpen(true)}>Bulk import</Button>
           <Button icon={<UserPlus className="size-4" />} onClick={() => setRegOpen(true)}>Register patient</Button>
         </>}
       />
 
+      {care.scoped ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 animate-fade-up">
+          <Stat label="Under your care" value={all.length} icon={<Users />} hint="Registered, booked, messaged or referred" />
+          <Stat label="Registered to you" value={all.filter((p) => p.provider === SIGNED_IN_PROVIDER).length} icon={<BadgeCheck />} tone="success" hint="Your own panel" />
+          <Stat label="On remote monitoring" value={all.filter((p) => p.rpm).length} icon={<HeartPulse />} tone="danger" hint={`${all.filter((p) => p.risk === 'high').length} high risk`} />
+          <Stat label="Health ID linked" value={`${linkedPct}%`} icon={<Fingerprint />} tone="ai" hint="Of your patients" />
+        </div>
+      ) : (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 animate-fade-up">
         <Stat label="Total patients" value={(TOTAL_PATIENTS + all.length - 12).toLocaleString('en-IN')} icon={<Users />} delta={{ value: '4.2%', up: true }} hint="vs last month" />
         <Stat label="New this month" value={NEW_THIS_MONTH + Math.max(0, all.length - 12)} icon={<UserPlus />} tone="success" delta={{ value: '18%', up: true }} hint="62% self-registered" />
         <Stat label="RPM enrolled" value="1,486" icon={<HeartPulse />} tone="danger" hint={`${all.filter((p) => p.rpm).length} in this view · 86% adherent`} />
         <Stat label="Health ID linked" value={`${linkedPct}%`} icon={<Fingerprint />} tone="ai" delta={{ value: '6 pts', up: true }} hint="this quarter" />
       </div>
+      )}
 
       <Card className="animate-fade-up overflow-hidden">
         <div className="p-4 border-b border-line space-y-3">
@@ -128,7 +143,7 @@ export default function Patients() {
             </div>
           </div>
           <div className="flex gap-1.5 overflow-x-auto scroll-thin -mx-1 px-1 pb-0.5">
-            {VIEWS.map((v) => (
+            {VIEWS.map((v) => ({ ...v, label: care.scoped && v.id === 'all' ? 'All my patients' : care.scoped && v.id === 'mine' ? 'Registered to me' : v.label })).map((v) => (
               <button key={v.id} onClick={() => applyView(v.id)} className={cn('shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-medium border transition cursor-pointer',
                 view === v.id ? 'bg-panel text-white border-panel' : 'bg-surface border-line text-ink/75 hover:border-stone-300 hover:text-ink')}>
                 {v.icon}{v.label}
@@ -152,7 +167,7 @@ export default function Patients() {
           <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-panel text-white animate-fade-up">
             <span className="text-[13px] font-medium mr-2">{sel.size} selected</span>
             <Button size="sm" variant="dark" className="!bg-white/10 hover:!bg-white/15" icon={<Tag className="size-3.5" />} onClick={() => setBulk('category')}>Assign category</Button>
-            <Button size="sm" variant="dark" className="!bg-white/10 hover:!bg-white/15" icon={<UserRoundCog className="size-3.5" />} onClick={() => setBulk('provider')}>Assign provider</Button>
+            {!care.scoped && <Button size="sm" variant="dark" className="!bg-white/10 hover:!bg-white/15" icon={<UserRoundCog className="size-3.5" />} onClick={() => setBulk('provider')}>Assign provider</Button>}
             <Button size="sm" variant="dark" className="!bg-white/10 hover:!bg-white/15" icon={<Download className="size-3.5" />} onClick={() => exportCsv(selected)}>Export CSV</Button>
             {role === 'admin' || role === 'provider' ? <Button size="sm" variant="dark" className="!bg-white/10 hover:!bg-rose-500/80" icon={<Ban className="size-3.5" />} onClick={() => setBulk('disable')}>Disable</Button> : null}
             <button onClick={() => setSel(new Set())} className="ml-auto text-[12.5px] text-white/60 hover:text-white cursor-pointer inline-flex items-center gap-1"><X className="size-3.5" /> Clear</button>
@@ -231,16 +246,16 @@ export default function Patients() {
         )}
         {!loading && rows.length > 0 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-line text-[12.5px] text-muted">
-            <span>Showing <b className="text-ink tabular-nums">{rows.length}</b> of {(TOTAL_PATIENTS + all.length - 12).toLocaleString('en-IN')} · sorted by {sort.key === 'lastVisit' ? 'last visit' : sort.key}</span>
-            <div className="flex items-center gap-1">
+            <span>Showing <b className="text-ink tabular-nums">{rows.length}</b> of {care.scoped ? `${all.length} under your care` : (TOTAL_PATIENTS + all.length - 12).toLocaleString('en-IN')} · sorted by {sort.key === 'lastVisit' ? 'last visit' : sort.key}</span>
+            {!care.scoped && <div className="flex items-center gap-1">
               <button className="h-8 px-3 rounded-lg border border-line bg-surface text-ink/50 cursor-not-allowed">Previous</button>
               <button onClick={() => toast.info('Loading next 25 patients…')} className="h-8 px-3 rounded-lg border border-line bg-surface hover:bg-stone-50 text-ink cursor-pointer">Next</button>
-            </div>
+            </div>}
           </div>
         )}
       </Card>
 
-      <RegisterModal open={regOpen} onClose={() => setRegOpen(false)} providers={provs.data ?? []} onCreated={(p) => { setData((l) => [p, ...(l ?? [])]); setFresh(p.id); setView('all'); setF(EMPTY); setQ('') }} />
+      <RegisterModal open={regOpen} onClose={() => setRegOpen(false)} providers={provs.data ?? []} defaultProvider={care.scoped ? SIGNED_IN_PROVIDER : 'p6'} onCreated={(p) => { setData((l) => [p, ...(l ?? [])]); setFresh(p.id); setView('all'); setF(EMPTY); setQ('') }} />
       <ImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <BulkModal kind={bulk} onClose={() => setBulk(null)} count={sel.size} providers={provs.data ?? []}
         onApply={async (value) => {
@@ -324,11 +339,11 @@ export function SignaturePad({ onChange, height = 140, label = 'Sign here' }: { 
 
 // ---------------- Register ----------------
 const STEPS = ['Personal', 'Contact', 'Care', 'Consent']
-function RegisterModal({ open, onClose, providers, onCreated }: { open: boolean; onClose: () => void; providers: Provider[]; onCreated: (p: Patient) => void }) {
+function RegisterModal({ open, onClose, providers, onCreated, defaultProvider }: { open: boolean; onClose: () => void; providers: Provider[]; onCreated: (p: Patient) => void; defaultProvider: string }) {
   const toast = useToast()
   const blank = {
     first: '', last: '', dob: '', sex: 'F' as 'F' | 'M', blood: '', phone: '', email: '', city: 'Kathmandu', address: '', emergency: '',
-    category: 'General', provider: 'p6', nhid: '', consentCare: true, consentData: false, consentTele: true,
+    category: 'General', provider: defaultProvider, nhid: '', consentCare: true, consentData: false, consentTele: true,
     refSource: 'self' as ReferralSourceKind, refName: '', refFacility: '', refCode: '',
   }
   const [s, setS] = useState(blank)

@@ -10,6 +10,7 @@ import {
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { PATIENTS, type Referral } from '../../lib/data'
+import { useCareScope } from '../../lib/careScope'
 import { useAction, useAsync, useSession, useToast } from '../../lib/hooks'
 import { ago, cn, fmtDate } from '../../lib/utils'
 import { COORDINATORS, FACILITIES, JOURNEYS, REFERRAL_DOCS, SPECIALTIES, assignCoordinator, captureOutcome, messageReferralPatient, referralMetrics } from '../../lib/mock/care'
@@ -36,7 +37,9 @@ export default function Referrals() {
   const [over, setOver] = useState<Stage | null>(null)
   const [focusOutcome, setFocusOutcome] = useState(false)
 
-  const list = refs.data ?? []
+  // A doctor's board shows only referrals for patients under their care.
+  const care = useCareScope()
+  const list = (refs.data ?? []).filter((r) => care.canSee(r.patientId))
   const open = list.filter((r) => r.stage !== 'completed').length
   const current = list.find((r) => r.id === openId) ?? null
 
@@ -389,6 +392,7 @@ function ReferralDrawer({ r, focusOutcome, onClose, onPatch, onMove }: { r: Refe
 
 // ---------------------------------------------------------------- new referral
 function NewReferralModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (r: Referral) => void }) {
+  const care = useCareScope()
   const [f, setF] = useState({ patientId: 'u1', specialty: 'Cardiology', network: 'internal' as 'internal' | 'partner', facility: FACILITIES.internal[0], to: '', urgency: 'routine' as Referral['urgency'], reason: '' })
   const [records, setRecords] = useState<string[]>(['Clinical summary', 'Latest labs'])
   const [share, setShare] = useState(true)
@@ -421,7 +425,7 @@ function NewReferralModal({ open, onClose, onCreated }: { open: boolean; onClose
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Patient">
           <Select value={f.patientId} onChange={(e) => setF({ ...f, patientId: e.target.value })}>
-            {PATIENTS.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.mrn}</option>)}
+            {PATIENTS.filter((x) => care.canSee(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.mrn}</option>)}
           </Select>
         </Field>
         <Field label="Specialty">

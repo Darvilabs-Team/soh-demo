@@ -36,17 +36,16 @@ For a meeting with no internet, `npm run build:single` still produces a single
 
 ## Sign in
 
-The sign-in page lists every role in the requirements doc, plus the three business tiers: the technology vendor, Second Option Health (which runs the platform as a SaaS for many hospitals, with one shared call centre) and hospital management. Pick a card, press **Continue**, then **Demo: auto-fill code** on the 2-step verification screen. To change role later, use the avatar menu (top right), or sign out.
+The sign-in page lists every role in the requirements doc, plus the three business tiers: the technology vendor, Second Option Health (which runs the platform as a SaaS for many hospitals) and hospital management. Pick a card, press **Continue**, then **Demo: auto-fill code** on the 2-step verification screen. To change role later, use the avatar menu (top right), or sign out.
 
 | Role (from the doc) | Demo user | Perspective |
 |---|---|---|
-| Network operator (Second Option Health) | Rohan Shrestha, head of hospital onboarding | Runs the SaaS for all hospitals: hospital directory and licences, onboarding pipeline to go-live, configuration templates pushed to hospitals, plans and hospital billing, the shared contact centre (wallboard, routing and IVR per hospital, quality, campaigns) |
-| Call-centre agent (Second Option Health) | Bina Gurung | One agent desk for every hospital: calls arrive on each hospital's number and are answered in its name, with booking, payment links, callbacks and an emergency protocol |
+| Network operator (Second Option Health) | Rohan Shrestha, head of hospital onboarding | Runs the SaaS for all hospitals: hospital directory and licences, onboarding pipeline to go-live, configuration templates pushed to hospitals, plans and hospital billing |
 | Vendor super-admin (technology vendor) | Priya Nair, Arclight Health Tech | Infrastructure health and incidents, releases and feature flags, AI model governance, security and compliance, hospital-approved engineering access. Never sees patient data by default. The vendor name is one constant (`VENDOR` in `src/lib/hooks.tsx`) |
 | Hospital management | Dr. Sarita Koirala, CEO | Executive briefing, finance, operations, quality, patient experience, AI return on investment, report library and scheduled board reports |
-| Healthcare Provider | Dr. Ananya Sharma, cardiologist | Clinic day, waiting room, video with AI Scribe, SOAP + ICD-10/CPT coding, text consults, RPM alerts |
+| Healthcare Provider | Dr. Ananya Sharma, cardiologist | Clinic day and charts for **their own patients only**, video queue (patients arrive after the nurse's intake video), AI Scribe, SOAP + ICD-10/CPT coding, text consults, RPM alerts. No lab or pharmacy order desks |
 | Practice Admin | Anil Basnet | Org KPIs, revenue, locations, team, services, branding, settings & configuration, integration logs, audit & compliance |
-| Team User | Grace Thomas, nurse / front desk | Check-in queue, intake vitals, RPM triage, schedule. The only role that can approve new patient accounts |
+| Team User | Grace Thomas, nurse / front desk | Check-in queue, **intake video and vitals before the doctor**, accepts or declines everyone who asks to join a video call, RPM triage, schedule, payment status (view only, no amounts). The only role that can approve new patient accounts |
 | Concierge / Support | Sunita Maharjan | Live WhatsApp/chat/call-back queue, referral board, patient journeys, Health ID exchange |
 | Lab partner | Rina Tamang, Precision Labs | Partner portal: collections, report upload (PDF or structured entry) with AI extraction |
 | Pharmacy partner | Bishnu Karki, Sagarmatha Pharmacy | Partner portal: accept e-prescriptions, record what was dispensed, hand to rider, mark delivered |
@@ -56,15 +55,16 @@ The sign-in page lists every role in the requirements doc, plus the three busine
 
 ## Suggested 15-minute demo script
 
-1. **Sign-in page.** Show all seven roles. Sign in as the **Provider**: the dashboard shows Rajesh in the waiting room with an AI pre-visit brief.
-2. **Admit & start → video room.** The AI Scribe transcript streams in. Show decision support, then **Generate note**: SOAP draft → ICD-10/CPT suggestions with confidence and source highlighting → accept/reject → **Sign & send**. Every AI output is labelled and needs clinician approval (Appendix A).
-3. **Text consults.** Use the AI draft reply, edit it, then send.
-4. **Remote monitoring.** Open Rajesh's chart: threshold bands, anomaly detection, a library of 70+ trackers.
-5. Switch to **Concierge** (avatar menu): drag a referral across the board, then reply to a WhatsApp thread.
-6. Switch to **Admin**: org overview, then **Branding**. Change the hospital name and colour and the whole product re-skins live, including the sample content (pathways, chat greetings, legal text). *Use this hospital's name and colour in the meeting.* The rebrand is remembered in that browser. To go back, use **Reset** on the Branding page.
-7. Switch to **Patient**: home, book a visit, AI symptom checker (try "Chest pain" for emergency routing, and switch language to नेपाली), "Explain my report", and paying a bill.
-8. Switch to **Family**: the family overview, then switch between dependents.
-9. Show the **Guest** invite link (`/join/mer-7hq2k`) as an external specialist.
+1. **Sign-in page.** Show all seven roles. Sign in as the **Provider**: the dashboard shows Rajesh waiting for the nurse's intake video, with an AI pre-visit brief. He is not in the doctor's queue yet.
+2. **Nurse intake video first.** Switch to **Team** (Grace) → **Video consults** → *Start intake video* for Rajesh. On the call he shares his home readings; Grace records vitals, ticks *Medicines reviewed* and *Allergies confirmed*, accepts Dr. Batra's request to join (*Join requests* tab), then presses **Send details to Dr. Sharma**. Only now does Rajesh join the doctor's queue.
+3. **Admit → video room.** Back as **Provider**, press **Admit**. The *Nurse intake* tab shows what Grace sent, and Grace, Kamala and Dr. Batra are on the call. *Invite* adds someone else, but the request waits for Grace. The AI Scribe transcript streams in. Show decision support, then **Generate note**: SOAP draft → ICD-10/CPT suggestions with confidence and source highlighting → accept/reject → **Sign & send**. Every AI output is labelled and needs clinician approval (Appendix A).
+4. **Text consults.** Use the AI draft reply, edit it, then send.
+5. **Remote monitoring.** Open Rajesh's chart: threshold bands, anomaly detection, a library of 70+ trackers.
+6. Switch to **Concierge** (avatar menu): drag a referral across the board, then reply to a WhatsApp thread.
+7. Switch to **Admin**: org overview, then **Branding**. Change the hospital name and colour and the whole product re-skins live, including the sample content (pathways, chat greetings, legal text). *Use this hospital's name and colour in the meeting.* The rebrand is remembered in that browser. To go back, use **Reset** on the Branding page.
+8. Switch to **Patient**: home, book a visit (pick a hospital on the doctor's profile and the times change with it), AI symptom checker (try "Chest pain" for emergency routing, and switch language to नेपाली), "Explain my report", and paying a bill.
+9. Switch to **Family**: the family overview, then switch between dependents.
+10. Show the **Guest** invite link (`/join/mer-7hq2k`) as an external specialist: they ask to join and wait at the door until the nurse lets them in.
 
 More screens worth showing if there is time:
 
@@ -84,8 +84,8 @@ More screens worth showing if there is time:
 
 Every module is shown as available. There are no phase badges. Each flow below runs end to end on mock data.
 
-1. **Lab results loop (3.16).** Sign in as **Lab partner** → *Awaiting results* → LAB-50231 → **Upload report** → *Use the sample report*. Watch the extraction stages. Switch to **Provider** → **Lab orders** (sidebar badge). Open LAB-50231: the AI summary, flags and deltas are editable, and there is a phone preview of what the patient will read. Press **Release**. Switch to **Patient** → **Orders → Lab results** to see the plain-language result, marked "Reviewed by Dr. Sharma". LAB-50219 shows a critical potassium with a haemolysis comment and a unit conversion. Hold it to ask for a repeat sample.
-2. **Pharmacy loop (3.17).** **Pharmacy partner** → PHO-7745 → *Accept* → **Record dispensing**. Change a strength or a quantity: the AI flags the mismatch. Then, as **Provider** → **Pharmacy orders**, PHO-7738 shows a strength mismatch and PHO-7747 a new interaction. Approve or return each one. The patient's Orders page shows "Checked against your prescription" on the delivery.
+1. **Lab results loop (3.16).** Sign in as **Lab partner** → *Awaiting results* → LAB-50231 → **Upload report** → *Use the sample report*. Watch the extraction stages. Switch to **Admin** → **Lab orders** (sidebar badge; the order desks are no longer on the doctor's console). Open LAB-50231: the AI summary, flags and deltas are editable, and there is a phone preview of what the patient will read. Press **Release**. Switch to **Patient** → **Orders → Lab results** to see the plain-language result, marked "Reviewed by Dr. Sharma". LAB-50219 shows a critical potassium with a haemolysis comment and a unit conversion. Hold it to ask for a repeat sample.
+2. **Pharmacy loop (3.17).** **Pharmacy partner** → PHO-7745 → *Accept* → **Record dispensing**. Change a strength or a quantity: the AI flags the mismatch. Then, as **Admin** → **Pharmacy orders**, PHO-7738 shows a strength mismatch and PHO-7747 a new interaction. Approve or return each one. The patient's Orders page shows "Checked against your prescription" on the delivery.
 3. **Clinical lists and drug safety (3.23, 3.24).** Open Rajesh's chart → **Clinical lists**: coded problems, medications, allergies, immunisations and a vitals trend. Use **Reconcile** to compare the chart, the patient's report, the pharmacy and Health ID records. Then **Prescribe** amoxicillin (penicillin allergy), ibuprofen (NSAID in heart failure), ramipril (duplicate RAAS blockade) or atorvastatin 80 mg ×2 (above the maximum dose). A major alert needs an override reason, and every override is written to the audit log.
 4. **Care plan (3.30).** Chart → **Care plan**: phases, goals, patient tasks with 14-day adherence, **Nudge** and **Assign task**. The patient sees and ticks the same tasks under **My health → Today's plan**.
 5. **Consent (3.25).** **Patient → Profile → Privacy & consents**: grant or withdraw each purpose, in English or नेपाली, with a history log. Withdraw *AI note-taking*, then open the provider's video room: the scribe is off. Withdraw *National Health ID sharing* and **Interop → Share records** is blocked. Staff can record verbal consent from the chart's **Settings** tab.
@@ -96,6 +96,15 @@ Every module is shown as available. There are no phase badges. Each flow below r
 10. **Offline (3.29).** Avatar menu → **Simulate offline**. Add an allergy, sign a note or prescription, then turn it back off. Clinical items sync first. The allergy edit comes back as a conflict to resolve (keep mine, keep theirs, or keep both).
 
 The provider "mobile app" in the SRS is the same responsive console. Open it at phone width to show it.
+
+## Client change requests (Dec 2026)
+
+1. **A doctor practises at more than one hospital.** The public doctor profile (`/doctors`) and the portal profile list every practice location with its own days, hours, room and visit types. Picking a location changes the times you can book. *Find doctors* filters by location and shows the next times at the matching one.
+2. **Inviting someone to a video call needs the nurse's approval.** The patient, family member, doctor or nurse can invite family, an interpreter or another clinician (*Invite* in every call). The person waits at the door until Grace Thomas, the assigned nurse, accepts or declines (with a reason), and can also remove someone from the call. Invites the nurse sends are approved at once. Requests show in the nurse's header tray, dashboard, video lobby and intake call.
+3. **Video first, then the doctor's queue.** The patient joins and waits for the nurse's video. On that call they share details and readings, and the nurse records vitals, reviews medicines and confirms allergies. Only when the nurse presses **Send details to Dr. Sharma** does the patient join the doctor's queue. The doctor cannot admit before that, and sees the nurse's summary in the call. Instant consults skip the nurse step.
+4. **Nurses see payment status only.** *Billing & payments* for the Team role is a view-only list of each visit's payment status, with no amounts, totals, revenue or payment actions.
+5. **Doctor console.** *Lab orders* and *Pharmacy orders* are gone from the doctor's menu, and the doctor sees only patients under their own care (lists, search, charts, schedule and messages).
+6. **No call-centre management.** The hospital call-centre feature and the call-centre agent role are removed. Doctors who work in limited specialist blocks take orders through *Attendance & waitlist → Specialist orders* (front desk, concierge, admin).
 
 ## Code map
 

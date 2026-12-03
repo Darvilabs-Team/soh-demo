@@ -204,6 +204,8 @@ export default function Support() {
 type ActionKind = 'book' | 'referral' | 'payment' | 'escalate' | 'outcome' | 'dialer' | null
 
 function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportThread; me: string; now: number; onBack: () => void; onUpdate: (t: SupportThread) => void; onAssign: () => void }) {
+  // Nurses see payment status only, so they don't send payment links.
+  const statusOnly = useSession().role === 'team'
   const p = patientOf(t.patientId)
   const toast = useToast()
   const wa = t.channel === 'whatsapp'
@@ -310,7 +312,7 @@ function Conversation({ t, me, now, onBack, onUpdate, onAssign }: { t: SupportTh
           ['payment', 'Send payment link', <CreditCard />],
           ['escalate', 'Escalate to clinician', <Stethoscope />],
           ['outcome', 'Log call outcome', <PhoneCall />],
-        ] as [ActionKind, string, ReactNode][]).map(([k, l, i]) => (
+        ] as [ActionKind, string, ReactNode][]).filter(([k]) => !(statusOnly && k === 'payment')).map(([k, l, i]) => (
           <button key={k} onClick={() => { setCallSecs(0); setAction(k) }} className="h-8 px-2.5 rounded-lg border border-line bg-surface text-[12.5px] font-medium text-ink/75 whitespace-nowrap inline-flex items-center gap-1.5 hover:border-brand-200 hover:text-brand-700 hover:bg-brand-50 transition cursor-pointer [&>svg]:size-3.5">{i}{l}</button>
         ))}
       </div>
@@ -435,6 +437,7 @@ function PatientContext({ t, threads, onOpen }: { t: SupportThread; threads: Sup
 
 // ---------------------------------------------------------------- modals
 function BookModal({ open, onClose, patientId, onBooked }: { open: boolean; onClose: () => void; patientId: string; onBooked: (t: string) => void }) {
+  const statusOnly = useSession().role === 'team'
   const [providerId, setProviderId] = useState('p1')
   const [mode, setMode] = useState<'video' | 'in-person'>('video')
   const [day, setDay] = useState(0)
@@ -461,7 +464,7 @@ function BookModal({ open, onClose, patientId, onBooked }: { open: boolean; onCl
           <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums transition cursor-pointer disabled:bg-stone-50 disabled:border-transparent disabled:text-stone-500 disabled:line-through disabled:cursor-not-allowed', slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand-200')}>{s.time}</button>
         ))}
       </div>
-      <div className="mt-4 text-[12.5px] text-muted">Fee {money(prov.fee)} · membership discounts apply automatically</div>
+      <div className="mt-4 text-[12.5px] text-muted">{statusOnly ? 'A payment link is sent to the patient on booking' : <>Fee {money(prov.fee)} · membership discounts apply automatically</>}</div>
     </Modal>
   )
 }

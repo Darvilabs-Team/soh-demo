@@ -13,6 +13,8 @@ import {
 import { api } from '../../lib/api'
 import { DOCUMENTS, PRESCRIPTIONS, PROVIDERS, RPM_ALERTS, rpmFor, type Mode, type Patient } from '../../lib/data'
 import { useAsync, useSession, useToast } from '../../lib/hooks'
+import { useCareScope } from '../../lib/careScope'
+import { OutsideCare } from './chart/OutsideCare'
 import { cn, fmtDate, fmtDay, fmtTime, money, ago } from '../../lib/utils'
 import {
   CARE_TEAM, DOC_EXTRACTS, DRUGS, LAB_PANELS, LAB_TRENDS, NOTE_TEMPLATES, QUESTIONNAIRES, QUESTIONNAIRE_RESULTS, aiPatientSummary, assignQuestionnaire,
@@ -45,8 +47,11 @@ export default function PatientChart() {
   const nav = useNavigate()
   const { role } = useSession()
   useHospitalOps()
-  const { data: p, loading, setData: setP } = useAsync(() => api.patient(id), [id])
-  const rec = useAsync(() => api.patientRecords(id), [id])
+  // Doctors may open only the charts of patients under their own care; the record is never fetched otherwise.
+  const care = useCareScope()
+  const outsideCare = !care.canSee(id)
+  const { data: p, loading, setData: setP } = useAsync(async () => (outsideCare ? undefined : api.patient(id)), [id, outsideCare])
+  const rec = useAsync(async () => (outsideCare ? undefined : api.patientRecords(id)), [id, outsideCare])
   const [tab, setTab] = useState<Tab>('overview')
   const gate = useRestriction(id)
   const [modal, setModal] = useState<null | 'nhid' | 'book' | 'refer' | 'rx' | 'lab' | 'note'>(null)
@@ -55,6 +60,7 @@ export default function PatientChart() {
   const [docs, setDocs] = useState<Doc[]>([])
   useEffect(() => { if (rec.data) { setNotes(rec.data.notes as Note[]); setRxs(rec.data.prescriptions); setDocs(rec.data.documents) } }, [rec.data])
 
+  if (outsideCare) return <OutsideCare patientId={id} />
   if (loading) return <ChartSkeleton />
   if (!p) return <Card><EmptyState icon={<Users />} title="Patient not found" action={<Button onClick={() => nav('/app/patients')}>Back to patients</Button>} /></Card>
   if (gate.locked) return (
@@ -112,7 +118,7 @@ export default function PatientChart() {
             {tab === 'labs' && <Labs labs={r.labs} onOrder={() => setModal('lab')} />}
             {tab === 'documents' && <Documents docs={docs} onAdd={(d) => { DOCUMENTS.unshift(d); setDocs((x) => [d, ...x]) }} />}
             {tab === 'monitoring' && <Monitoring p={p} onEnroll={async () => setP(await api.updatePatient(p.id, { rpm: true }))} />}
-            {tab === 'billing' && <Billing invoices={r.invoices} onChange={(inv) => rec.setData((x) => x && { ...x, invoices: x.invoices.map((i) => (i.id === inv.id ? inv : i)) })} />}
+            {tab === 'billing' && <Billing statusOnly={role === 'team'} invoices={r.invoices} onChange={(inv) => rec.setData((x) => x && { ...x, invoices: x.invoices.map((i) => (i.id === inv.id ? inv : i)) })} />}
             {tab === 'referrals' && <Referrals list={r.referrals} onNew={() => setModal('refer')} />}
             {tab === 'questionnaires' && <Questionnaires p={p} />}
             {tab === 'settings' && <Settings p={p} onSaved={setP} />}
@@ -828,10 +834,32 @@ function Monitoring({ p, onEnroll }: { p: Patient; onEnroll: () => Promise<void>
 }
 
 // ---------------- Billing ----------------
-function Billing({ invoices, onChange }: { invoices: Records['invoices']; onChange: (i: Records['invoices'][number]) => void }) {
+function Billing({ invoices, onChange, statusOnly }: { invoices: Records['invoices']; onChange: (i: Records['invoices'][number]) => void; statusOnly: boolean }) {
   const nav = useNavigate()
   const toast = useToast()
   const [busy, setBusy] = useState<string | null>(null)
+  // Nurses see whether each bill is paid — never amounts, balances or payment actions.
+  if (statusOnly) {
+    const open = invoices.filter((i) => i.status === 'due' || i.status === 'overdue' || i.status === 'partial').length
+    return (
+      <Card className="overflow-hidden">
+        <CardHeader title="Payment status" subtitle={open ? `${open} bill${open > 1 ? 's' : ''} awaiting payment · patient pays online or at the billing counter` : 'All bills settled'} icon={<Receipt />}
+          action={<Badge tone="neutral">View only</Badge>} />
+        {!invoices.length ? <EmptyState icon={<Receipt />} title="No bills yet" body="Bills appear here after consultations, labs or subscriptions." /> : (
+          <Table head={['Visit', 'Date', 'Paid via', 'Payment status']}>
+            {invoices.map((i) => (
+              <tr key={i.id}>
+                <Td><div className="max-w-[320px] text-[13px]">{i.items.map((x) => x.label).join(', ')}</div><div className="text-[11.5px] text-muted font-mono">{i.id}</div></Td>
+                <Td className="whitespace-nowrap">{fmtDate(i.date)}</Td>
+                <Td className="text-[13px] text-muted whitespace-nowrap">{i.method ?? '—'}</Td>
+                <Td><StatusBadge status={i.status} /></Td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+    )
+  }
   const total = (i: Records['invoices'][number]) => i.items.reduce((s, x) => s + x.amount, 0) - i.discount + i.tax
   const due = invoices.filter((i) => i.status === 'due' || i.status === 'overdue').reduce((s, i) => s + total(i), 0)
   return (
@@ -1063,13 +1091,14 @@ function BookModal({ open, onClose, p, onBooked }: { open: boolean; onClose: () 
   const [slot, setSlot] = useState<string | null>(null)
   const [free, setFree] = useState(false)
   const [busy, setBusy] = useState(false)
+  const statusOnly = useSession().role === 'team'
   useEffect(() => { if (open) { setProv(p.provider); setSlot(null); setDay(1); setFree(false) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const slots = useAsync(() => (open ? api.slots(prov, day) : Promise.resolve([])), [open, prov, day])
   const pr = PROVIDERS.find((x) => x.id === prov)!
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d }), [])
   return (
     <Modal open={open} onClose={onClose} size="md" title="Book appointment" subtitle={p.name}
-      footer={<><span className="mr-auto text-[13px] text-muted tabular-nums">{free ? 'Free' : money(pr.fee)}</span><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!slot} loading={busy} onClick={async () => {
+      footer={<><span className="mr-auto text-[13px] text-muted tabular-nums">{statusOnly ? 'Payment link sent on booking' : free ? 'Free' : money(pr.fee)}</span><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!slot} loading={busy} onClick={async () => {
         setBusy(true)
         const d = new Date(); d.setDate(d.getDate() + day); const [h, m] = slot!.split(':').map(Number); d.setHours(h, m, 0, 0)
         const a = await api.book({ patientId: p.id, providerId: prov, start: d.toISOString(), duration: mode === 'in-person' ? 30 : 20, mode, reason: 'Follow-up', service: mode === 'video' ? 'Video consultation' : 'Follow-up consultation', fee: free ? 0 : pr.fee, paid: free })
@@ -1088,7 +1117,7 @@ function BookModal({ open, onClose, p, onBooked }: { open: boolean; onClose: () 
             <button key={s.time} disabled={!s.available} onClick={() => setSlot(s.time)} className={cn('h-9 rounded-xl border text-[13px] tabular-nums cursor-pointer disabled:cursor-not-allowed', !s.available ? 'bg-stone-100 border-transparent text-stone-600 line-through' : slot === s.time ? 'bg-brand text-white border-brand' : 'border-line hover:border-brand')}>{s.time}</button>
           ))}
         </div>
-        <Toggle checked={free} onChange={setFree} label="Free appointment" description="Waive the fee for this visit" />
+        {!statusOnly && <Toggle checked={free} onChange={setFree} label="Free appointment" description="Waive the fee for this visit" />}
       </div>
     </Modal>
   )

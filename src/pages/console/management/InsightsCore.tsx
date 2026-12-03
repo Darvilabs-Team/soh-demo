@@ -1,9 +1,9 @@
 import { Area, Bar, BarChart, Cell, ComposedChart, Line, LineChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
-import { Activity, AlertTriangle, PhoneCall, BedDouble, Building2, CalendarClock, ClipboardCheck, Clock, Coins, CreditCard, Gauge, HeartPulse, LineChart as LineIcon, MessageSquareText, Pill, Receipt, Scale, Send, ShieldCheck, Sparkles, Wallet } from '../../../components/icons'
+import { Activity, AlertTriangle, BedDouble, Building2, CalendarClock, ClipboardCheck, Clock, Coins, CreditCard, Gauge, HeartPulse, LineChart as LineIcon, MessageSquareText, Pill, Receipt, Scale, Send, ShieldCheck, Sparkles, Wallet } from '../../../components/icons'
 import { AIBadge, Badge, Card, Progress, Skeleton, Table, Td } from '../../../components/ui'
 import { useAsync } from '../../../lib/hooks'
 import { cn, money } from '../../../lib/utils'
-import { CHANNELS, CH_SHORT, PERIODS, contactCentre, getClinical, getFinance, getOperations, type Filters } from '../../../lib/mock/insights'
+import { CHANNELS, CH_SHORT, PERIODS, getClinical, getFinance, getOperations, type Filters } from '../../../lib/mock/insights'
 import { ChartBox, ChartTip, ClickHint, Legend, MiniStat, SectionCard, axis, crore, gridEl, num, short, useDrill } from './kit'
 
 const LoadingGrid = () => (
@@ -268,8 +268,6 @@ export function OperationsTab({ f }: { f: Filters }) {
         </SectionCard>
       </div>
 
-      <ContactCentre c={d.contact} />
-
       <div className="grid lg:grid-cols-[1.3fr_1fr] gap-4">
         <SectionCard title="Referral leakage" subtitle={`${num(d.leak.external)} external (${d.leak.externalPct}%) · est. ${crore(d.leak.lostRevenue)} not retained · ${crore(d.leak.retainedRevenue)} retained`} icon={<Send />} action={<ClickHint />}>
           <ChartBox h={240}>
@@ -399,23 +397,5 @@ export function ClinicalTab({ f }: { f: Filters }) {
         </SectionCard>
       </div>
     </div>
-  )
-}
-
-// ===========================================================================
-// CONTACT CENTRE (operated by the platform)
-// ===========================================================================
-export function ContactCentre({ c }: { c: ReturnType<typeof contactCentre> }) {
-  return (
-    <SectionCard title={`Contact centre (operated by ${c.operator})`} subtitle={`Shared ${c.hours} centre answering this hospital's calls and WhatsApp · ${c.languages}`} icon={<PhoneCall />}
-      action={<Badge tone={c.slaPct >= 80 ? 'success' : 'warning'} dot>SLA {c.slaPct >= 80 ? 'met' : 'missed'}</Badge>}>
-      <div className="px-5 pb-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <MiniStat label="Calls & chats received" value={num(c.calls)} sub={`${num(c.whatsapp)} via WhatsApp`} />
-        <MiniStat label="Answered within SLA" value={`${c.slaPct}%`} sub={`Target ${c.slaTarget}`} tone={c.slaPct >= 80 ? 'good' : 'bad'} />
-        <MiniStat label="Abandoned" value={num(c.abandoned)} sub={`${((c.abandoned / Math.max(1, c.calls)) * 100).toFixed(1)}% · avg answer ${c.asa} s`} />
-        <MiniStat label="Bookings made" value={num(c.bookings)} sub={`${c.conversion}% of answered contacts`} />
-        <MiniStat label="Revenue attributed" value={crore(c.revenue)} sub="Booked consults, gross" tone="good" />
-      </div>
-    </SectionCard>
   )
 }

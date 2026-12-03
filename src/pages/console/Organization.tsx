@@ -811,7 +811,7 @@ function Plan() {
         <div className="px-5 py-4 bg-stone-50/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-semibold text-[15px]">Per-doctor plans & feature limits</h3>
-            <p className="text-[12.5px] text-muted">Enable flagship capabilities (unlimited AI Scribe, 4-party Nurse video, Call-centre order queue & SOH spotlight) per clinician.</p>
+            <p className="text-[12.5px] text-muted">Enable flagship capabilities (unlimited AI Scribe, 4-party Nurse video, priority order desk & SOH spotlight) per clinician.</p>
           </div>
           <Badge tone="ai">Per-doctor entitlements</Badge>
         </div>
@@ -838,11 +838,11 @@ function Plan() {
                   </Select>
                 </Td>
                 <Td className="tabular-nums whitespace-nowrap">{r.entitlements.aiScribeMinutesLimit === 'unlimited' ? 'Unlimited' : `${r.entitlements.aiScribeMinutesLimit.toLocaleString()} min`}</Td>
-                <Td>{r.slotMode === 'order' ? <Badge tone="warning">Order (Call centre)</Badge> : <Badge tone="neutral">Direct slots</Badge>}</Td>
+                <Td>{r.slotMode === 'order' ? <Badge tone="warning">Order (front desk)</Badge> : <Badge tone="neutral">Direct slots</Badge>}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-1">
                     {r.entitlements.nurseAssistedVideo && <Badge tone="brand">4-party Nurse call</Badge>}
-                    {r.entitlements.callCentrePriorityQueue && <Badge tone="info">Call-centre VIP desk</Badge>}
+                    {r.entitlements.priorityOrderDesk && <Badge tone="info">Priority order desk</Badge>}
                     {r.entitlements.sohFeaturedSpotlight && <Badge tone="ai">SOH Spotlight</Badge>}
                     {!r.entitlements.nurseAssistedVideo && !r.entitlements.sohFeaturedSpotlight && <span className="text-[12px] text-muted">Core OPD & video</span>}
                   </div>

@@ -11,6 +11,7 @@ import {
 import { useConsents } from '../../lib/mock/access'
 import { api } from '../../lib/api'
 import { DOCUMENTS, PATIENTS } from '../../lib/data'
+import { useCareScope } from '../../lib/careScope'
 import { useAction, useAsync, useSession, useToast } from '../../lib/hooks'
 import { ago, cn, fmtDate, sleep } from '../../lib/utils'
 import { DATA_TYPES, EXTERNAL_FACILITIES, PURPOSES, decideConsent, interopOverview, recordExchange, type Consent, type ExchangeLog } from '../../lib/mock/care'
@@ -30,8 +31,11 @@ export default function Interop() {
   const [verifying, setVerifying] = useState(false)
 
   const d = ov.data
-  const consents = (d?.consents ?? []).filter((c) => tab === 'all' || c.direction === tab)
-  const pending = (d?.consents ?? []).filter((c) => c.status === 'requested').length
+  // A doctor sees Health ID exchanges only for patients under their care.
+  const care = useCareScope()
+  const scopedConsents = (d?.consents ?? []).filter((c) => care.canSee(c.patientId))
+  const consents = scopedConsents.filter((c) => tab === 'all' || c.direction === tab)
+  const pending = scopedConsents.filter((c) => c.status === 'requested').length
   const addLog = (log: ExchangeLog, consent?: Consent) => ov.setData((x) => (x ? { ...x, log: [log, ...x.log], consents: consent ? [consent, ...x.consents] : x.consents, recordsMonth: x.recordsMonth + log.records } : x))
 
   const decide = async (c: Consent, decision: 'granted' | 'denied') => {
@@ -126,8 +130,8 @@ export default function Interop() {
       <Card className="mb-6 animate-fade-up">
         <CardHeader icon={<FileLock2 />} title="Consent requests" subtitle="Patient-approved, purpose-bound and time-limited access to health records" action={pending > 0 && <Badge tone="warning" dot>{pending} pending</Badge>} />
         <Tabs className="px-3" value={tab} onChange={setTab} tabs={[
-          { id: 'incoming', label: 'Incoming', count: (d?.consents ?? []).filter((c) => c.direction === 'incoming').length },
-          { id: 'outgoing', label: 'Outgoing', count: (d?.consents ?? []).filter((c) => c.direction === 'outgoing').length },
+          { id: 'incoming', label: 'Incoming', count: scopedConsents.filter((c) => c.direction === 'incoming').length },
+          { id: 'outgoing', label: 'Outgoing', count: scopedConsents.filter((c) => c.direction === 'outgoing').length },
           { id: 'all', label: 'All' },
         ]} />
         {!d ? <SkeletonRows rows={4} /> : consents.length === 0 ? <EmptyState icon={<FileLock2 />} title="No consent requests" /> : (
@@ -240,6 +244,7 @@ const RECEIVED = [
 
 function RequestModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (l: ExchangeLog, c?: Consent) => void }) {
   const toast = useToast()
+  const care = useCareScope()
   const [pid, setPid] = useState('u1')
   const [nhid, setNhid] = useState(patientOf('u1').nhid ?? '')
   const [facility, setFacility] = useState('All linked facilities')
@@ -284,7 +289,7 @@ function RequestModal({ open, onClose, onDone }: { open: boolean; onClose: () =>
       {step < 0 ? (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Patient"><Select value={pid} onChange={(e) => { setPid(e.target.value); setNhid(patientOf(e.target.value).nhid ?? '') }}>{PATIENTS.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.mrn}</option>)}</Select></Field>
+            <Field label="Patient"><Select value={pid} onChange={(e) => { setPid(e.target.value); setNhid(patientOf(e.target.value).nhid ?? '') }}>{PATIENTS.filter((x) => care.canSee(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.mrn}</option>)}</Select></Field>
             <Field label="Health ID" hint={p.nhid ? 'Linked & verified' : 'Enter the patient\'s 14-digit Health ID'}><Input icon={<Search />} value={nhid} onChange={(e) => setNhid(e.target.value)} placeholder="91-XXXX-XXXX-XXXX" className="font-mono" /></Field>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -351,6 +356,7 @@ function RequestModal({ open, onClose, onDone }: { open: boolean; onClose: () =>
 
 // ---------------------------------------------------------------- share records
 function ShareModal({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (l: ExchangeLog, c?: Consent) => void }) {
+  const care = useCareScope()
   const [pid, setPid] = useState(linked[0].id)
   const [facility, setFacility] = useState(EXTERNAL_FACILITIES[0])
   const [purpose, setPurpose] = useState(PURPOSES[1])
@@ -389,7 +395,7 @@ function ShareModal({ open, onClose, onDone }: { open: boolean; onClose: () => v
       ) : (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label="Patient" hint={p.nhid ? `Health ID ${p.nhid}` : undefined}><Select value={pid} onChange={(e) => setPid(e.target.value)}>{linked.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
+            <Field label="Patient" hint={p.nhid ? `Health ID ${p.nhid}` : undefined}><Select value={pid} onChange={(e) => setPid(e.target.value)}>{linked.filter((x) => care.canSee(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>
             <Field label="Recipient facility"><Select value={facility} onChange={(e) => setFacility(e.target.value)}>{EXTERNAL_FACILITIES.map((f) => <option key={f}>{f}</option>)}</Select></Field>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">

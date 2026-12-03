@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowLeft, Camera, CameraOff, Check, CheckCircle2, ChevronRight, CircleDot, ClipboardList, Copy, FileSignature, FileText,
+  AlertTriangle, ArrowLeft, Camera, CameraOff, Check, CheckCircle2, ChevronRight, CircleDot, ClipboardList, FileSignature, FileText,
   FlaskConical, Hand, Info, Lightbulb, Link2, Loader2, Lock, Mic, MicOff, MonitorUp, Pause, PanelRight, Pencil, Phone, PhoneOff, Pill, Play,
-  Plus, ScanLine, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Stethoscope, Timer, User, UserPlus, Users, Video, Wifi, X, BookOpen,
+  Plus, ScanLine, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Stethoscope, Timer, User, UserPlus, Users, Video, X, BookOpen,
   ScrollText, Undo2, Eye, Wand2,
 } from '../../components/icons'
 import {
@@ -12,25 +12,27 @@ import {
 import { setConsent, useConsents } from '../../lib/mock/access'
 import { api } from '../../lib/api'
 import { PATIENTS, RPM, TRANSCRIPT, type Appointment, type Patient } from '../../lib/data'
-import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
-import { cn, fmtTime, gradFor } from '../../lib/utils'
+import { useAiOutage, useAsync, useSession, useToast } from '../../lib/hooks'
+import { cn, fmtTime } from '../../lib/utils'
 import { webcamFeedFor } from '../../lib/media'
 import * as M from '../../lib/mock/clinical'
-// This file already has a local <Overlay> (a video tile chrome layer),
-// so the motion primitive is imported under a distinct name.
-import { MenuCatcher, MenuPanel, Overlay as MotionOverlay } from '../../components/motion'
+import { CallOverlay as Overlay, CallPopover as Popover, Ctl, NetBars, PatientTile, SmallTile } from '../../components/CallStage'
+import { InviteModal, RequestList, sortRequests, useJoinNotices, useSimulatedArrivals } from '../../components/CallAccess'
+import { IntakeSummary } from '../../components/NurseIntake'
+import * as V from '../../lib/mock/videoVisits'
+// The call screen's frame is imported as <Overlay> here, so the motion
+// primitive of the same name is imported under a distinct name.
+import { Overlay as MotionOverlay } from '../../components/motion'
 
 type Stage = 'connecting' | 'call' | 'generating' | 'review' | 'signed'
-type PanelTab = 'scribe' | 'notes' | 'patient' | 'cds'
+type PanelTab = 'intake' | 'scribe' | 'notes' | 'patient' | 'cds'
 type Sec = 'S' | 'O' | 'A' | 'P'
 type CodeStatus = 'pending' | 'accepted' | 'modified' | 'rejected'
 interface CodeItem { code: string; label: string; confidence?: number; evidence?: string; status: CodeStatus; source: 'ai' | 'manual' | 'favourite'; was?: string }
-interface Tile { id: string; name: string; role: string }
 type GenResult = Awaited<ReturnType<typeof api.generateSoap>>
 interface SignedInfo { signedAt: string; icd: CodeItem[]; cpt: CodeItem[]; edits: number; send: Record<string, boolean>; template: string }
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-async function copy(text: string) { try { await navigator.clipboard.writeText(text) } catch { /* blocked */ } }
 
 // ---------------------------------------------------------------------------
 export default function VideoRoom() {
@@ -43,6 +45,17 @@ export default function VideoRoom() {
   const patient = PATIENTS.find((p) => p.id === (appt?.patientId ?? 'u1')) ?? PATIENTS[0]
   const first = patient.name.split(' ')[0]
   const ctx = useAsync(() => M.clinicalContext(patient.id), [patient.id])
+  const { role } = useSession()
+
+  // The video visit as the nurse left it. A patient reaches the doctor only
+  // after the nurse's intake call, once the nurse has sent the details.
+  const { visits, requests: allRequests } = V.useVideoVisits()
+  const visit = visits.find((v) => v.appointmentId === id)
+  const requests = allRequests.filter((r) => r.appointmentId === id)
+  const [gate, setGate] = useState<'open' | 'nurse' | 'ended'>(() =>
+    !visit ? 'open' : visit.stage === 'done' ? 'ended' : visit.stage === 'waiting-nurse' || visit.stage === 'with-nurse' ? 'nurse' : 'open')
+  useSimulatedArrivals(id, gate === 'open')
+  useJoinNotices(id, gate === 'open')
 
   const [stage, setStage] = useState<Stage>('connecting')
   const [callActive, setCallActive] = useState(true)
@@ -62,28 +75,32 @@ export default function VideoRoom() {
   const [consentBusy, setConsentBusy] = useState(false)
   useEffect(() => { if (!scribeOk) setScribeOn(false) }, [scribeOk])
   const [lineIdx, setLineIdx] = useState(0)
-  const [tiles, setTiles] = useState<Tile[]>([
-    { id: 'wp2', name: 'Grace Thomas', role: 'OPD Nurse' },
-    { id: 'wp1', name: 'Kamala Shrestha', role: 'Patient Assistant' },
-  ])
-  const [waitingList, setWaitingList] = useState(M.WAITING_PARTICIPANTS)
+  // The nurse stays on the call after the intake; invited people join once the nurse accepts them.
+  const guests = requests.filter((r) => r.status === 'accepted' && r.arrived)
+  const pendingReq = requests.filter((r) => r.status === 'pending')
+  const partyCount = 2 + (visit ? 1 : 0) + guests.length
   const [captures, setCaptures] = useState<{ id: string; label: string; at: string }[]>([])
   const [notes, setNotes] = useState('')
-  const [tab, setTab] = useState<PanelTab>('scribe')
+  const [tab, setTab] = useState<PanelTab>(() => (visit?.intake?.sentAt ? 'intake' : 'scribe'))
   const [panelOpen, setPanelOpen] = useState(false)
-  const [pop, setPop] = useState<'devices' | 'waiting' | null>(null)
-  const [modal, setModal] = useState<'guest' | 'consent' | 'end' | 'leave' | null>(null)
+  const [pop, setPop] = useState<'devices' | 'requests' | null>(null)
+  const [modal, setModal] = useState<'invite' | 'consent' | 'end' | 'leave' | null>(null)
   const [cds, setCds] = useState<Record<string, 'accepted' | 'dismissed'>>({})
   const [gen, setGen] = useState<GenResult | null>(null)
   const [signed, setSigned] = useState<SignedInfo | null>(null)
   const [devices, setDevices] = useState({ camera: M.DEVICES.camera[0], mic: M.DEVICES.mic[1], speaker: M.DEVICES.speaker[1] })
 
-  // connect
+  // connect — admitting the patient from the doctor's queue
   useEffect(() => {
+    if (gate !== 'open') return
     let live = true
-    api.joinCall(id).then((r) => { if (live) { setRoom(r); setStage('call') } })
+    ;(async () => {
+      if (V.visitFor(id)?.stage === 'ready') await V.admitToDoctor(id)
+      const r = await api.joinCall(id)
+      if (live) { setRoom(r); setStage('call') }
+    })()
     return () => { live = false }
-  }, [id])
+  }, [id, gate])
 
   const running = stage !== 'connecting' && callActive && !paused
   // call timer
@@ -128,11 +145,16 @@ export default function VideoRoom() {
     setCallActive(false)
     setSharing(false)
     setRecording(false)
+    V.endVisit(id)
     if (generate) setStage('generating')
     else { toast.info('Call ended · no note generated'); nav('/app/video') }
   }
 
   // ---------------- render ----------------
+  if (role === 'team') return <Navigate to={`/app/video/${id}/intake`} replace />
+  if (gate !== 'open') {
+    return <NotInQueue gate={gate} visit={visit} patient={patient} onBack={() => nav('/app/video')} onAdmit={() => setGate('open')} />
+  }
   if (stage === 'connecting') {
     return (
       <Overlay dark>
@@ -165,7 +187,7 @@ export default function VideoRoom() {
             <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[13px]">Call with {first} · <span className="tabular-nums">{mmss(elapsed)}</span></span>
             <Button size="sm" variant="secondary" onClick={() => setStage('call')}>Return</Button>
-            <Button size="sm" variant="danger" icon={<PhoneOff className="size-3.5" />} onClick={() => { setCallActive(false); toast.info('Call ended') }}>End</Button>
+            <Button size="sm" variant="danger" icon={<PhoneOff className="size-3.5" />} onClick={() => { setCallActive(false); V.endVisit(id); toast.info('Call ended') }}>End</Button>
           </div>
         )}
       </Overlay>
@@ -181,12 +203,25 @@ export default function VideoRoom() {
         <button onClick={() => setPanelOpen(false)} className="p-1.5 rounded-lg hover:bg-stone-100 cursor-pointer" aria-label="Close panel"><X className="size-4" /></button>
       </div>
       <Tabs className="px-2 shrink-0" value={tab} onChange={setTab} tabs={[
+        ...(visit?.intake?.sentAt ? [{ id: 'intake' as const, label: <span className="inline-flex items-center gap-1.5"><ClipboardList className="size-3.5" />Nurse intake</span> }] : []),
         { id: 'scribe', label: <span className="inline-flex items-center gap-1.5"><Sparkles className="size-3.5 text-ai" />AI Scribe</span> },
         { id: 'notes', label: 'Notes', count: captures.length || undefined },
         { id: 'patient', label: 'Patient' },
         { id: 'cds', label: 'Decision support', count: newCds || undefined },
       ]} />
       <div className="flex-1 min-h-0 overflow-y-auto scroll-thin">
+        {tab === 'intake' && visit?.intake && (
+          <div className="p-4 space-y-4">
+            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900">
+              <Avatar name={visit.intake.sentBy ?? V.ASSIGNED_NURSE.name} size={32} />
+              <div className="min-w-0 text-[12.5px]">
+                <div className="font-semibold">{visit.intake.sentBy ?? V.ASSIGNED_NURSE.name} · intake video with {first}</div>
+                <div className="opacity-80">Sent to you{visit.intake.sentAt ? ` at ${fmtTime(visit.intake.sentAt)}` : ''} · {V.ASSIGNED_NURSE.first} is still on the call</div>
+              </div>
+            </div>
+            <IntakeSummary intake={visit.intake} compact />
+          </div>
+        )}
         {tab === 'scribe' && <ScribeTab consented={scribeOk} lineIdx={lineIdx} listening={listening} scribeOn={scribeOn} setScribeOn={setScribeOn} first={first} patientName={patient.name} reconnecting={reconnecting} paused={paused} onGenerate={() => setStage('generating')} />}
         {tab === 'notes' && <NotesTab notes={notes} setNotes={setNotes} captures={captures} onRemoveCapture={(cid) => setCaptures((x) => x.filter((c) => c.id !== cid))} />}
         {tab === 'patient' && <PatientTab ctx={ctx.data} loading={ctx.loading} />}
@@ -212,7 +247,7 @@ export default function VideoRoom() {
         </div>
         {recording && <span className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-rose-500/15 text-rose-300 text-[12px] font-semibold"><span className="size-2 rounded-full bg-rose-500 animate-pulse" /> REC</span>}
         <span className="hidden xl:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-emerald-400/15 text-emerald-200 text-[12px] font-medium">
-          <Users className="size-3.5" /> {2 + tiles.length}-party care room
+          <Users className="size-3.5" /> {partyCount}-party care room
         </span>
         {scribeOn && <span className="hidden md:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-violet-400/15 text-violet-200 text-[12px] font-semibold"><Sparkles className="size-3.5" /> Scribe {listening ? 'listening' : 'paused'}</span>}
         <div className={cn('flex items-center gap-2 h-9 px-3 rounded-xl bg-white/[0.06] tabular-nums', remaining < 120 && 'bg-amber-500/20 text-amber-200')}>
@@ -267,8 +302,9 @@ export default function VideoRoom() {
             {/* participants */}
             <div className="absolute right-3 top-3 flex flex-col gap-2 w-32 sm:w-44">
               {sharing && <SmallTile name={patient.name} role="Patient" speaking={patientSpeaking} />}
-              {tiles.map((t) => (
-                <SmallTile key={t.id} name={t.name} role={t.role} onRemove={() => { setTiles((x) => x.filter((y) => y.id !== t.id)); toast.info(`${t.name} removed from the call`) }} />
+              {visit && <SmallTile name={V.ASSIGNED_NURSE.name} role="OPD Nurse" />}
+              {guests.map((r) => (
+                <SmallTile key={r.id} name={r.name} role={r.relation.split(' · ')[0]} onRemove={() => { V.removeFromCall(r.id, 'Dr. Ananya Sharma'); toast.info(`${r.name} removed from the call`) }} />
               ))}
             </div>
             {/* self view */}
@@ -298,29 +334,27 @@ export default function VideoRoom() {
               <Ctl label={paused ? 'Resume' : 'Hold'} active={paused} onClick={() => setPaused(!paused)} icon={paused ? <Play /> : <Pause />} />
               <Ctl label="+10 min" onClick={() => { setExtra((x) => x + 600); toast.success(`Call extended by 10 minutes · ${first} notified`) }} icon={<Timer />} />
               <Ctl label="Devices" active={pop === 'devices'} onClick={() => setPop(pop === 'devices' ? null : 'devices')} icon={<Settings2 />} />
-              <Ctl label="Add guest" onClick={() => setModal('guest')} icon={<UserPlus />} />
-              <Ctl label="Waiting" active={pop === 'waiting'} badge={waitingList.length} onClick={() => setPop(pop === 'waiting' ? null : 'waiting')} icon={<Users />} />
+              <Ctl label="Invite" onClick={() => setModal('invite')} icon={<UserPlus />} />
+              <Ctl label="Requests" active={pop === 'requests'} badge={pendingReq.length} onClick={() => setPop(pop === 'requests' ? null : 'requests')} icon={<Users />} />
               <Ctl label={recording ? 'Stop rec' : 'Record'} rec={recording} onClick={() => (recording ? (setRecording(false), toast.info('Recording stopped · saved to encounter')) : setModal('consent'))} icon={<CircleDot />} />
               <div className="w-px h-10 bg-white/10 mx-1 shrink-0" />
               <button onClick={() => setModal('end')} className="shrink-0 h-12 px-5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white text-[13.5px] font-semibold inline-flex items-center gap-2 cursor-pointer transition"><PhoneOff className="size-4" /> End call</button>
             </div>
             <DevicesPopover open={pop === 'devices'} value={devices} onChange={(k, v) => { setDevices((d) => ({ ...d, [k]: v })); toast.success(`Switched ${k} to ${v}`) }} onClose={() => setPop(null)} />
-            <WaitingPopover open={pop === 'waiting'} list={waitingList} onClose={() => setPop(null)} onAdmit={async (p) => {
-              await M.admitParticipant(p.id)
-              setWaitingList((l) => l.filter((x) => x.id !== p.id))
-              setTiles((t) => [...t, { id: p.id, name: p.name, role: p.role.split(' · ')[0] }])
-              toast.success(`${p.name} admitted to the call`)
-            }} />
+            <Popover open={pop === 'requests'} title={`Join requests · ${V.ASSIGNED_NURSE.first} decides`} onClose={() => setPop(null)}>
+              <div className="max-h-[50vh] overflow-y-auto scroll-thin -mx-1 px-1">
+                <RequestList tone="dark" requests={sortRequests(requests)} canDecide={false} canRemove removerName="Dr. Ananya Sharma"
+                  empty="No one has asked to join this call."
+                  onRemind={(r) => toast.info(`Reminder sent to ${V.ASSIGNED_NURSE.name} about ${r.name}`)} />
+              </div>
+              <button onClick={() => { setPop(null); setModal('invite') }} className="mt-3 w-full h-9 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"><UserPlus className="size-4" /> Invite someone</button>
+            </Popover>
           </div>
         </div>
         {panel}
       </div>
 
-      <GuestModal open={modal === 'guest'} onClose={() => setModal(null)} onJoin={(g) => {
-        const found = M.GUEST_DIRECTORY.find((x) => x.name === g.name)
-        const roleTag = found ? found.role.split(' · ')[0] : 'Guest'
-        setTimeout(() => { setTiles((t) => [...t, { id: 'g' + Date.now(), name: g.name, role: roleTag }]); toast.success(`${g.name} joined (${roleTag})`) }, 1200)
-      }} />
+      <InviteModal open={modal === 'invite'} onClose={() => setModal(null)} appointmentId={id} invitedBy={{ name: 'Dr. Ananya Sharma', role: 'doctor' }} />
       <Modal open={modal === 'consent'} onClose={() => setModal(null)} size="sm" title="Record this consultation?" subtitle={recOk ? `${first} agreed to recordings on ${new Date(consent.recording.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. They are asked again on screen now.` : `${first} has not agreed to recordings.`}
         footer={<><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button>{recOk
           ? <Button variant="danger" icon={<CircleDot className="size-4" />} onClick={() => { setRecording(true); setModal(null); toast.success(`${first} confirmed on screen · recording started`) }}>Start recording</Button>
@@ -342,51 +376,77 @@ export default function VideoRoom() {
 
 }
 
+/**
+ * Shown when the doctor opens a visit that is still with the nurse: the
+ * patient joins the doctor's queue only after the nurse sends the details.
+ */
+function NotInQueue({ gate, visit, patient, onBack, onAdmit }: { gate: 'nurse' | 'ended'; visit?: V.VideoVisit; patient: Patient; onBack: () => void; onAdmit: () => void }) {
+  const first = patient.name.split(' ')[0]
+  const nurse = V.ASSIGNED_NURSE
+  const toast = useToast()
+  const stage = visit?.stage
+  const steps: { id: V.VisitStage; label: string }[] = [
+    { id: 'waiting-nurse', label: 'Joined' },
+    { id: 'with-nurse', label: `Intake with ${nurse.first}` },
+    { id: 'ready', label: 'Sent to you' },
+    { id: 'with-doctor', label: 'With you' },
+  ]
+  const idx = steps.findIndex((s) => s.id === stage)
+  return (
+    <Overlay>
+      <div className="flex-1 grid place-items-center p-5 overflow-y-auto">
+        <Card className="max-w-lg w-full p-7 animate-fade-up">
+          {gate === 'ended' ? (
+            <div className="text-center">
+              <span className="mx-auto size-12 rounded-2xl bg-stone-100 grid place-items-center"><Video className="size-6 text-muted" /></span>
+              <h1 className="mt-4 font-semibold text-lg">This visit has ended</h1>
+              <p className="mt-1 text-[13.5px] text-muted">The call with {first} finished{visit?.endedAt ? ` at ${fmtTime(visit.endedAt)}` : ''}. The note is in the encounter record.</p>
+              <Button className="mt-5" icon={<ArrowLeft className="size-4" />} onClick={onBack}>Back to video consults</Button>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <Avatar name={patient.name} size={48} />
+                <div className="min-w-0">
+                  <div className="font-semibold text-[15px] truncate">{patient.name}</div>
+                  <div className="text-[12.5px] text-muted">{patient.age}{patient.sex} · {patient.mrn}</div>
+                </div>
+              </div>
+              <h1 className="mt-5 font-display text-[24px] leading-tight">
+                {stage === 'ready' ? `${first} is ready for you` : stage === 'with-nurse' ? `${first} is on the intake video with ${nurse.first}` : `${first} is waiting for ${nurse.first}`}
+              </h1>
+              <p className="mt-1.5 text-[13.5px] text-muted">
+                {stage === 'ready'
+                  ? `${nurse.name} has sent the details and vitals. You can admit ${first} now.`
+                  : `${nurse.name} goes over the visit details and records vitals on a video call first. ${first} joins your queue as soon as ${nurse.first} sends them to you.`}
+              </p>
+              <ol className="mt-5 grid grid-cols-4 gap-1.5">
+                {steps.map((s, i) => (
+                  <li key={s.id} className="text-center">
+                    <span className={cn('mx-auto size-7 rounded-full grid place-items-center text-[11px] font-semibold', i < idx ? 'bg-emerald-500 text-white' : i === idx ? 'bg-brand text-white' : 'bg-stone-100 text-muted')}>
+                      {i < idx ? <Check className="size-3.5" /> : i + 1}
+                    </span>
+                    <span className={cn('mt-1.5 block text-[11px] leading-tight', i === idx ? 'text-ink font-medium' : 'text-muted')}>{s.label}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
+                <Button variant="ghost" icon={<ArrowLeft className="size-4" />} onClick={onBack}>Video consults</Button>
+                {stage === 'ready'
+                  ? <Button icon={<Video className="size-4" />} onClick={onAdmit}>Admit {first}</Button>
+                  : <Button variant="secondary" icon={<Send className="size-4" />} onClick={() => toast.info(`Message sent to ${nurse.name}`)}>Message {nurse.first}</Button>}
+              </div>
+            </>
+          )}
+        </Card>
+      </div>
+    </Overlay>
+  )
+}
+
 // ===========================================================================
 // Layout & in-call pieces
 // ===========================================================================
-function Overlay({ dark, children }: { dark?: boolean; children: ReactNode }) {
-  return <div className={cn('fixed inset-0 z-40 flex flex-col', dark ? 'bg-panel' : 'bg-canvas')}>{children}</div>
-}
-
-function NetBars({ n }: { n: number }) {
-  return (
-    <span className="inline-flex items-end gap-[2px] h-3" title={`Network quality ${n}/4`}>
-      {[1, 2, 3, 4].map((i) => <span key={i} className={cn('w-[3px] rounded-sm transition-colors', i <= n ? (n <= 1 ? 'bg-amber-400' : 'bg-emerald-400') : 'bg-white/20')} style={{ height: `${i * 25}%` }} />)}
-    </span>
-  )
-}
-
-function PatientTile({ name, speaking, degraded }: { name: string; speaking: boolean; degraded: boolean }) {
-  const feed = webcamFeedFor(name)
-  return (
-    <div className={cn('absolute inset-0 transition duration-700', degraded && 'saturate-50')}>
-      {feed ? (
-        <div className={cn('absolute inset-0 transition', degraded && 'blur-[4px]')}>
-          <img src={feed} alt={name} className="size-full object-cover object-top" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
-        </div>
-      ) : (
-        <>
-          <div className="absolute -inset-20 opacity-60 blur-3xl" style={{ background: gradFor(name) }} />
-          <div className="absolute inset-0 bg-gradient-to-b from-scrim/30 via-scrim/40 to-scrim/80" />
-          <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(rgb(255 255 255) 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
-          <div className={cn('absolute inset-0 grid place-items-center transition', degraded && 'blur-[3px]')}>
-            <div className="relative">
-              {speaking && <>
-                <span className="absolute -inset-3 rounded-full ring-2 ring-white/25 animate-ping" style={{ animationDuration: '1.6s' }} />
-                <span className="absolute -inset-1.5 rounded-full ring-4 ring-brand-400/70" />
-              </>}
-              <Avatar name={name} size={128} className="ring-4 ring-white/10 shadow-2xl" />
-            </div>
-          </div>
-        </>
-      )}
-      {degraded && <div className="absolute left-4 top-4 text-[12px] text-white/85 bg-black/45 backdrop-blur px-2.5 py-1 rounded-md">Low bandwidth · switched to audio-first</div>}
-    </div>
-  )
-}
-
 function SharedScreen() {
   const data = RPM.u1.trackers.weight.data
   const min = Math.min(...data.map((d) => d.value)) - 0.5
@@ -412,58 +472,6 @@ function SharedScreen() {
   )
 }
 
-function SmallTile({ name, role, speaking, onRemove }: { name: string; role: string; speaking?: boolean; onRemove?: () => void }) {
-  const feed = webcamFeedFor(name)
-  return (
-    <div className={cn('group relative aspect-video rounded-xl overflow-hidden ring-1 shadow-pop animate-fade-up', speaking ? 'ring-2 ring-brand-400' : 'ring-white/15')}>
-      {feed ? (
-        <>
-          <img src={feed} alt={name} className="size-full object-cover object-top" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-        </>
-      ) : (
-        <>
-          <div className="absolute inset-0 opacity-70" style={{ background: gradFor(name) }} />
-          <div className="absolute inset-0 bg-scrim/45" />
-          <div className="absolute inset-0 grid place-items-center"><Avatar name={name} size={34} /></div>
-        </>
-      )}
-      <span className="absolute left-2 bottom-1.5 right-2 text-[10.5px] text-white truncate"><span className="font-semibold">{name}</span> <span className="text-white/70">· {role}</span></span>
-      {onRemove && <button onClick={onRemove} className="absolute right-1 top-1 size-6 rounded-md bg-black/40 text-white/80 grid place-items-center opacity-0 group-hover:opacity-100 transition cursor-pointer" aria-label={`Remove ${name}`}><X className="size-3.5" /></button>}
-    </div>
-  )
-}
-
-function Ctl({ icon, label, onClick, off, active, rec, badge }: { icon: ReactNode; label: string; onClick: () => void; off?: boolean; active?: boolean; rec?: boolean; badge?: number }) {
-  return (
-    <button onClick={onClick} className="shrink-0 flex flex-col items-center gap-1 w-[60px] cursor-pointer group" aria-label={label} title={label}>
-      <span className={cn('relative size-11 rounded-2xl grid place-items-center transition [&>svg]:size-[18px]',
-        rec ? 'bg-rose-600 text-white' : off ? 'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30' : active ? 'bg-brand text-white' : 'bg-white/[0.08] text-white hover:bg-white/[0.15]')}>
-        {icon}
-        {!!badge && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-ink text-[10.5px] font-bold grid place-items-center">{badge}</span>}
-      </span>
-      <span className="text-[10.5px] text-white/55 group-hover:text-white/85 whitespace-nowrap">{label}</span>
-    </button>
-  )
-}
-
-/**
- * Takes `open` rather than being mounted conditionally: the exit animation
- * needs the element to survive until it has played. Anchored above the call
- * toolbar, so it unfolds upward from its button.
- */
-function Popover({ open, children, onClose, title }: { open: boolean; children: ReactNode; onClose: () => void; title: string }) {
-  return (
-    <>
-      <MenuCatcher open={open} onClose={onClose} className="z-10" />
-      <MenuPanel open={open} origin="bottom" className="absolute z-20 bottom-full mb-3 left-1/2 -translate-x-1/2 w-[min(380px,calc(100vw-2rem))] rounded-2xl bg-panel-2 text-white ring-1 ring-white/10 shadow-pop p-4">
-        <div className="flex items-center justify-between mb-3"><span className="text-[13px] font-semibold">{title}</span><button onClick={onClose} className="text-white/50 hover:text-white cursor-pointer" aria-label="Close"><X className="size-4" /></button></div>
-        {children}
-      </MenuPanel>
-    </>
-  )
-}
-
 function DevicesPopover({ open, value, onChange, onClose }: { open: boolean; value: { camera: string; mic: string; speaker: string }; onChange: (k: 'camera' | 'mic' | 'speaker', v: string) => void; onClose: () => void }) {
   const groups: { k: 'camera' | 'mic' | 'speaker'; label: string; icon: ReactNode }[] = [
     { k: 'camera', label: 'Camera', icon: <Video className="size-3.5" /> },
@@ -486,59 +494,6 @@ function DevicesPopover({ open, value, onChange, onClose }: { open: boolean; val
         <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[12px] text-white/50"><span>Noise suppression · Background blur</span><span className="text-emerald-400">On</span></div>
       </div>
     </Popover>
-  )
-}
-
-function WaitingPopover({ open, list, onAdmit, onClose }: { open: boolean; list: typeof M.WAITING_PARTICIPANTS; onAdmit: (p: (typeof M.WAITING_PARTICIPANTS)[number]) => Promise<void>; onClose: () => void }) {
-  const [busy, setBusy] = useState<string | null>(null)
-  return (
-    <Popover open={open} title={`Waiting room · ${list.length}`} onClose={onClose}>
-      {list.length ? (
-        <div className="space-y-2">
-          {list.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 p-2 rounded-xl bg-white/[0.04]">
-              <Avatar name={p.name} size={34} />
-              <div className="flex-1 min-w-0"><div className="text-[13px] font-medium truncate">{p.name}</div><div className="text-[11.5px] text-white/50 truncate">{p.role} · {p.note}</div></div>
-              <Button size="sm" loading={busy === p.id} onClick={async () => { setBusy(p.id); await onAdmit(p); setBusy(null) }}>Admit</Button>
-            </div>
-          ))}
-        </div>
-      ) : <p className="text-[13px] text-white/55 py-3 text-center">No one else is waiting.</p>}
-    </Popover>
-  )
-}
-
-function GuestModal({ open, onClose, onJoin }: { open: boolean; onClose: () => void; onJoin: (g: { name: string }) => void }) {
-  const toast = useToast()
-  const [pick, setPick] = useState(M.GUEST_DIRECTORY[0].name)
-  const [link, setLink] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    setLink(null)
-    M.createGuestLink({ name: pick, expiry: '2h' }).then((r) => setLink(`care.meridianhospital.health/join/${r.code}`))
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <Modal open={open} onClose={onClose} title="Add a guest to this call" subtitle="Specialists, interpreters or family join from a secure, time-limited link."
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} icon={<Send className="size-4" />} onClick={async () => {
-        setBusy(true); await M.sendInvite('email', pick); setBusy(false); onClose(); onJoin({ name: pick }); toast.success(`Invite sent to ${pick} · they'll appear when they join`)
-      }}>Send invite</Button></>}>
-      <div className="space-y-2">
-        {M.GUEST_DIRECTORY.map((g) => (
-          <button key={g.name} onClick={() => setPick(g.name)} className={cn('w-full flex items-center gap-3 p-2.5 rounded-xl border text-left cursor-pointer transition', pick === g.name ? 'border-brand bg-brand-50' : 'border-line hover:bg-stone-50')}>
-            <Avatar name={g.name} size={34} />
-            <span className="flex-1 min-w-0"><span className="block text-[13.5px] font-medium">{g.name}</span><span className="block text-[12px] text-muted">{g.role}</span></span>
-            {pick === g.name && <CheckCircle2 className="size-4 text-brand" />}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 flex items-center gap-2 p-3 rounded-xl bg-stone-50 border border-line">
-        <Link2 className="size-4 text-muted shrink-0" />
-        {link ? <span className="flex-1 font-mono text-[13px] truncate">{link}</span> : <Skeleton className="flex-1 h-4" />}
-        <Button size="sm" variant="secondary" disabled={!link} icon={<Copy className="size-3.5" />} onClick={async () => { await copy('https://' + link); toast.success('Guest link copied') }}>Copy</Button>
-      </div>
-      <p className="mt-2 text-[12px] text-muted">Link expires in 2 hours · guest can't access the chart · logged to audit trail</p>
-    </Modal>
   )
 }
 

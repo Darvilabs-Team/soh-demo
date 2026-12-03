@@ -191,7 +191,7 @@ function OrderPendingCard({ ord }: { ord: ConsultationOrder }) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[15px]">Consultation Order · {ord.orderRef}</span>
-            <Badge tone="warning" dot>Awaiting call-centre slot</Badge>
+            <Badge tone="warning" dot>Awaiting front-desk slot</Badge>
             <Badge>{ord.mode === 'video' ? 'Video' : 'In-clinic'}</Badge>
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-[13.5px]">

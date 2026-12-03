@@ -10,6 +10,7 @@ import {
 } from '../../components/ui'
 import { api } from '../../lib/api'
 import { PATIENTS, type Message, type TextConsult } from '../../lib/data'
+import { SIGNED_IN_PROVIDER } from '../../lib/careScope'
 import { useAiOutage, useAsync, useToast } from '../../lib/hooks'
 import { ago, cn, fmtTime, money } from '../../lib/utils'
 import * as M from '../../lib/mock/clinical'
@@ -27,7 +28,8 @@ export default function TextConsults() {
   const [pane, setPane] = useState<'list' | 'chat'>('list')
   const [ctxOpen, setCtxOpen] = useState(false)
 
-  const consults = q.data ?? []
+  // The inbox holds only this doctor's own consultations.
+  const consults = useMemo(() => (q.data ?? []).filter((c) => c.providerId === SIGNED_IN_PROVIDER), [q.data])
   useEffect(() => { if (!sel && consults.length) setSel(consults[0].id) }, [consults.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => ({

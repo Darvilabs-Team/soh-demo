@@ -7,11 +7,12 @@ import {
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, Select, Skeleton, SkeletonRows, Textarea } from '../../components/ui'
 import { usePortalMember, type Member } from '../../components/PatientShell'
 import { api } from '../../lib/api'
-import { useAction, useAsync, useToast } from '../../lib/hooks'
+import { useAction, useAsync, useBrand, useToast } from '../../lib/hooks'
 import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import { at, type Appointment, type Mode, type Provider } from '../../lib/data'
 import { addToCalendar, bookFor, createTextConsult, membershipBenefit, pidOf, providerReviews, ratingBreakdown, uploadAttachment } from '../../lib/mock/portal1'
-import { getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
+import { bookableLocationsFor, getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
+import { describeLocation, hoursLabel, locationFee, nextOpening, sessionsOn, slotsAt, type PracticeLocation } from '../../lib/mock/practiceLocations'
 
 const MODE_INFO: Record<Mode, { label: string; sub: string; icon: ReactNode; minutes: number }> = {
   video: { label: 'Video consultation', sub: 'See the doctor from home · HD, secure', icon: <Video className="size-5" />, minutes: 20 },
@@ -30,11 +31,24 @@ const PAY: { id: string; label: string; sub: string; icon: ReactNode }[] = [
 export default function PProvider() {
   const { id = 'p1' } = useParams()
   const nav = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const { brand } = useBrand()
   const { data: p, loading } = useAsync(() => api.provider(id), [id])
   const reviews = useAsync(() => providerReviews(id), [id])
   const bookRef = useRef<HTMLDivElement>(null)
   useHospitalOps()
+
+  // The chosen campus lives in the URL (?loc=) so a shared link opens the same clinic.
+  const chooseLocation = (locId: string, scrollToBooking = false) => {
+    setParams((q) => {
+      const next = new URLSearchParams(q)
+      next.set('loc', locId)
+      next.delete('slot')
+      next.delete('day')
+      return next
+    }, { replace: true })
+    if (scrollToBooking) setTimeout(() => bookRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   useEffect(() => {
     if (!loading && p && (params.get('book') === '1' || params.get('slot')) && window.innerWidth < 1024) {
@@ -52,6 +66,9 @@ export default function PProvider() {
 
   const breakdown = ratingBreakdown(p.rating)
   const rule = getDoctorOpsRule(p.id)
+  // Patients book this hospital's own campuses here.
+  const locations = bookableLocationsFor(p.id, 'tenant')
+  const activeLoc = locations.find((l) => l.id === params.get('loc')) ?? locations[0]
   return (
     <div>
       <button onClick={() => nav('/portal/find')} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink cursor-pointer"><ArrowLeft className="size-4" />Back to find doctors</button>
@@ -79,14 +96,14 @@ export default function PProvider() {
                 <HeroStat icon={<Star className="fill-amber-400 text-amber-400" />} value={String(p.rating)} label={`${p.reviews.toLocaleString('en-IN')} reviews`} />
                 <HeroStat icon={<Award />} value={`${p.years} yrs`} label="Experience" />
                 <HeroStat icon={<Users />} value={`${(p.reviews * 6.4 / 1000).toFixed(1)}k`} label="Patients treated" />
-                <HeroStat icon={<Clock />} value={rule.slotMode === 'order' ? 'Order mode' : '< 4 min'} label={rule.slotMode === 'order' ? 'Call-centre slotted' : 'Avg. wait (video)'} />
+                <HeroStat icon={<Clock />} value={rule.slotMode === 'order' ? 'Order mode' : '< 4 min'} label={rule.slotMode === 'order' ? 'Front-desk slotted' : 'Avg. wait (video)'} />
               </div>
               <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
                 {p.online && <Badge tone="success" dot>Online now</Badge>}
                 <Badge tone="brand"><Building2 className="size-3" />{p.department}</Badge>
                 <Badge><Globe className="size-3" />{p.languages.join(' · ')}</Badge>
-                <Badge><MapPin className="size-3" />{p.location}</Badge>
-                {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Visiting window · Call-centre coordinated</Badge>}
+                <Badge><MapPin className="size-3" />{locations.length > 1 ? `${locations.length} locations` : describeLocation(locations[0], brand).title}</Badge>
+                {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Visiting window · Front-desk coordinated</Badge>}
               </div>
             </div>
           </Card>
@@ -112,14 +129,39 @@ export default function PProvider() {
           </Card>
 
           <Card className="animate-fade-up">
-            <CardHeader icon={<MapPin />} title="Practice location" subtitle="In-clinic visits" />
-            <div className="px-5 pb-5 grid md:grid-cols-[1.2fr_1fr] gap-4 items-center">
+            <CardHeader
+              icon={<MapPin />}
+              title={locations.length > 1 ? 'Practice locations' : 'Practice location'}
+              subtitle={locations.length > 1 ? 'Days and times differ by location — pick one to see its slots' : 'In-clinic visits'}
+            />
+            <div className="px-5 pb-5 grid md:grid-cols-[1fr_1.2fr] gap-4 items-start">
               <ProviderMap />
-              <div className="text-[14px] space-y-2">
-                <div className="font-semibold">{p.location}</div>
-                <div className="text-muted text-[13px]">{rule.clinic.room} · Managed by {rule.clinic.managedByNurse}</div>
-                <div className="text-muted text-[13px] flex items-center gap-1.5"><Clock className="size-3.5" />Fixed OPD block: {rule.clinic.daysLabel} · {fmtTime(at(0, rule.clinic.fixedStart))} – {fmtTime(at(0, rule.clinic.fixedEnd))}</div>
-                <Button size="sm" variant="secondary" icon={<MapPin className="size-3.5" />} onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(p.location)}`, '_blank', 'noopener')}>Get directions</Button>
+              <div className="space-y-2.5">
+                {locations.map((l) => {
+                  const w = describeLocation(l, brand)
+                  const sel = l.id === activeLoc.id
+                  return (
+                    <div key={l.id} className={cn('rounded-xl border p-3 text-[13px] space-y-1', sel ? 'border-brand ring-1 ring-brand/30 bg-brand-50/40' : 'border-line')}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[14px] flex items-center gap-1.5 flex-wrap">{w.title}{l.primary && <Badge tone="brand">Main</Badge>}</div>
+                          <div className="text-muted">{l.room}{l.primary ? ` · Managed by ${rule.clinic.managedByNurse}` : ''}</div>
+                        </div>
+                        {locations.length > 1 && (
+                          <Button size="sm" variant={sel ? 'primary' : 'secondary'} onClick={() => chooseLocation(l.id, true)}>{sel ? 'Selected' : 'Book here'}</Button>
+                        )}
+                      </div>
+                      <div className="text-muted flex items-center gap-1.5 tabular-nums"><Clock className="size-3.5 shrink-0" />{hoursLabel(l)}</div>
+                      <button
+                        type="button"
+                        onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(`${w.hospitalName}, ${l.address}`)}`, '_blank', 'noopener')}
+                        className="text-brand font-medium text-[12.5px] hover:underline cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <MapPin className="size-3.5" />{l.address} · Directions
+                      </button>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           </Card>
@@ -156,8 +198,8 @@ export default function PProvider() {
           </Card>
         </div>
 
-        <div ref={bookRef} className="lg:sticky lg:top-32 scroll-mt-24">
-          <BookingCard p={p} />
+        <div ref={bookRef} className="min-w-0 lg:sticky lg:top-32 scroll-mt-24">
+          <BookingCard p={p} locations={locations} loc={activeLoc} onLocation={(lid) => chooseLocation(lid)} />
         </div>
       </div>
     </div>
@@ -200,29 +242,43 @@ const ORDER_WINDOWS: ConsultationOrder['preferredWindow'][] = [
   'Earliest available',
 ]
 
-function BookingCard({ p }: { p: Provider }) {
+/** Visit types this doctor offers at a location. */
+const modesAt = (p: Provider, loc: PracticeLocation) => {
+  const here = p.modes.filter((m) => loc.modes.includes(m))
+  return here.length ? here : loc.modes
+}
+
+/** The first bookable day at a location, preferring `wanted` (from the URL) when it has free times. */
+function pickDay(loc: PracticeLocation, wanted?: number | null) {
+  if (wanted != null && wanted >= 0 && wanted < 14 && slotsAt(loc, wanted).some((x) => x.available)) return wanted
+  return nextOpening(loc)?.day ?? 0
+}
+
+function BookingCard({ p, locations, loc, onLocation }: { p: Provider; locations: PracticeLocation[]; loc: PracticeLocation; onLocation: (id: string) => void }) {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const toast = useToast()
+  const { brand } = useBrand()
   const { member, members } = usePortalMember()
   const ops = useHospitalOps()
   const rule = getDoctorOpsRule(p.id)
+  const where = describeLocation(loc, brand)
+  const modesHere = modesAt(p, loc)
   const nowHHMM = new Date().toTimeString().slice(0, 5)
-  const initialMode = useMemo<Mode>(() => {
-    const m = params.get('mode') as Mode | null
-    return m && p.modes.includes(m) ? m : p.modes[0]
-  }, [params, p.modes])
-  const initialDay = useMemo(() => {
-    const qDay = params.get('day')
-    if (qDay !== null && !Number.isNaN(Number(qDay))) return Math.min(13, Math.max(0, Number(qDay)))
-    const raw = Math.min(13, Math.max(0, Math.round((new Date(new Date(p.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000)))
-    return raw === 0 && nowHHMM >= '17:00' ? 1 : raw
-  }, [params, p.nextSlot, nowHHMM])
 
   const [step, setStep] = useState(() => (params.get('book') === '1' || params.get('slot') ? 1 : 0))
-  const [mode, setMode] = useState<Mode>(initialMode)
-  const [day, setDay] = useState(initialDay)
-  const [slot, setSlot] = useState<string>(() => params.get('slot') ?? '')
+  const [mode, setMode] = useState<Mode>(() => {
+    const m = params.get('mode') as Mode | null
+    return m && modesHere.includes(m) ? m : modesHere[0]
+  })
+  const [day, setDay] = useState(() => {
+    const q = params.get('day')
+    return pickDay(loc, q !== null && q !== '' && !Number.isNaN(Number(q)) ? Number(q) : null)
+  })
+  const [slot, setSlot] = useState<string>(() => {
+    const q = params.get('slot')
+    return q && slotsAt(loc, day).some((x) => x.time === q && x.available) ? q : ''
+  })
   const [preferredWindow, setPreferredWindow] = useState<ConsultationOrder['preferredWindow']>('Afternoon (13:00–16:30)')
   const [extra, setExtra] = useState<Member[]>([])
   const [forId, setForId] = useState(member.id)
@@ -236,6 +292,28 @@ function BookingCard({ p }: { p: Provider }) {
   const fileRef = useRef<HTMLInputElement>(null)
 
   const isOrderMode = rule.slotMode === 'order' && mode !== 'text'
+
+  // Switching location: its own days, times and visit types apply, so start again from the first step.
+  const shownLoc = useRef(loc.id)
+  useEffect(() => {
+    if (shownLoc.current === loc.id) return
+    shownLoc.current = loc.id
+    setDay(pickDay(loc))
+    setSlot('')
+    setStep(0)
+    setMode((m) => (modesAt(p, loc).includes(m) ? m : modesAt(p, loc)[0]))
+  }, [loc, p])
+
+  // Preferred windows that overlap this location's hours on the chosen day.
+  const daySessions = sessionsOn(loc, day)
+  const orderWindows = ORDER_WINDOWS.filter((w) =>
+    w === 'Earliest available' ? true : w.startsWith('Morning') ? daySessions.some((x) => x.start < '12:00') : daySessions.some((x) => x.end > '13:00'),
+  )
+  const orderWindowKey = orderWindows.join('|')
+  useEffect(() => {
+    if (!orderWindowKey.split('|').includes(preferredWindow)) setPreferredWindow(orderWindowKey.split('|')[0] as ConsultationOrder['preferredWindow'])
+  }, [orderWindowKey, preferredWindow])
+
   const stepLabels = useMemo(
     () => ['Visit type', isOrderMode ? 'Preferred window' : 'Date & time', 'Details', 'Review & pay'],
     [isOrderMode],
@@ -246,10 +324,22 @@ function BookingCard({ p }: { p: Provider }) {
 
   const people = [...members, ...extra]
   const who = people.find((m) => m.id === forId) ?? member
-  const slots = useAsync(() => api.slots(p.id, day), [p.id, day])
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ i, iso: at(i, '12:00') })), [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const slots = useAsync(() => api.locationSlots(loc, day, p.id), [loc.id, loc.sessions[0]?.start, loc.sessions[0]?.end, p.id, day])
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const times = slotsAt(loc, i)
+    const now = new Date().toTimeString().slice(0, 5)
+    // Today's session already finished, as opposed to every time being taken.
+    const over = i === 0 && times.length > 0 && times.every((x) => x.time <= now)
+    return { i, iso: at(i, '12:00'), open: times.length > 0, over, free: times.filter((x) => x.available).length }
+  })
 
-  const base = mode === 'text' ? Math.round(p.fee * 0.5) : p.fee
+  // A time picked from a link may already be booked; clear it once the live slots load.
+  useEffect(() => {
+    if (slot && slots.data && !slots.data.some((x) => x.time === slot && x.available)) setSlot('')
+  }, [slots.data, slot])
+
+  const base = locationFee(loc, p.fee, mode)
   const benefit = membershipBenefit(who.id)
   const discount = Math.round((base * benefit.pct) / 100)
   const total = base - discount
@@ -265,8 +355,9 @@ function BookingCard({ p }: { p: Provider }) {
         patientId: pidOf(who),
         patientName: who.name,
         phone: '+977 98010 22841',
-        hospitalId: 'h-meridian',
-        hospitalShort: 'Meridian',
+        hospitalId: loc.hospitalId,
+        hospitalShort: where.hospitalShort,
+        locationId: loc.id,
         providerId: p.id,
         providerName: p.name,
         specialty: p.specialty,
@@ -279,13 +370,13 @@ function BookingCard({ p }: { p: Provider }) {
       })
       return { order }
     }
-    const a = await bookFor({ patientId: pidOf(who), providerId: p.id, start: startIso, duration: MODE_INFO[mode].minutes, mode, reason: reason || (symptoms.length ? symptoms.join(', ') : 'Consultation'), service: mode === 'video' ? 'Video consultation' : 'New consultation', fee: total, paid: pay !== 'clinic' })
+    const a = await bookFor({ patientId: pidOf(who), providerId: p.id, start: startIso, duration: loc.slotMinutes, mode, reason: `${reason || (symptoms.length ? symptoms.join(', ') : 'Consultation')}${loc.campus ? ` · ${loc.campus}` : ''}`, service: mode === 'video' ? 'Video consultation' : 'New consultation', fee: total, paid: pay !== 'clinic' })
     return { appt: a }
   }, {
     success: mode === 'text'
       ? 'Consultation started — the doctor has been notified'
       : isOrderMode
-        ? 'Consultation order placed — call centre will confirm your exact time'
+        ? 'Consultation order placed — the hospital front desk will confirm your exact time'
         : 'Appointment confirmed',
   })
 
@@ -301,7 +392,7 @@ function BookingCard({ p }: { p: Provider }) {
     } finally { setUploading(false) }
   }
 
-  if (done) return <Success p={p} mode={mode} who={who} total={total} done={done} startIso={startIso} leadMinutes={ops.preAlert.leadMinutes} payAtClinic={pay === 'clinic'} onAgain={() => { setDone(null); setStep(0); setSlot(''); setReason(''); setSymptoms([]); setFiles([]) }} onNav={nav} />
+  if (done) return <Success p={p} place={`${where.title} · ${loc.room}`} mode={mode} who={who} total={total} done={done} startIso={startIso} leadMinutes={ops.preAlert.leadMinutes} payAtClinic={pay === 'clinic'} onAgain={() => { setDone(null); setStep(0); setSlot(''); setReason(''); setSymptoms([]); setFiles([]) }} onNav={nav} />
 
   return (
     <Card className="overflow-hidden animate-fade-up">
@@ -331,11 +422,45 @@ function BookingCard({ p }: { p: Provider }) {
         <div className="animate-fade-up">
           {step === 0 && (
             <div className="space-y-2.5">
-              {p.modes.map((m) => (
+              {locations.length > 1 ? (
+                <div className="pb-1">
+                  <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Location</div>
+                  <div className="space-y-1.5" role="radiogroup" aria-label="Practice location">
+                    {locations.map((l) => {
+                      const w = describeLocation(l, brand)
+                      const sel = l.id === loc.id
+                      const next = nextOpening(l)
+                      return (
+                        <button
+                          key={l.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={sel}
+                          onClick={() => onLocation(l.id)}
+                          className={cn('w-full p-2.5 rounded-xl border-2 text-left flex items-start gap-2.5 transition cursor-pointer', sel ? 'border-brand bg-brand-50/60' : 'border-line hover:border-stone-300')}
+                        >
+                          <MapPin className={cn('size-4 mt-0.5 shrink-0', sel ? 'text-brand' : 'text-muted')} />
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-[13.5px] font-semibold leading-tight truncate">{w.title}</span>
+                            <span className="block text-[12px] text-muted truncate tabular-nums">{hoursLabel(l)}</span>
+                          </span>
+                          <span className="text-[11.5px] text-muted shrink-0">{rule.slotMode === 'order' ? 'By order' : next ? fmtDay(at(next.day, '12:00')) : 'Full'}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2 text-[12.5px] text-muted pb-1">
+                  <MapPin className="size-4 text-brand shrink-0 mt-0.5" />
+                  <span><b className="text-ink font-medium">{where.title}</b> · <span className="tabular-nums">{hoursLabel(loc)}</span></span>
+                </div>
+              )}
+              {modesHere.map((m) => (
                 <button key={m} onClick={() => setMode(m)} className={cn('w-full flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition cursor-pointer', mode === m ? 'border-brand bg-brand-50/60' : 'border-line hover:border-stone-300')}>
                   <span className={cn('size-11 rounded-xl grid place-items-center shrink-0 transition', mode === m ? 'bg-brand text-white' : 'bg-stone-100 text-ink/70')}>{MODE_INFO[m].icon}</span>
                   <div className="flex-1 min-w-0"><div className="font-semibold text-[14.5px]">{MODE_INFO[m].label}</div><div className="text-[12.5px] text-muted">{MODE_INFO[m].sub}</div></div>
-                  <div className="text-right"><div className="font-semibold tabular-nums text-[14px]">{money(m === 'text' ? Math.round(p.fee * 0.5) : p.fee)}</div>{MODE_INFO[m].minutes > 0 && <div className="text-[11.5px] text-muted">{MODE_INFO[m].minutes} min</div>}</div>
+                  <div className="text-right"><div className="font-semibold tabular-nums text-[14px]">{money(locationFee(loc, p.fee, m))}</div>{m !== 'text' && <div className="text-[11.5px] text-muted">{loc.slotMinutes} min</div>}</div>
                 </button>
               ))}
               <p className="text-[12px] text-muted pt-2 flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-emerald-600" />Free rescheduling up to 2 hours before your visit.</p>
@@ -362,11 +487,18 @@ function BookingCard({ p }: { p: Provider }) {
                 {days.map((d) => {
                   const dt = new Date(d.iso)
                   const sel = d.i === day
+                  const bookable = d.free > 0
                   return (
-                    <button key={d.i} onClick={() => { setDay(d.i); setSlot('') }} className={cn('snap-start shrink-0 w-14 py-2 rounded-xl border text-center transition cursor-pointer', sel ? 'bg-panel border-panel text-white shadow-pop' : 'border-line hover:border-stone-300')}>
+                    <button
+                      key={d.i}
+                      disabled={!bookable}
+                      title={!d.open ? `Not at ${where.title} on this day` : d.over ? 'Today’s session has ended' : !bookable ? 'No free times left' : undefined}
+                      onClick={() => { setDay(d.i); setSlot('') }}
+                      className={cn('snap-start shrink-0 w-14 py-2 rounded-xl border text-center transition', sel ? 'bg-panel border-panel text-white shadow-pop' : bookable ? 'border-line hover:border-stone-300 cursor-pointer' : 'border-transparent bg-stone-50 text-stone-400 cursor-not-allowed')}
+                    >
                       <div className={cn('text-[11px] font-medium', sel ? 'text-white' : 'text-muted')}>{d.i === 0 ? 'Today' : dt.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
                       <div className="text-[17px] font-semibold tabular-nums">{dt.getDate()}</div>
-                      <div className={cn('mx-auto mt-0.5 size-1 rounded-full', dt.getDay() === 6 ? 'bg-transparent' : sel ? 'bg-brand-200' : 'bg-brand')} />
+                      <div className={cn('text-[10px] font-medium mt-0.5', sel ? 'text-white/70' : bookable ? 'text-emerald-700' : 'text-stone-400')}>{!d.open ? 'Off' : d.over ? 'Closed' : !bookable ? 'Full' : isOrderMode ? 'Clinic' : `${d.free} free`}</div>
                     </button>
                   )
                 })}
@@ -377,16 +509,16 @@ function BookingCard({ p }: { p: Provider }) {
                     <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 text-[12.5px]">
                       <div className="font-semibold text-amber-900 flex items-center gap-1.5">
                         <Headset className="size-4 text-amber-700" />
-                        Visiting specialist · Call-centre coordinated slots
+                        Visiting specialist · Front-desk coordinated slots
                       </div>
                       <p className="mt-1 text-ink/80 leading-relaxed">
-                        {rule.visitingNote ?? `${p.name} sees patients during fixed visiting hours (${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}).`} Place an order for your preferred day and our call-centre team will assign your exact slot.
+                        {loc.primary && rule.visitingNote ? rule.visitingNote : `${p.name} sees patients at ${where.title} ${hoursLabel(loc)}.`} Place an order for your preferred day and the hospital front desk will assign your exact slot.
                       </p>
                     </div>
                     <div>
                       <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Preferred session window</div>
                       <div className="space-y-1.5">
-                        {ORDER_WINDOWS.map((w) => (
+                        {orderWindows.map((w) => (
                           <button
                             key={w}
                             type="button"
@@ -405,10 +537,15 @@ function BookingCard({ p }: { p: Provider }) {
                   </div>
                 ) : slots.loading ? (
                   <div className="grid grid-cols-3 gap-2">{Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-xl" />)}</div>
+                ) : !(slots.data ?? []).some((x) => x.available) ? (
+                  <div className="rounded-xl bg-stone-50 border border-line p-3.5 text-[13px] text-muted">
+                    {(slots.data ?? []).length ? 'All times on this day are taken.' : `${p.name} isn’t at ${where.title} on this day.`} Pick another day{locations.length > 1 ? ' or location' : ''}.
+                  </div>
                 ) : (
                   <>
                     {(['Morning', 'Afternoon'] as const).map((part) => {
                       const s = (slots.data ?? []).filter((x) => (part === 'Morning' ? x.time < '12:00' : x.time >= '12:00'))
+                      if (!s.length) return null
                       return (
                         <div key={part} className="mb-3">
                           <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">{part}</div>
@@ -488,7 +625,7 @@ function BookingCard({ p }: { p: Provider }) {
                   value={mode === 'text' ? 'Starts now · reply in ~2 hrs' : isOrderMode ? `${fmtDay(days[day].iso)} · ${preferredWindow}` : `${fmtDay(startIso)}, ${fmtTime(startIso)}`}
                 />
                 <Row label="Patient" value={`${who.name}${who.relation !== 'Self' ? ` (${who.relation.toLowerCase()})` : ''}`} />
-                {mode === 'in-person' && <Row label="Location" value={p.location} />}
+                {mode !== 'text' && <Row label="Location" value={mode === 'in-person' ? `${where.title} · ${loc.room}` : where.title} />}
               </div>
               <div className="space-y-2 text-[13.5px]">
                 <Row label="Consultation fee" value={money(base)} />
@@ -562,7 +699,7 @@ function AddDependent({ open, onClose, onAdded }: { open: boolean; onClose: () =
 }
 
 // ---------------------------------------------------------------------------
-function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic, onAgain, onNav }: { p: Provider; mode: Mode; who: Member; total: number; done: { appt?: Appointment; consultId?: string; order?: ConsultationOrder }; startIso: string; leadMinutes: number; payAtClinic: boolean; onAgain: () => void; onNav: (to: string) => void }) {
+function Success({ p, place, mode, who, total, done, startIso, leadMinutes, payAtClinic, onAgain, onNav }: { p: Provider; place: string; mode: Mode; who: Member; total: number; done: { appt?: Appointment; consultId?: string; order?: ConsultationOrder }; startIso: string; leadMinutes: number; payAtClinic: boolean; onAgain: () => void; onNav: (to: string) => void }) {
   const text = mode === 'text'
   const order = done.order
   return (
@@ -576,7 +713,7 @@ function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic
         </h2>
         <p className="text-[14px] text-muted mt-1">
           {order
-            ? `Our call-centre desk is slotting your ${MODE_INFO[mode].label.toLowerCase()} with ${p.name}.`
+            ? `The hospital front desk is slotting your ${MODE_INFO[mode].label.toLowerCase()} with ${p.name}.`
             : text
               ? `${p.name} will reply within about 2 hours.`
               : `${MODE_INFO[mode].label} with ${p.name}`}
@@ -586,11 +723,12 @@ function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic
           {order ? (
             <>
               <Row label="Preferred day" value={`${fmtDay(at(order.preferredDayOffset, '12:00'))} · ${order.preferredWindow}`} />
-              <Row label="Slot status" value="Awaiting call-centre assignment" />
+              <Row label="Slot status" value="Awaiting front-desk assignment" />
             </>
           ) : (
             !text && <Row label="When" value={`${fmtDay(startIso)}, ${fmtTime(startIso)}`} />
           )}
+          {!text && <Row label="Location" value={place} />}
           <Row label="Patient" value={who.name} />
           <Row label={payAtClinic ? 'Due at clinic' : 'Paid'} value={money(total)} />
           <Row label="Reference" value={(order?.orderRef ?? done.appt?.id ?? done.consultId ?? '').toUpperCase()} />
@@ -601,7 +739,7 @@ function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic
             <BellRing className="size-4 shrink-0 mt-0.5" />
             <span>
               {order
-                ? `Call-centre coordinator will SMS & WhatsApp your exact time slot shortly, plus a ${leadMinutes}-minute pre-visit alert before your session.`
+                ? `The front desk will SMS & WhatsApp your exact time slot shortly, plus a ${leadMinutes}-minute pre-visit alert before your session.`
                 : `${mode === 'video' ? 'Join link sent via SMS & WhatsApp' : 'Confirmation & directions sent via SMS & WhatsApp'} to ${who.relation === 'Self' ? 'your phone' : `you and ${who.name.split(' ')[0]}`}. Pre-visit alert set for ${leadMinutes} minutes before.`}
             </span>
           </div>
@@ -613,7 +751,7 @@ function Success({ p, mode, who, total, done, startIso, leadMinutes, payAtClinic
           ) : (
             <>
               {!order && (
-                <Button size="lg" variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => addToCalendar({ title: `${MODE_INFO[mode].label} — ${p.name}`, start: startIso, minutes: MODE_INFO[mode].minutes, location: mode === 'video' ? 'Meridian app · video visit' : p.location })}>Add to calendar</Button>
+                <Button size="lg" variant="secondary" icon={<CalendarPlus className="size-4" />} onClick={() => addToCalendar({ title: `${MODE_INFO[mode].label} — ${p.name}`, start: startIso, minutes: MODE_INFO[mode].minutes, location: mode === 'video' ? 'Meridian app · video visit' : place })}>Add to calendar</Button>
               )}
               <Button size="lg" onClick={() => onNav('/portal/appointments')} icon={<CalendarCheck className="size-4" />}>
                 {order ? 'Track order in My Appointments' : 'View my appointments'}

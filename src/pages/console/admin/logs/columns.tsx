@@ -99,18 +99,6 @@ const COLS: Record<LogSource | 'all', Col[]> = {
     { h: 'Clinician outcome', c: (e) => e.source === 'ai' && <SubStatus v={e.d.outcome} /> },
     { h: 'Content', c: () => <Badge tone="neutral">Redacted</Badge> },
   ],
-  telephony: [
-    time,
-    { h: 'Call', c: (e) => e.source === 'telephony' && <div className="whitespace-nowrap"><div className="text-[13px] font-medium">{e.d.direction === 'inbound' ? '↙ Inbound' : '↗ Outbound'} · {mono(e.d.caller, 'text-muted')}</div><div className="text-[11.5px] text-muted">DID {e.d.did}</div></div> },
-    { h: 'IVR path', c: (e) => e.source === 'telephony' && <span className="text-[12.5px] text-muted whitespace-nowrap">{e.d.ivrPath}</span> },
-    { h: 'Queue · wait', c: (e) => e.source === 'telephony' && <div className="whitespace-nowrap"><div className="text-[13px]">{e.d.queue}</div><div className={cn('text-[11.5px] tabular-nums', e.d.wait > 90 ? 'text-rose-700' : e.d.wait > 45 ? 'text-amber-700' : 'text-muted')}>{e.d.wait}s wait</div></div> },
-    { h: 'Agent · talk', c: (e) => e.source === 'telephony' && (e.d.agent ? <div className="whitespace-nowrap"><div className="text-[13px]">{e.d.agent}</div><div className="text-[11.5px] text-muted tabular-nums">{Math.floor(e.d.talk / 60)}m {String(e.d.talk % 60).padStart(2, '0')}s</div></div> : <span className="text-muted">—</span>) },
-    { h: 'Disposition', c: (e) => e.source === 'telephony' && <span className="text-[12.5px] whitespace-nowrap">{e.d.disposition}</span> },
-    { h: 'SIP', c: (e) => e.source === 'telephony' && <SubStatus v={`${e.d.sip}`} /> },
-    { h: 'MOS', c: (e) => e.source === 'telephony' && (e.d.mos ? <span className={cn('tabular-nums text-[13px] font-medium', e.d.mos < 3 ? 'text-rose-700' : e.d.mos < 3.6 ? 'text-amber-700' : 'text-emerald-700')}>{e.d.mos.toFixed(1)}</span> : <span className="text-muted">—</span>) },
-    { h: 'Carrier', c: (e) => e.source === 'telephony' && <span className="text-[12.5px] text-muted whitespace-nowrap">{e.d.carrier}</span> },
-    { h: 'Recording', c: (e) => e.source === 'telephony' && (e.d.recordingId ? mono(e.d.recordingId, 'text-muted') : <span className="text-muted">—</span>) },
-  ],
 }
 export const hospitalCol = (name: (id: string) => string): Col => ({ h: 'Hospital', c: (e) => <span className="text-[12.5px] whitespace-nowrap">{name(e.tenant)}</span> })
 export const columnsFor = (s: LogSource | 'all', hospital?: Col) => (hospital ? [COLS[s][0], hospital, ...COLS[s].slice(1)] : COLS[s])

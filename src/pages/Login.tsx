@@ -26,14 +26,13 @@ const ROLE_GROUPS: Record<RoleTab, { label: string; roles: Role[] }> = {
   },
   network: {
     label: 'Network',
-    roles: ['operator', 'callcentre', 'superadmin'],
+    roles: ['operator', 'superadmin'],
   },
 }
 
 const ROLE_LABEL: Record<Role, string> = {
   superadmin: 'Vendor super-admin',
   operator: 'Network operator (SOH)',
-  callcentre: 'Contact-centre agent',
   management: 'Hospital CEO / leadership',
   provider: 'Clinician / Cardiologist',
   admin: 'Practice administrator',
@@ -105,7 +104,7 @@ export default function Login() {
 
   useEffect(() => { setOtp(['', '', '', '', '', '']) }, [step])
 
-  const isStaff = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge'].includes(selected)
+  const isStaff = ['superadmin', 'operator', 'management', 'provider', 'admin', 'team', 'concierge'].includes(selected)
 
   return (
     <div className="min-h-full grid lg:grid-cols-[1fr_1.05fr] bg-surface">

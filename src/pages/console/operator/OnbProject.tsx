@@ -136,7 +136,7 @@ export default function OnbProject({ project: p, onBack, onChange }: { project: 
         footer={<><Button variant="secondary" onClick={() => setGate(false)}>Close</Button>{gateOk ? <Button icon={<Rocket className="size-4" />} onClick={() => setConfirm(true)}>Proceed to go-live</Button> : <Button disabled icon={<Lock className="size-4" />}>Gate closed — {checks.filter((c) => !c.ok).length} checks failing</Button>}</>}>
         <div className={cn('rounded-xl p-3.5 mb-4 flex gap-3 text-[13.5px]', gateOk ? 'bg-emerald-50 ring-1 ring-emerald-200 text-emerald-900' : 'bg-rose-50 ring-1 ring-rose-200 text-rose-900')}>
           {gateOk ? <CheckCircle2 className="size-5 shrink-0" /> : <ShieldAlert className="size-5 shrink-0" />}
-          <div>{gateOk ? 'All readiness checks pass. Go-live will switch on online booking, patient notifications and the call-centre DID routing.' : 'Go-live is refused while critical items are open. Close them or get them re-classified by the hospital sponsor and SOH Head of Onboarding.'}</div>
+          <div>{gateOk ? 'All readiness checks pass. Go-live will switch on online booking, patient notifications and payment collection.' : 'Go-live is refused while critical items are open. Close them or get them re-classified by the hospital sponsor and SOH Head of Onboarding.'}</div>
         </div>
         <div className="space-y-2 mb-5">
           {checks.map((c) => (
@@ -160,7 +160,7 @@ export default function OnbProject({ project: p, onBack, onChange }: { project: 
       </Modal>
       <ConfirmTyped open={confirm} onClose={() => setConfirm(false)} danger={false} loading={going} onConfirm={goLive}
         title={`Go live: ${h.short}`} phrase={`GO LIVE ${h.short.split(' ')[0].toUpperCase()}`} cta="Go live now"
-        body={<>This switches on online booking and patient notifications for <b>{h.name}</b>, routes {('did' in h ? (h as { did: string }).did : 'the hospital DID')} to the SOH contact centre, starts 30-day hypercare and starts subscription billing.</>} />
+        body={<>This switches on online booking and patient notifications for <b>{h.name}</b>, starts 30-day hypercare and starts subscription billing.</>} />
     </>
   )
 }
@@ -342,9 +342,9 @@ function Training({ p, onChange }: { p: Project; onChange: (p: Project) => void 
       <Modal open={open} onClose={() => setOpen(false)} title="Schedule training session" footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button loading={busy} onClick={add}>Schedule & invite</Button></>}>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Title" className="sm:col-span-2"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
-          <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['Doctors', 'Nurses & front desk', 'Finance & admin', 'Super users', 'Call-centre agents (SOH)'].map((r) => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['Doctors', 'Nurses & front desk', 'Finance & admin', 'Super users'].map((r) => <option key={r}>{r}</option>)}</Select></Field>
           <Field label="Date"><Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label="Trainer"><Select value={f.trainer} onChange={(e) => setF({ ...f, trainer: e.target.value })}>{['Bikash Rai', 'Pooja Adhikari', 'Manish Karki', p.pm].filter((v, i, a) => a.indexOf(v) === i).map((r) => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Trainer"><Select value={f.trainer} onChange={(e) => setF({ ...f, trainer: e.target.value })}>{['Bikash Rai', 'Pooja Adhikari', p.pm].filter((v, i, a) => a.indexOf(v) === i).map((r) => <option key={r}>{r}</option>)}</Select></Field>
           <Field label="Mode"><Select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as TrainingSession['mode'] })}><option>Remote</option><option>On-site</option></Select></Field>
           <Field label="Invitees"><Input type="number" min={1} value={f.invited} onChange={(e) => setF({ ...f, invited: Math.max(1, Number(e.target.value) || 1) })} /></Field>
         </div>
@@ -445,7 +445,7 @@ function Docs({ p }: { p: Project }) {
     DPA: ['1. Roles: hospital = controller, SOH = processor, Arclight = sub-processor', '2. Categories of data & patients', '3. Security measures (Annex II)', '4. Sub-processors (AWS ap-south-1 / me-central-1)', '5. Breach notification within 48 h', '6. Data subject requests', '7. Return & deletion at exit'],
     BAA: ['1. Permitted uses of PHI', '2. Safeguards', '3. Reporting of breaches', '4. Subcontractors'],
     'Interface spec': ['1. Message types: ADT^A04, ADT^A08, ORU^R01, SIU^S12', '2. Transport: MLLP over site-to-site VPN', '3. Patient identifiers: PID-3 MRN, PID-19 national ID', '4. Error handling & ACK codes', '5. Test scripts & sample messages'],
-    Runbook: ['T-7: freeze configuration', 'T-1: final migration delta', 'T-0 06:00: switch on booking', 'T-0 08:00: call-centre DID routing', 'Rollback criteria & steps'],
+    Runbook: ['T-7: freeze configuration', 'T-1: final migration delta', 'T-0 06:00: switch on booking', 'T-0 08:00: patient notifications on', 'Rollback criteria & steps'],
     'Sign-off': ['Readiness checklist', 'Open items accepted by hospital', 'Signatures'],
     SOW: ['Scope', 'Deliverables', 'Milestones & setup fee schedule (40/40/20)', 'Responsibilities matrix (RACI)'],
     Training: ['Doctors', 'Nurses', 'Front desk', 'Finance', 'Super users'],

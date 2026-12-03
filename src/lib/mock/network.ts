@@ -1,5 +1,5 @@
 // The hospital network that Second Option Health (the operator) runs on the platform.
-// Shared reference list: every network-level screen (vendor, operator, call centre)
+// Shared reference list: every network-level screen (vendor, operator, management)
 // uses these ids and names so the story stays consistent across roles.
 
 export type NetworkHospital = {

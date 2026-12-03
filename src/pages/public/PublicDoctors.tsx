@@ -11,12 +11,12 @@ import { isStaff, useBrand, useSession } from '../../lib/hooks'
 import { at, DEPARTMENTS, type Mode } from '../../lib/data'
 import { cn, fmtDay, fmtTime, money } from '../../lib/utils'
 import {
-  getLiveSlotTimes,
   getVisiblePublicDoctors,
   usePublicDirectory,
   type PublicDoctor,
 } from '../../lib/mock/publicDirectory'
-import { getDoctorOpsRule, useHospitalOps } from '../../lib/mock/hospitalOps'
+import { bookableLocationsFor, getDoctorOpsRule, useHospitalOps } from '../../lib/mock/hospitalOps'
+import { describeLocation, hoursLabel, nextOpening, slotsAt, type BrandNames, type PracticeLocation } from '../../lib/mock/practiceLocations'
 
 const MODE_META: Record<Mode, { label: string; icon: ReactNode }> = {
   video: { label: 'Video', icon: <Video className="size-3.5" /> },
@@ -157,24 +157,38 @@ export function PublicHeader({
   )
 }
 
-function quickOpenSlots(d: PublicDoctor): { dayOffset: number; dayLabel: string; times: string[] } {
-  const rawDay = Math.min(
-    13,
-    Math.max(
-      0,
-      Math.round(
-        (new Date(new Date(d.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) /
-          86400000,
-      ),
-    ),
-  )
-  for (let off = rawDay; off <= Math.min(13, rawDay + 2); off++) {
-    const open = getLiveSlotTimes(off).filter((s) => s.available).map((s) => s.time)
-    if (open.length > 0) {
-      return { dayOffset: off, dayLabel: fmtDay(at(off, '12:00')), times: open.slice(0, 3) }
-    }
-  }
-  return { dayOffset: 1, dayLabel: 'Tomorrow', times: ['09:30', '10:00', '11:00'] }
+/** A doctor's locations as listed in this directory (a hospital's own site lists only its campuses). */
+function directoryLocations(d: PublicDoctor, scope: Scope): PracticeLocation[] {
+  const own = bookableLocationsFor(d.id, scope)
+  return own.length ? own : bookableLocationsFor(d.id)
+}
+
+/** Whether a location is booked by order through the home hospital's front desk rather than by slot. */
+const isOrderAt = (d: PublicDoctor, l: PracticeLocation) => getDoctorOpsRule(d.id).slotMode === 'order' && l.hospitalId === d.hospitalId
+
+/** The next open times at one location: the first day with free slots, up to three times. */
+function quickOpenSlots(l: PracticeLocation): { dayOffset: number; dayLabel: string; times: string[] } | null {
+  const next = nextOpening(l)
+  if (!next) return null
+  const times = slotsAt(l, next.day).filter((s) => s.available).map((s) => s.time).slice(0, 3)
+  return { dayOffset: next.day, dayLabel: fmtDay(at(next.day, '12:00')), times }
+}
+
+/** Minutes from the start of today to the doctor's earliest open slot at any slot-booked location. */
+function soonest(d: PublicDoctor, scope: Scope) {
+  const opens = directoryLocations(d, scope)
+    .filter((l) => !isOrderAt(d, l))
+    .map((l) => nextOpening(l))
+    .filter((x): x is { day: number; time: string } => !!x)
+    .map((x) => x.day * 1440 + Number(x.time.slice(0, 2)) * 60 + Number(x.time.slice(3)))
+  return opens.length ? Math.min(...opens) : Infinity
+}
+
+/** Does a location match the hospital and city filters? */
+function locationMatches(l: PracticeLocation, hospital: string, city: string, brand: BrandNames) {
+  if (hospital && l.hospitalId !== hospital) return false
+  if (city && describeLocation(l, brand).city !== city) return false
+  return true
 }
 
 export default function PublicDoctors() {
@@ -182,7 +196,7 @@ export default function PublicDoctors() {
   const { brand } = useBrand()
   const [params, setParams] = useSearchParams()
   const store = usePublicDirectory()
-  useHospitalOps()
+  const ops = useHospitalOps()
 
   const scope: Scope = params.get('scope') === 'tenant' ? 'tenant' : 'network'
   const setScope = (s: Scope) => {
@@ -211,26 +225,40 @@ export default function PublicDoctors() {
     [scope, brand, store],
   )
 
+  // Every hospital and city a listed doctor practises at — including visiting clinics.
   const hospitals = useMemo(() => {
     const m = new Map<string, { id: string; name: string; city: string }>()
-    visible.forEach((d) => m.set(d.hospitalId, { id: d.hospitalId, name: d.hospitalName, city: d.hospitalCity }))
-    return Array.from(m.values())
-  }, [visible])
+    visible.forEach((d) =>
+      directoryLocations(d, scope).forEach((l) => {
+        const w = describeLocation(l, brand)
+        if (!m.has(l.hospitalId)) m.set(l.hospitalId, { id: l.hospitalId, name: w.hospitalName, city: w.city })
+      }),
+    )
+    return Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, scope, brand, ops])
 
-  const cities = useMemo(() => Array.from(new Set(visible.map((d) => d.hospitalCity))).sort(), [visible])
+  const cities = useMemo(
+    () => Array.from(new Set(visible.flatMap((d) => directoryLocations(d, scope).map((l) => describeLocation(l, brand).city)))).sort(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible, scope, brand, ops],
+  )
   const languages = useMemo(() => Array.from(new Set(visible.flatMap((d) => d.languages))).sort(), [visible])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const feeBand = FEES.find((x) => x.id === fee)!
     const list = visible.filter((d) => {
-      if (q && !(d.name + ' ' + d.specialty + ' ' + d.department + ' ' + d.hospitalName + ' ' + d.hospitalCity).toLowerCase().includes(q)) return false
+      const locs = directoryLocations(d, scope)
+      const where = locs.map((l) => { const w = describeLocation(l, brand); return `${w.title} ${w.hospitalName} ${w.city}` }).join(' ')
+      if (q && !(d.name + ' ' + d.specialty + ' ' + d.department + ' ' + d.hospitalName + ' ' + d.hospitalCity + ' ' + where).toLowerCase().includes(q)) return false
       if (dept && d.department !== dept) return false
-      if (scope === 'network' && hospital && d.hospitalId !== hospital) return false
-      if (city && d.hospitalCity !== city) return false
-      if (mode && !d.modes.includes(mode)) return false
+      // A doctor matches a hospital or city if any of their practice locations is there.
+      const matching = locs.filter((l) => locationMatches(l, scope === 'network' ? hospital : '', city, brand))
+      if (!matching.length) return false
+      if (mode && !matching.some((l) => l.modes.includes(mode))) return false
       if (lang && !d.languages.includes(lang)) return false
-      if (today && quickOpenSlots(d).dayLabel !== 'Today') return false
+      if (today && !matching.some((l) => !isOrderAt(d, l) && quickOpenSlots(l)?.dayOffset === 0)) return false
       if (d.fee < feeBand.min || d.fee > feeBand.max) return false
       return true
     })
@@ -241,12 +269,13 @@ export default function PublicDoctors() {
         : sort === 'fee'
           ? a.fee - b.fee
           : sort === 'soonest'
-            ? a.nextSlot.localeCompare(b.nextSlot)
+            ? soonest(a, scope) - soonest(b, scope)
             : sort === 'experience'
               ? b.years - a.years
               : Number(b.online) - Number(a.online) || b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews),
     )
-  }, [visible, search, dept, scope, hospital, city, mode, lang, today, fee, sort])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, search, dept, scope, hospital, city, mode, lang, today, fee, sort, brand, ops])
 
   const clearAll = () => {
     setSearch('')
@@ -527,12 +556,16 @@ export default function PublicDoctors() {
                       key={doc.id}
                       doc={doc}
                       i={i}
+                      locations={directoryLocations(doc, scope)}
+                      hospitalFilter={scope === 'network' ? hospital : ''}
+                      cityFilter={city}
+                      todayOnly={today}
                       showHospital={scope === 'network'}
                       showFee={!doc.isPrimaryTenant || store.tenantConfig.showFeesPublicly}
                       activeMode={mode || undefined}
                       onView={() => nav(`/doctors/${doc.id}${scope === 'tenant' ? '?scope=tenant' : ''}`)}
-                      onBook={(dayOffset, slotTime) => {
-                        const q = new URLSearchParams({ book: '1' })
+                      onBook={(locId, dayOffset, slotTime) => {
+                        const q = new URLSearchParams({ book: '1', loc: locId })
                         if (scope === 'tenant') q.set('scope', 'tenant')
                         if (mode) q.set('mode', mode)
                         if (dayOffset !== undefined) q.set('day', String(dayOffset))
@@ -583,6 +616,10 @@ export default function PublicDoctors() {
 function PublicDoctorCard({
   doc,
   i,
+  locations,
+  hospitalFilter,
+  cityFilter,
+  todayOnly,
   showHospital,
   showFee,
   activeMode,
@@ -591,17 +628,34 @@ function PublicDoctorCard({
 }: {
   doc: PublicDoctor
   i: number
+  locations: PracticeLocation[]
+  hospitalFilter: string
+  cityFilter: string
+  todayOnly: boolean
   showHospital: boolean
   showFee: boolean
   activeMode?: Mode
   onView: () => void
-  onBook: (dayOffset?: number, slotTime?: string) => void
+  onBook: (locationId: string, dayOffset?: number, slotTime?: string) => void
 }) {
-  const qs = quickOpenSlots(doc)
+  const { brand } = useBrand()
   const rule = getDoctorOpsRule(doc.id)
-  const isOrderMode = rule.slotMode === 'order'
+  // The location this card offers times for: the first one matching the filters
+  // (open today, when that filter is on), otherwise the doctor's main location.
+  const matching = locations.filter(
+    (l) => locationMatches(l, hospitalFilter, cityFilter, brand) && (!activeMode || l.modes.includes(activeMode)),
+  )
+  const focus =
+    (todayOnly ? matching.find((l) => !isOrderAt(doc, l) && quickOpenSlots(l)?.dayOffset === 0) : undefined) ??
+    matching[0] ??
+    locations[0]
+  const focusName = describeLocation(focus, brand).title
+  const others = locations.filter((l) => l.id !== focus.id)
+  const isOrderMode = isOrderAt(doc, focus)
+  const qs = isOrderMode ? null : quickOpenSlots(focus)
+  const fee = focus.fee ?? doc.fee
   return (
-    <Card className="p-5 flex flex-col hover:shadow-pop transition animate-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+    <Card className="p-5 min-w-0 flex flex-col hover:shadow-pop transition animate-fade-up" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
       {showHospital && (
         <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-line/70 text-[12px]">
           <span className="inline-flex items-center gap-2 min-w-0 font-medium text-ink/85 truncate">
@@ -655,10 +709,18 @@ function PublicDoctorCard({
         </div>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between gap-2 text-[12.5px] text-muted">
-        <span className="inline-flex items-center gap-1.5 truncate">
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-muted">
+        <span
+          className="inline-flex items-center gap-1.5 min-w-0"
+          title={locations.map((l) => `${describeLocation(l, brand).title} — ${hoursLabel(l)}`).join('\n')}
+        >
           <Building2 className="size-3.5 shrink-0" />
-          {doc.location}
+          <span className="truncate">{focusName}</span>
+          {others.length > 0 && (
+            <span className="shrink-0 h-5 px-1.5 rounded-md bg-brand-50 text-brand-700 text-[11px] font-medium inline-flex items-center">
+              +{others.length} {others.length === 1 ? 'location' : 'locations'}
+            </span>
+          )}
         </span>
         <div className="flex items-center gap-1 shrink-0">
           {doc.modes.map((m) => (
@@ -682,22 +744,31 @@ function PublicDoctorCard({
             <div className="flex items-center justify-between gap-2 text-[11.5px]">
               <span className="inline-flex items-center gap-1.5 font-semibold text-amber-900">
                 <Headset className="size-3.5 text-amber-700" />
-                Visiting specialist · Call-centre slotted
+                Visiting specialist · Front-desk slotted
               </span>
               <Badge tone="warning">Order mode</Badge>
             </div>
             <div className="mt-1 text-[12px] text-ink/80 leading-snug">
-              {rule.visitingNote ?? `${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}`}
+              {focus.primary && rule.visitingNote ? rule.visitingNote : `${focusName} · ${hoursLabel(focus)}`}
             </div>
+          </div>
+        ) : !qs ? (
+          <div className="mt-3.5 rounded-xl bg-stone-50 border border-line px-3 py-2.5 text-[12px] text-muted flex items-center justify-between gap-2">
+            <span>No free times at {focusName} in the next 2 weeks</span>
+            {others.length > 0 && (
+              <button type="button" onClick={onView} className="text-brand font-medium hover:underline cursor-pointer shrink-0">
+                Other locations →
+              </button>
+            )}
           </div>
         ) : (
           <div className="mt-3.5 rounded-xl bg-stone-50/80 border border-line/70 px-3 py-2.5">
-            <div className="flex items-center justify-between text-[11.5px] mb-1.5">
-              <span className="text-muted">
-                Open guest slots ·{' '}
+            <div className="flex items-center justify-between gap-2 text-[11.5px] mb-1.5">
+              <span className="text-muted min-w-0 truncate">
                 <b className={cn('font-semibold', qs.dayLabel === 'Today' ? 'text-emerald-700' : 'text-ink')}>{qs.dayLabel}</b>
+                {' '}at {focusName}
               </span>
-              <button type="button" onClick={() => onBook(qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer">
+              <button type="button" onClick={() => onBook(focus.id, qs.dayOffset)} className="text-brand font-medium hover:underline cursor-pointer shrink-0">
                 More times →
               </button>
             </div>
@@ -706,7 +777,7 @@ function PublicDoctorCard({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => onBook(qs.dayOffset, t)}
+                  onClick={() => onBook(focus.id, qs.dayOffset, t)}
                   className="h-7.5 px-2.5 rounded-lg bg-surface border border-line text-[12px] font-medium tabular-nums text-ink hover:border-brand hover:text-brand hover:bg-brand-50/40 transition cursor-pointer"
                 >
                   {fmtTime(at(0, t))}
@@ -727,7 +798,7 @@ function PublicDoctorCard({
         <div className="mr-auto">
           <div className="text-[11px] text-muted">Consult fee</div>
           <div className="text-[14px] font-semibold tabular-nums">
-            {showFee ? money(doc.fee) : <span className="text-[12.5px] font-medium text-muted">Sign in to view</span>}
+            {showFee ? money(fee) : <span className="text-[12.5px] font-medium text-muted">Sign in to view</span>}
           </div>
         </div>
         <Button size="sm" variant="secondary" onClick={onView}>
@@ -735,11 +806,11 @@ function PublicDoctorCard({
         </Button>
         {doc.guestBookingEnabled && (
           isOrderMode ? (
-            <Button size="sm" icon={<Headset className="size-3.5" />} onClick={() => onBook(qs.dayOffset)}>
+            <Button size="sm" icon={<Headset className="size-3.5" />} onClick={() => onBook(focus.id)}>
               Place order
             </Button>
           ) : (
-            <Button size="sm" icon={<CalendarCheck className="size-3.5" />} onClick={() => onBook(qs.dayOffset, qs.times[0])}>
+            <Button size="sm" icon={<CalendarCheck className="size-3.5" />} disabled={!qs} onClick={() => qs && onBook(focus.id, qs.dayOffset, qs.times[0])}>
               Book slot
             </Button>
           )

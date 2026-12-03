@@ -12,14 +12,22 @@ import { addToCalendar, providerReviews, ratingBreakdown } from '../../lib/mock/
 import { cn, fmtDate, fmtDay, fmtTime, money } from '../../lib/utils'
 import {
   bookGuestAppointment,
-  getLiveSlotTimes,
   getPublicDoctorById,
   updateProviderPublicSettings,
   usePublicDirectory,
   type GuestBookingRecord,
   type PublicDoctor,
 } from '../../lib/mock/publicDirectory'
-import { getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
+import { bookableLocationsFor, getDoctorOpsRule, placeConsultationOrder, useHospitalOps, type ConsultationOrder } from '../../lib/mock/hospitalOps'
+import {
+  describeLocation,
+  hoursLabel,
+  locationFee,
+  nextOpening,
+  sessionsOn,
+  slotsAt,
+  type PracticeLocation,
+} from '../../lib/mock/practiceLocations'
 import { PublicHeader } from './PublicDoctors'
 
 const MODE_INFO: Record<Mode, { label: string; sub: string; icon: ReactNode; minutes: number }> = {
@@ -41,13 +49,25 @@ const STEPS = ['Visit & slot', 'Guest verify', 'Confirm']
 export default function PublicDoctorProfile() {
   const { id = 'p1' } = useParams()
   const nav = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const { brand } = useBrand()
   const { role } = useSession()
   const toast = useToast()
   const store = usePublicDirectory()
   useHospitalOps()
   const bookRef = useRef<HTMLDivElement>(null)
+
+  // The chosen practice location lives in the URL (?loc=) so a link opens the same clinic.
+  const chooseLocation = (locId: string, scrollToBooking = false) => {
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set('loc', locId)
+      next.delete('slot')
+      next.delete('day')
+      return next
+    }, { replace: true })
+    if (scrollToBooking) setTimeout(() => bookRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   const scope = params.get('scope') === 'tenant' ? 'tenant' : 'network'
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,6 +102,11 @@ export default function PublicDoctorProfile() {
   const showFee = !doc.isPrimaryTenant || store.tenantConfig.showFeesPublicly
   const breakdown = ratingBreakdown(doc.rating)
   const rule = getDoctorOpsRule(doc.id)
+  // On a hospital's own site only its campuses are listed; fall back to all if it has none.
+  const locations = bookableLocationsFor(doc.id, scope).length ? bookableLocationsFor(doc.id, scope) : bookableLocationsFor(doc.id)
+  const activeLoc = locations.find((l) => l.id === params.get('loc')) ?? locations[0]
+  const hospitalCount = new Set(locations.map((l) => l.hospitalId)).size
+  const feesVary = locations.some((l) => l.fee !== undefined && l.fee !== doc.fee)
 
   if (!isVisibleToGuest) {
     return (
@@ -184,9 +209,40 @@ export default function PublicDoctorProfile() {
                   {doc.online && <Badge tone="success" dot>Online for video</Badge>}
                   <Badge tone="brand"><Building2 className="size-3" />{doc.department}</Badge>
                   <Badge><Globe className="size-3" />{doc.languages.join(' · ')}</Badge>
-                  <Badge><MapPin className="size-3" />{doc.location}</Badge>
-                  {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Order mode · Call-centre slotted</Badge>}
+                  <Badge>
+                    <MapPin className="size-3" />
+                    {locations.length > 1
+                      ? `${locations.length} practice locations${hospitalCount > 1 ? ` · ${hospitalCount} hospitals` : ''}`
+                      : describeLocation(locations[0], brand).title}
+                  </Badge>
+                  {rule.slotMode === 'order' && <Badge tone="warning"><Headset className="size-3" />Order mode · Front-desk slotted</Badge>}
                 </div>
+              </div>
+            </Card>
+
+            {/* Practice locations */}
+            <Card className="animate-fade-up">
+              <CardHeader
+                icon={<MapPin />}
+                title="Practice locations"
+                subtitle={
+                  locations.length > 1
+                    ? `Sees patients at ${locations.length} locations${hospitalCount > 1 ? ` across ${hospitalCount} hospitals` : ''}. Days, times and fees differ by location.`
+                    : 'Where this doctor sees patients'
+                }
+              />
+              <div className="px-5 pb-5 grid sm:grid-cols-2 gap-3">
+                {locations.map((l) => (
+                  <PracticeLocationCard
+                    key={l.id}
+                    loc={l}
+                    doc={doc}
+                    showFee={showFee}
+                    selected={l.id === activeLoc.id}
+                    orderMode={rule.slotMode === 'order' && l.hospitalId === doc.hospitalId}
+                    onBook={() => chooseLocation(l.id, true)}
+                  />
+                ))}
               </div>
             </Card>
 
@@ -227,11 +283,16 @@ export default function PublicDoctorProfile() {
                         {MODE_INFO[m].icon}
                         <span>{MODE_INFO[m].label}</span>
                         <span className="ml-auto tabular-nums text-muted font-medium">
-                          {showFee ? money(m === 'text' ? Math.round(doc.fee * 0.5) : doc.fee) : 'Sign in for fee'}
+                          {showFee ? money(locationFee(undefined, doc.fee, m)) : 'Sign in for fee'}
                         </span>
                       </div>
                     ))}
                   </div>
+                  {showFee && feesVary && (
+                    <p className="mt-2 text-[12px] text-muted">
+                      Standard fees at {describeLocation(locations[0], brand).title}. Visiting-clinic fees are shown under Practice locations.
+                    </p>
+                  )}
                 </div>
               </div>
             </Card>
@@ -296,8 +357,14 @@ export default function PublicDoctorProfile() {
           </div>
 
           {/* Right column: Guest Self-Booking */}
-          <div ref={bookRef} className="lg:sticky lg:top-24 scroll-mt-24">
-            <GuestBookingCard doc={doc} showFee={showFee} />
+          <div ref={bookRef} className="min-w-0 lg:sticky lg:top-24 scroll-mt-24">
+            <GuestBookingCard
+              doc={doc}
+              showFee={showFee}
+              locations={locations}
+              loc={activeLoc}
+              onLocation={(id) => chooseLocation(id)}
+            />
           </div>
         </div>
       </main>
@@ -317,47 +384,154 @@ function HeroStat({ icon, value, label }: { icon: ReactNode; value: string; labe
   )
 }
 
+function PracticeLocationCard({
+  loc,
+  doc,
+  showFee,
+  selected,
+  orderMode,
+  onBook,
+}: {
+  loc: PracticeLocation
+  doc: PublicDoctor
+  showFee: boolean
+  selected: boolean
+  orderMode: boolean
+  onBook: () => void
+}) {
+  const { brand } = useBrand()
+  const where = describeLocation(loc, brand)
+  const next = nextOpening(loc)
+  return (
+    <div
+      className={cn(
+        'rounded-xl border p-3.5 flex flex-col gap-2.5 transition-colors',
+        selected ? 'border-brand ring-1 ring-brand/30 bg-brand-50/40' : 'border-line',
+      )}
+    >
+      <div className="flex items-start gap-2.5">
+        <HospitalMark
+          id={loc.hospitalId}
+          brandColor={loc.hospitalId === 'h-meridian' ? brand.color : where.brandColor ?? brand.color}
+          shortName={where.hospitalShort}
+          size={32}
+          rounded="md"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[14px] font-semibold leading-tight">{where.title}</span>
+            {loc.primary && <Badge tone="brand">Main</Badge>}
+          </div>
+          <div className="text-[12px] text-muted mt-0.5">{loc.address}</div>
+        </div>
+      </div>
+
+      <div className="space-y-1 text-[12.5px]">
+        <div className="flex items-start gap-1.5 text-ink/85">
+          <Building2 className="size-3.5 mt-0.5 shrink-0 text-muted" />
+          <span>{loc.room}</span>
+        </div>
+        {loc.sessions.map((x, i) => (
+          <div key={i} className="flex items-start gap-1.5 text-ink/85">
+            <Clock className="size-3.5 mt-0.5 shrink-0 text-muted" />
+            <span className="tabular-nums">{hoursLabel({ ...loc, sessions: [x] })}</span>
+          </div>
+        ))}
+        {loc.note && <div className="text-[12px] text-muted pl-5">{loc.note}</div>}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {doc.modes.filter((m) => loc.modes.includes(m)).map((m) => (
+          <Badge key={m}>
+            {m === 'video' ? <Video className="size-3" /> : m === 'text' ? <MessageSquareText className="size-3" /> : <MapPin className="size-3" />}
+            {m === 'video' ? 'Video' : m === 'text' ? 'Text' : 'In person'}
+          </Badge>
+        ))}
+        {showFee && <span className="ml-auto text-[13px] font-semibold tabular-nums">{money(locationFee(loc, doc.fee))}</span>}
+      </div>
+
+      <div className="mt-auto pt-2.5 border-t border-line flex items-center justify-between gap-2">
+        <span className="text-[12px] text-muted min-w-0">
+          {orderMode
+            ? 'Front desk assigns your time'
+            : next
+              ? <>Next: <b className="text-ink font-medium">{fmtDay(at(next.day, '12:00'))}, {fmtTime(at(next.day, next.time))}</b></>
+              : 'Fully booked for 2 weeks'}
+        </span>
+        <Button size="sm" variant={selected ? 'primary' : 'secondary'} disabled={!orderMode && !next} onClick={onBook}>
+          {selected ? 'Selected' : 'Book here'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 const GUEST_ORDER_WINDOWS: ConsultationOrder['preferredWindow'][] = [
   'Afternoon (13:00–16:30)',
   'Morning (09:00–12:00)',
   'Earliest available',
 ]
 
-function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolean }) {
+/** Visit types offered at a location (the doctor's own modes that this location runs). */
+const modesAt = (doc: PublicDoctor, loc: PracticeLocation) => {
+  const here = doc.modes.filter((m) => loc.modes.includes(m))
+  return here.length ? here : loc.modes
+}
+
+/** The first bookable day at a location, preferring `wanted` (from the URL) when it has free times. */
+function pickDay(loc: PracticeLocation, wanted?: number | null) {
+  if (wanted != null && wanted >= 0 && wanted < 14 && slotsAt(loc, wanted).some((x) => x.available)) return wanted
+  return nextOpening(loc)?.day ?? 0
+}
+
+function GuestBookingCard({
+  doc,
+  showFee,
+  locations,
+  loc,
+  onLocation,
+}: {
+  doc: PublicDoctor
+  showFee: boolean
+  locations: PracticeLocation[]
+  loc: PracticeLocation
+  onLocation: (id: string) => void
+}) {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const toast = useToast()
   const { role } = useSession()
+  const { brand } = useBrand()
   const ops = useHospitalOps()
   const rule = getDoctorOpsRule(doc.id)
-
-  const nowHHMM = new Date().toTimeString().slice(0, 5)
-  const initialMode = useMemo<Mode>(() => {
-    const m = params.get('mode') as Mode | null
-    return m && doc.modes.includes(m) ? m : doc.modes[0]
-  }, [params, doc.modes])
-
-  const initialDay = useMemo(() => {
-    const qDay = params.get('day')
-    if (qDay !== null && !Number.isNaN(Number(qDay))) return Math.min(13, Math.max(0, Number(qDay)))
-    const raw = Math.min(
-      13,
-      Math.max(
-        0,
-        Math.round(
-          (new Date(new Date(doc.nextSlot).toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) /
-            86400000,
-        ),
-      ),
-    )
-    return raw === 0 && nowHHMM >= '17:00' ? 1 : raw
-  }, [params, doc.nextSlot, nowHHMM])
+  const where = describeLocation(loc, brand)
+  const modesHere = modesAt(doc, loc)
 
   const [step, setStep] = useState(0)
-  const [mode, setMode] = useState<Mode>(initialMode)
-  const [day, setDay] = useState(initialDay)
-  const [slot, setSlot] = useState<string>(() => params.get('slot') ?? '')
+  const [mode, setMode] = useState<Mode>(() => {
+    const m = params.get('mode') as Mode | null
+    return m && modesHere.includes(m) ? m : modesHere[0]
+  })
+  const [day, setDay] = useState(() => {
+    const q = params.get('day')
+    return pickDay(loc, q !== null && q !== '' && !Number.isNaN(Number(q)) ? Number(q) : null)
+  })
+  const [slot, setSlot] = useState<string>(() => {
+    const q = params.get('slot')
+    return q && slotsAt(loc, day).some((x) => x.time === q && x.available) ? q : ''
+  })
   const [preferredWindow, setPreferredWindow] = useState<ConsultationOrder['preferredWindow']>('Afternoon (13:00–16:30)')
+
+  // Switching location: its own days, times and visit types apply, so pick again from the first step.
+  const shownLoc = useRef(loc.id)
+  useEffect(() => {
+    if (shownLoc.current === loc.id) return
+    shownLoc.current = loc.id
+    setDay(pickDay(loc))
+    setSlot('')
+    setStep(0)
+    setMode((m) => (modesAt(doc, loc).includes(m) ? m : modesAt(doc, loc)[0]))
+  }, [loc, doc])
 
   const [guestName, setGuestName] = useState('')
   const [phone, setPhone] = useState('+977 98')
@@ -372,16 +546,37 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
   const [done, setDone] = useState<GuestBookingRecord | null>(null)
   const [orderDone, setOrderDone] = useState<ConsultationOrder | null>(null)
 
-  const isOrderMode = rule.slotMode === 'order' && mode !== 'text'
+  // Order mode is the home hospital's front-desk process; visiting clinics elsewhere publish their own slots.
+  const isOrderMode = rule.slotMode === 'order' && mode !== 'text' && loc.hospitalId === doc.hospitalId
 
   useEffect(() => {
     if (mode !== 'in-person' && pay === 'clinic') setPay('esewa')
   }, [mode, pay])
 
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ i, iso: at(i, '12:00') })), [])
-  const slots = useMemo(() => getLiveSlotTimes(day), [day])
-  const fee = mode === 'text' ? Math.round(doc.fee * 0.5) : doc.fee
-  const startIso = slot ? at(day, slot) : at(day, '10:00')
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const times = slotsAt(loc, i)
+    const now = new Date().toTimeString().slice(0, 5)
+    // Today's session already finished, as opposed to every time being taken.
+    const over = i === 0 && times.length > 0 && times.every((x) => x.time <= now)
+    return { i, iso: at(i, '12:00'), open: times.length > 0, over, free: times.filter((x) => x.available).length }
+  })
+  const slots = slotsAt(loc, day)
+  const fee = locationFee(loc, doc.fee, mode)
+  const startIso = slot ? at(day, slot) : at(day, sessionsOn(loc, day)[0]?.start ?? '10:00')
+
+  // Preferred windows that overlap this location's hours on the chosen day.
+  const daySessions = sessionsOn(loc, day)
+  const orderWindows = GUEST_ORDER_WINDOWS.filter((w) =>
+    w === 'Earliest available'
+      ? true
+      : w.startsWith('Morning')
+        ? daySessions.some((x) => x.start < '12:00')
+        : daySessions.some((x) => x.end > '13:00'),
+  )
+  const orderWindowKey = orderWindows.join('|')
+  useEffect(() => {
+    if (!orderWindowKey.split('|').includes(preferredWindow)) setPreferredWindow(orderWindowKey.split('|')[0] as ConsultationOrder['preferredWindow'])
+  }, [orderWindowKey, preferredWindow])
 
   const [submitBooking, submitting] = useAction(
     async () => {
@@ -389,8 +584,9 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         const ord = await placeConsultationOrder({
           patientName: guestName.trim(),
           phone: phone.trim(),
-          hospitalId: doc.hospitalId,
-          hospitalShort: doc.hospitalShort,
+          hospitalId: loc.hospitalId,
+          hospitalShort: where.hospitalShort,
+          locationId: loc.id,
           providerId: doc.id,
           providerName: doc.name,
           specialty: doc.specialty,
@@ -415,13 +611,15 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         reason: reason.trim() || 'Consultation',
         paymentMethod: PAY_METHODS.find((m) => m.id === pay)?.label ?? pay,
         paid: pay !== 'clinic',
+        location: loc,
+        brand,
       })
       setDone(booked)
       return booked
     },
     {
       success: isOrderMode
-        ? 'Guest consultation order placed — SOH call centre will assign your exact slot'
+        ? 'Guest consultation order placed — the hospital front desk will assign your exact slot'
         : 'Guest booking confirmed — SMS & WhatsApp confirmation sent',
     },
   )
@@ -439,7 +637,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
           </div>
         </div>
         <p className="text-[13.5px] text-muted leading-relaxed">
-          {doc.name} accepts online bookings from registered hospital patients or via our 24×7 contact centre.
+          {doc.name} accepts online bookings from registered hospital patients, or by phone through the hospital’s front desk.
         </p>
         <div className="grid gap-2">
           <Button onClick={() => nav('/')}>Sign in to book</Button>
@@ -447,9 +645,9 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
           <Button
             variant="ghost"
             icon={<Phone className="size-4" />}
-            onClick={() => toast.success('Callback requested — SOH contact centre will call you within 10 minutes')}
+            onClick={() => toast.success('Callback requested — the hospital front desk will call you back during OPD hours')}
           >
-            Request call-centre callback
+            Request a callback from the hospital
           </Button>
         </div>
       </Card>
@@ -469,8 +667,9 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
 
         <div className="mt-5 rounded-2xl bg-stone-50 border border-line/70 p-4 text-left space-y-2 text-[13.5px]">
           <Row label="Order ref" value={orderDone.orderRef} />
+          <Row label="Location" value={where.title} />
           <Row label="Preferred window" value={`${fmtDay(at(orderDone.preferredDayOffset, '12:00'))} · ${orderDone.preferredWindow}`} />
-          <Row label="Slot status" value="Call centre assigning exact time" />
+          <Row label="Slot status" value="Front desk assigning exact time" />
           <Row label="Patient" value={`${orderDone.patientName} · ${orderDone.phone}`} />
           <Row label={orderDone.paid ? 'Paid' : 'Due at clinic'} value={money(orderDone.fee)} />
         </div>
@@ -478,7 +677,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-brand-50 text-brand-700 p-3 text-left text-[12.5px]">
           <BellRing className="size-4 shrink-0 mt-0.5" />
           <span>
-            SOH Call Centre will confirm your exact OPD token / video slot via SMS & WhatsApp to {orderDone.phone}, plus send a {ops.preAlert.leadMinutes}-minute pre-visit alert.
+            The hospital front desk will confirm your exact OPD token / video slot via SMS & WhatsApp to {orderDone.phone}, plus send a {ops.preAlert.leadMinutes}-minute pre-visit alert.
           </span>
         </div>
 
@@ -515,7 +714,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
           <Row label="Booking ref" value={done.ref} />
           {done.mode !== 'text' && <Row label="When" value={`${fmtDay(done.startIso)}, ${fmtTime(done.startIso)}`} />}
           <Row label="Patient" value={done.patientName} />
-          <Row label="Hospital" value={done.hospitalName} />
+          <Row label={done.mode === 'in-person' ? 'Where' : 'Hospital'} value={done.mode === 'in-person' ? done.location : done.hospitalName} />
           <Row label={done.paid ? 'Paid via ' + done.paymentMethod : 'Due at clinic'} value={money(done.fee)} />
         </div>
 
@@ -571,7 +770,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-semibold text-[16px]">{isOrderMode ? 'Place consultation order' : 'Book as guest'}</h2>
-            <p className="text-[12px] text-muted">{isOrderMode ? 'Call centre confirms exact slot · OTP verified' : 'No account needed · verify mobile via OTP'}</p>
+            <p className="text-[12px] text-muted">{isOrderMode ? 'Front desk confirms exact slot · OTP verified' : 'No account needed · verify mobile via OTP'}</p>
           </div>
           <Badge tone="brand">Step {step + 1} / 3</Badge>
         </div>
@@ -593,8 +792,54 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
       <div className="p-5 space-y-4">
         {step === 0 && (
           <>
+            {locations.length > 1 ? (
+              <div>
+                <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-1.5">Location</div>
+                <div className="space-y-1.5" role="radiogroup" aria-label="Practice location">
+                  {locations.map((l) => {
+                    const w = describeLocation(l, brand)
+                    const sel = l.id === loc.id
+                    const next = nextOpening(l)
+                    const ordered = rule.slotMode === 'order' && l.hospitalId === doc.hospitalId
+                    return (
+                      <button
+                        key={l.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={sel}
+                        onClick={() => onLocation(l.id)}
+                        className={cn(
+                          'w-full p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition cursor-pointer',
+                          sel ? 'border-brand bg-brand-50/70 ring-1 ring-brand/30' : 'border-line hover:border-stone-300',
+                        )}
+                      >
+                        <MapPin className={cn('size-4 mt-0.5 shrink-0', sel ? 'text-brand' : 'text-muted')} />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] font-semibold leading-tight truncate">{w.title}</span>
+                          <span className="block text-[11.5px] text-muted truncate tabular-nums">{w.city} · {hoursLabel(l)}</span>
+                        </span>
+                        <span className="text-right shrink-0">
+                          {showFee && <span className="block text-[12px] font-semibold tabular-nums">{money(locationFee(l, doc.fee))}</span>}
+                          <span className="block text-[11px] text-muted">
+                            {ordered ? 'By order' : next ? `${fmtDay(at(next.day, '12:00'))}` : 'Full'}
+                          </span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-2 text-[12.5px] text-muted">
+                <MapPin className="size-4 text-brand shrink-0 mt-0.5" />
+                <span>
+                  <b className="text-ink font-medium">{where.title}</b> · <span className="tabular-nums">{hoursLabel(loc)}</span>
+                </span>
+              </div>
+            )}
+
             <div className="grid grid-cols-3 gap-1.5">
-              {doc.modes.map((m) => (
+              {modesHere.map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -608,7 +853,7 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
                     {MODE_INFO[m].icon}
                     {showFee && (
                       <span className="text-[11.5px] font-semibold text-ink tabular-nums">
-                        {money(m === 'text' ? Math.round(doc.fee * 0.5) : doc.fee)}
+                        {money(locationFee(loc, doc.fee, m))}
                       </span>
                     )}
                   </div>
@@ -649,23 +894,33 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
                   {days.map((d) => {
                     const dt = new Date(d.iso)
                     const sel = d.i === day
+                    const bookable = d.free > 0
                     return (
                       <button
                         key={d.i}
                         type="button"
+                        disabled={!bookable}
+                        title={!d.open ? `Not at ${where.title} on this day` : d.over ? 'Today’s session has ended' : !bookable ? 'No free times left' : undefined}
                         onClick={() => {
                           setDay(d.i)
                           setSlot('')
                         }}
                         className={cn(
-                          'shrink-0 w-14 py-2 rounded-xl border text-center transition cursor-pointer',
-                          sel ? 'bg-panel border-panel text-white' : 'border-line hover:border-stone-300',
+                          'shrink-0 w-14 py-2 rounded-xl border text-center transition',
+                          sel
+                            ? 'bg-panel border-panel text-white'
+                            : bookable
+                              ? 'border-line hover:border-stone-300 cursor-pointer'
+                              : 'border-transparent bg-stone-50 text-stone-400 cursor-not-allowed',
                         )}
                       >
                         <div className={cn('text-[11px] font-medium', sel ? 'text-white/70' : 'text-muted')}>
                           {d.i === 0 ? 'Today' : dt.toLocaleDateString('en-GB', { weekday: 'short' })}
                         </div>
                         <div className="text-[16px] font-semibold tabular-nums">{dt.getDate()}</div>
+                        <div className={cn('text-[10px] font-medium mt-0.5', sel ? 'text-white/70' : bookable ? 'text-emerald-700' : 'text-stone-400')}>
+                          {!d.open ? 'Off' : d.over ? 'Closed' : !bookable ? 'Full' : isOrderMode ? 'Clinic' : `${d.free} free`}
+                        </div>
                       </button>
                     )
                   })}
@@ -676,14 +931,16 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
                     <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3 text-[12px] text-ink/85">
                       <div className="font-semibold text-amber-900 flex items-center gap-1.5">
                         <Headset className="size-3.5 text-amber-700" />
-                        Visiting specialist · Call-centre coordinated
+                        Visiting specialist · Front-desk coordinated
                       </div>
                       <div className="mt-0.5">
-                        {rule.visitingNote ?? `${doc.name} conducts limited visiting clinics (${rule.clinic.daysLabel} · ${rule.clinic.fixedStart}–${rule.clinic.fixedEnd}).`}
+                        {loc.primary && rule.visitingNote
+                          ? rule.visitingNote
+                          : `${doc.name} sees patients at ${where.title} ${hoursLabel(loc)}.`}
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      {GUEST_ORDER_WINDOWS.map((w) => (
+                      {orderWindows.map((w) => (
                         <button
                           key={w}
                           type="button"
@@ -698,6 +955,11 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
                         </button>
                       ))}
                     </div>
+                  </div>
+                ) : !slots.some((x) => x.available) ? (
+                  <div className="mt-3 rounded-xl bg-stone-50 border border-line p-3 text-[12.5px] text-muted">
+                    {slots.length ? 'All times on this day are taken.' : `${doc.name} isn’t at ${where.title} on this day.`} Pick another day above
+                    {locations.length > 1 ? ' or another location.' : '.'}
                   </div>
                 ) : (
                   <div className="mt-3 grid grid-cols-3 gap-2">
@@ -828,7 +1090,8 @@ function GuestBookingCard({ doc, showFee }: { doc: PublicDoctor; showFee: boolea
           <div className="space-y-4">
             <div className="rounded-2xl bg-stone-50 border border-line/70 p-4 space-y-2 text-[13.5px]">
               <Row label="Clinician" value={doc.name} />
-              <Row label="Hospital" value={doc.hospitalName} />
+              <Row label="Hospital" value={where.hospitalName} />
+              {mode !== 'text' && <Row label="Location" value={mode === 'in-person' ? `${where.title} · ${loc.room}` : where.title} />}
               <Row label="Visit" value={isOrderMode ? `${MODE_INFO[mode].label} (Order)` : MODE_INFO[mode].label} />
               {mode !== 'text' && (
                 <Row

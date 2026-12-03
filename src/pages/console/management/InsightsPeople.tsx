@@ -4,7 +4,6 @@ import { AIBadge, Badge, Card, PhaseBadge, Progress, Skeleton, StatusBadge, Tabl
 import { useAsync } from '../../../lib/hooks'
 import { cn, money } from '../../../lib/utils'
 import { getExperience, getGrowth, getWorkforce, type Filters } from '../../../lib/mock/insights'
-import { ContactCentre } from './InsightsCore'
 import { ChartBox, ChartTip, ClickHint, Legend, MiniStat, SectionCard, axis, crore, gridEl, num, short, useDrill } from './kit'
 
 const LoadingGrid = () => (
@@ -105,8 +104,6 @@ export function ExperienceTab({ f }: { f: Filters }) {
           ))}
         </div>
       </Card>
-
-      <ContactCentre c={d.contact} />
 
       <div className="grid lg:grid-cols-2 gap-4">
         <SectionCard title="Digital adoption" subtitle="Patient portal & app" icon={<Smartphone />}>

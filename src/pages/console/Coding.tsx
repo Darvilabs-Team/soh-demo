@@ -12,6 +12,7 @@ import {
 } from '../../components/ui'
 import { PROVIDERS } from '../../lib/data'
 import { brandSlug, ROLE_USER, useAsync, useSession, useToast } from '../../lib/hooks'
+import { SIGNED_IN_PROVIDER } from '../../lib/careScope'
 import {
   codingApi, cptFee, cptSearch, ENCOUNTER_STATUS, icdSearch, newFavourite, patientOf, providerName, SEC_LABEL, SPECIALTIES,
   type CodeKind, type CodeSuggestion, type CodeStatus, type Encounter, type EncounterStatus, type ExportFormat, type Favourite, type Sec,
@@ -238,7 +239,11 @@ export default function Coding() {
   const summary = useAsync(() => codingApi.summary())
   const sets = useAsync(() => codingApi.codeSets())
   const [openId, setOpenId] = useState<string | null>(null)
-  const open = queue.data?.find((e) => e.id === openId) ?? null
+  // A doctor codes and reviews only their own encounters.
+  const { role } = useSession()
+  const rows = role === 'provider' ? queue.data?.filter((e) => e.providerId === SIGNED_IN_PROVIDER) : queue.data
+  const open = rows?.find((e) => e.id === openId) ?? null
+  const myQueue = rows?.filter((x) => x.status === 'ai-suggested' || x.status === 'reviewed' || x.status === 'query').length
   const refresh = () => { queue.reload(); summary.reload() }
   const icdVer = sets.data?.sets.find((s) => s.id === 'icd10cm')?.version
   const s = summary.data
@@ -257,7 +262,7 @@ export default function Coding() {
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6 animate-fade-up">
         {!s ? Array.from({ length: 4 }).map((_, i) => <Card key={i} className="p-5 space-y-3"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-7 w-1/3" /></Card>) : <>
-          <Stat label="Awaiting coding" value={s.queue} icon={<Tags />} hint="encounters in queue" />
+          <Stat label="Awaiting coding" value={role === 'provider' ? myQueue ?? 0 : s.queue} icon={<Tags />} hint={role === 'provider' ? 'of your encounters' : 'encounters in queue'} />
           <Stat label="AI code accuracy" value={`${(s.aiAccuracy * 100).toFixed(1)}%`} icon={<Sparkles />} tone="ai" delta={{ value: '2.3 pts', up: true }} hint="vs last month" />
           <Stat label="Median time to code" value={`${s.medianHours} h`} icon={<Clock />} tone="success" delta={{ value: '71%', up: false, good: true }} hint="vs manual baseline" />
           <Stat label="Ready to export" value={s.readyToExport} icon={<Download />} tone="warning" hint={`${money(s.denialRiskValue)} at denial risk`} />
@@ -265,14 +270,14 @@ export default function Coding() {
       </div>
 
       <Tabs<TabId> className="mb-6" value={tab} onChange={setTab} tabs={[
-        { id: 'queue', label: 'Coding queue', count: s?.queue },
+        { id: 'queue', label: 'Coding queue', count: role === 'provider' ? myQueue : s?.queue },
         { id: 'export', label: 'Export' },
         { id: 'codesets', label: 'Code sets' },
         { id: 'favourites', label: 'Favourites' },
         { id: 'analytics', label: 'Analytics' },
       ]} />
 
-      {tab === 'queue' && <QueueTab rows={queue.data} loading={queue.loading} onOpen={setOpenId} />}
+      {tab === 'queue' && <QueueTab rows={rows} loading={queue.loading} onOpen={setOpenId} />}
       {tab === 'export' && <ExportTab onExported={refresh} />}
       {tab === 'codesets' && <CodeSetsTab data={sets.data} loading={sets.loading} onUpdated={(d) => sets.setData(d)} />}
       {tab === 'favourites' && <FavouritesTab />}
@@ -290,10 +295,9 @@ function QueueTab({ rows, loading, onOpen }: { rows?: Encounter[]; loading: bool
   const { role } = useSession()
   const admin = role === 'admin'
   const [filter, setFilter] = useState<'all' | EncounterStatus>('all')
-  const [mine, setMine] = useState<'all' | 'mine'>('all')
   const [q, setQ] = useState('')
-  const list = useMemo(() => (rows ?? []).filter((e) => (filter === 'all' || e.status === filter) && (mine === 'all' || e.providerId === 'p1') &&
-    (!q || (patientOf(e.patientId).name + e.id + providerName(e.providerId) + e.codes.map((c) => c.code).join(' ')).toLowerCase().includes(q.toLowerCase()))), [rows, filter, mine, q])
+  const list = useMemo(() => (rows ?? []).filter((e) => (filter === 'all' || e.status === filter) &&
+    (!q || (patientOf(e.patientId).name + e.id + providerName(e.providerId) + e.codes.map((c) => c.code).join(' ')).toLowerCase().includes(q.toLowerCase()))), [rows, filter, q])
   const count = (f: 'all' | EncounterStatus) => (rows ?? []).filter((e) => f === 'all' || e.status === f).length
   const head = ['Encounter', 'Date', 'Provider', 'Codes', 'AI confidence', 'Status', ...(admin ? ['Charge'] : []), '']
   return (
@@ -303,11 +307,10 @@ function QueueTab({ rows, loading, onOpen }: { rows?: Encounter[]; loading: bool
           <Segmented value={filter} onChange={setFilter} options={(['all', 'ai-suggested', 'reviewed', 'query', 'coded', 'exported'] as const).map((f) => ({ id: f, label: <>{f === 'all' ? 'All' : ENCOUNTER_STATUS[f].label}<span className="text-[11px] text-muted tabular-nums">{count(f)}</span></> }))} />
         </div>
         <div className="flex-1" />
-        {role === 'provider' && <Segmented value={mine} onChange={setMine} options={[{ id: 'all', label: 'All providers' }, { id: 'mine', label: 'My encounters' }]} />}
         <Input icon={<Search />} placeholder="Patient, encounter, code…" value={q} onChange={(e) => setQ(e.target.value)} className="xl:w-64" />
       </div>
       {loading ? <SkeletonRows rows={7} /> : !list.length ? (
-        <EmptyState icon={<Tags />} title="Nothing in this view" body="No encounters match the current filters." action={<Button variant="secondary" onClick={() => { setFilter('all'); setQ(''); setMine('all') }}>Reset filters</Button>} />
+        <EmptyState icon={<Tags />} title="Nothing in this view" body="No encounters match the current filters." action={<Button variant="secondary" onClick={() => { setFilter('all'); setQ('') }}>Reset filters</Button>} />
       ) : (
         <Table head={head}>
           {list.map((e) => {
@@ -497,7 +500,7 @@ function ExportTab({ onExported }: { onExported: () => void }) {
   const [from, setFrom] = useState(daysAgo(7))
   const [to, setTo] = useState(daysAgo(0))
   const [format, setFormat] = useState<ExportFormat>('csv')
-  const [providerId, setProviderId] = useState('')
+  const [providerId, setProviderId] = useState(role === 'provider' ? SIGNED_IN_PROVIDER : '')
   const [statuses, setStatuses] = useState<EncounterStatus[]>(['coded', 'reviewed'])
   const [provenance, setProvenance] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -559,9 +562,9 @@ function ExportTab({ onExported }: { onExported: () => void }) {
             </div>
           </div>
           <Field label="Rendering provider">
-            <Select value={providerId} onChange={(e) => setProviderId(e.target.value)}>
-              <option value="">All providers</option>
-              {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.name} — {p.department}</option>)}
+            <Select value={providerId} onChange={(e) => setProviderId(e.target.value)} disabled={role === 'provider'}>
+              {role !== 'provider' && <option value="">All providers</option>}
+              {PROVIDERS.filter((p) => role !== 'provider' || p.id === SIGNED_IN_PROVIDER).map((p) => <option key={p.id} value={p.id}>{p.name} — {p.department}</option>)}
             </Select>
           </Field>
           <div>

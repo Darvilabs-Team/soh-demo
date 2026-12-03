@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  ArrowDownLeft, ArrowUpRight, Banknote, Building2, CheckCircle2, ChevronRight, Copy, CreditCard, Download, FileText, Gift, Landmark, Link2, Mail,
+  AlertCircle, ArrowDownLeft, ArrowUpRight, Banknote, Building2, CheckCircle2, ChevronRight, Clock, Copy, CreditCard, Download, Eye, FileText, Gift, Landmark, Link2, Mail,
   MessageCircle, Minus, Plus, Printer, Receipt, RefreshCcw, Search, Smartphone, Undo2, Wallet, Zap,
 } from '../../components/icons'
 import {
@@ -66,7 +66,7 @@ export default function Billing() {
   const kpis = useAsync(() => billing.kpis(), [])
   const revenue = useAsync(() => api.revenue(), [])
   const [tab, setTab] = useState<'invoices' | 'ledger' | 'gateways'>('invoices')
-  const [status, setStatus] = useState<Status>(isTeam ? 'due' : 'all')
+  const [status, setStatus] = useState<Status>('all')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<Invoice | null>(null)
   const [creating, setCreating] = useState(false)
@@ -99,9 +99,10 @@ export default function Billing() {
     setLedgerKey((k) => k + 1)
   }
 
+  // Nurses get a view-only list of payment status: no amounts, totals, revenue or payment actions.
   const tabs = [
-    { id: 'invoices' as const, label: 'Invoices', count: scoped.length },
-    { id: 'ledger' as const, label: 'Credits & refunds' },
+    { id: 'invoices' as const, label: isTeam ? 'Payment status' : 'Invoices', count: scoped.length },
+    ...(isTeam ? [] : [{ id: 'ledger' as const, label: 'Credits & refunds' }]),
     ...(isAdmin ? [{ id: 'gateways' as const, label: 'Payment gateways' }] : []),
   ]
 
@@ -109,18 +110,18 @@ export default function Billing() {
     <div>
       <PageHeader
         eyebrow="Commerce"
-        title={isProvider ? 'Earnings & billing' : isTeam ? 'Front desk collections' : 'Billing & payments'}
-        subtitle={isProvider ? 'Your consultation earnings, upcoming payout and invoices raised for your patients.' : isTeam ? 'Collect payments, send payment links and record cash, cheque or POS receipts at the desk.' : 'Revenue, invoices, refunds and payment gateways across all Meridian locations.'}
-        actions={
+        title={isProvider ? 'Earnings & billing' : isTeam ? 'Billing & payment status' : 'Billing & payments'}
+        subtitle={isProvider ? 'Your consultation earnings, upcoming payout and invoices raised for your patients.' : isTeam ? 'See whether each patient’s visit is paid, awaiting payment or refunded. Payments are taken by the billing counter or online by the patient.' : 'Revenue, invoices, refunds and payment gateways across all Meridian locations.'}
+        actions={isTeam ? <Badge tone="neutral"><Eye className="size-3" /> View only</Badge> : (
           <>
             {isAdmin && <Button variant="secondary" icon={<Download className="size-4" />} onClick={() => exportCsv(rows)}>Export</Button>}
             <Button icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Create invoice</Button>
           </>
-        }
+        )}
       />
 
       {isProvider && <ProviderEarnings />}
-      {isTeam && <CollectionDesk kpis={kpis.data} invoices={scoped} loading={invs.loading} onOpen={setOpen} />}
+      {isTeam && <StatusSummary counts={counts} loading={invs.loading} active={status} onPick={setStatus} />}
       {isAdmin && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up">
@@ -178,12 +179,14 @@ export default function Billing() {
                   </button>
                 ))}
               </div>
-              <Input icon={<Search />} placeholder="Search invoice, patient, gateway…" value={q} onChange={(e) => setQ(e.target.value)} className="md:w-72" />
+              <Input icon={<Search />} placeholder={isTeam ? 'Search patient, invoice or service…' : 'Search invoice, patient, gateway…'} value={q} onChange={(e) => setQ(e.target.value)} className="md:w-72" />
             </div>
             {invs.loading ? <SkeletonRows rows={6} /> : rows.length === 0 ? (
               <EmptyState icon={<Receipt />} title="No invoices match" body="Try a different status or clear the search to see all invoices." action={<Button variant="secondary" onClick={() => { setQ(''); setStatus('all') }}>Clear filters</Button>} />
+            ) : isTeam ? (
+              <StatusTable rows={rows} onOpen={setOpen} />
             ) : (
-              <Table head={['Invoice', 'Patient', 'Date', 'Amount', isTeam ? 'Balance' : 'Status', 'Gateway', 'Method', '']}>
+              <Table head={['Invoice', 'Patient', 'Date', 'Amount', 'Status', 'Gateway', 'Method', '']}>
                 {rows.map((i) => {
                   const p = patientOf(i.patientId)
                   const refundAmt = refunded[i.id]
@@ -199,13 +202,13 @@ export default function Billing() {
                       <Td className="text-muted whitespace-nowrap">{fmtDate(i.date)}</Td>
                       <Td className="tabular-nums font-medium whitespace-nowrap">{money(invoiceTotal(i))}{i.discount > 0 && <div className="text-[11.5px] text-emerald-700 font-normal">−{money(i.discount)} discount</div>}</Td>
                       <Td>
-                        {isTeam && balanceOf(i) > 0 ? <span className="tabular-nums font-semibold text-amber-700">{money(balanceOf(i))}</span> : <StatusBadge status={i.status} />}
+                        <StatusBadge status={i.status} />
                         {refundAmt !== undefined && refundAmt < invoiceTotal(i) && <div className="text-[11.5px] text-muted mt-1">Partial · {money(refundAmt)}</div>}
                       </Td>
                       <Td>{i.gateway ? <span className="flex items-center gap-2 whitespace-nowrap"><GatewayMark name={i.gateway} size={22} />{i.gateway}</span> : <span className="text-stone-400">—</span>}</Td>
                       <Td className="text-muted whitespace-nowrap">{i.method ?? 'Awaiting payment'}</Td>
                       <Td className="text-right">
-                        {isTeam && balanceOf(i) > 0 ? <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setOpen(i) }}>Collect</Button> : <ChevronRight className="size-4 text-stone-300 group-hover:text-ink transition inline" />}
+                        <ChevronRight className="size-4 text-stone-300 group-hover:text-ink transition inline" />
                       </Td>
                     </tr>
                   )
@@ -214,12 +217,14 @@ export default function Billing() {
             )}
           </>
         )}
-        {tab === 'ledger' && <Ledger key={ledgerKey} />}
+        {tab === 'ledger' && !isTeam && <Ledger key={ledgerKey} />}
         {tab === 'gateways' && <Gateways />}
       </Card>
 
-      <Mounted value={open}>{(open, isOpen) => <InvoiceDrawer open={isOpen} inv={open} refundedAmount={refunded[open.id]} onClose={() => setOpen(null)} onUpdate={update} onRefunded={(id, amt) => setRefunded((m) => ({ ...m, [id]: amt }))} canRefund={!isProvider} />}</Mounted>
-      <CreateInvoiceModal open={creating} onClose={() => setCreating(false)} onCreated={(inv) => { invs.setData((d) => [inv, ...(d ?? [])]); setStatus('all'); setCreating(false); setOpen(inv) }} />
+      <Mounted value={open}>{(open, isOpen) => isTeam
+        ? <StatusDrawer open={isOpen} inv={open} onClose={() => setOpen(null)} />
+        : <InvoiceDrawer open={isOpen} inv={open} refundedAmount={refunded[open.id]} onClose={() => setOpen(null)} onUpdate={update} onRefunded={(id, amt) => setRefunded((m) => ({ ...m, [id]: amt }))} canRefund={!isProvider} />}</Mounted>
+      {!isTeam && <CreateInvoiceModal open={creating} onClose={() => setCreating(false)} onCreated={(inv) => { invs.setData((d) => [inv, ...(d ?? [])]); setStatus('all'); setCreating(false); setOpen(inv) }} />}
     </div>
   )
 }
@@ -321,45 +326,90 @@ function ProviderEarnings() {
 }
 
 // ---------------------------------------------------------------------------
-function CollectionDesk({ kpis, invoices, loading, onOpen }: { kpis?: Awaited<ReturnType<typeof billing.kpis>>; invoices: Invoice[]; loading: boolean; onOpen: (i: Invoice) => void }) {
-  const queue = invoices.filter((i) => balanceOf(i) > 0).sort((a, b) => (a.status === 'overdue' ? -1 : 1) - (b.status === 'overdue' ? -1 : 1))
-  const due = queue.reduce((s, i) => s + balanceOf(i), 0)
+// Nurse view: payment status only. Counts of visits by status, never amounts.
+const STATUS_TILES: { id: Exclude<Status, 'all'>; label: string; hint: string; icon: ReactNode; tone: string }[] = [
+  { id: 'paid', label: 'Paid', hint: 'Settled in full', icon: <CheckCircle2 />, tone: 'bg-emerald-50 text-emerald-700' },
+  { id: 'due', label: 'Awaiting payment', hint: 'Link sent or pay at counter', icon: <Clock />, tone: 'bg-amber-50 text-amber-700' },
+  { id: 'overdue', label: 'Overdue', hint: 'Past the due date', icon: <AlertCircle />, tone: 'bg-rose-50 text-rose-700' },
+  { id: 'partial', label: 'Part paid', hint: 'Balance still open', icon: <Receipt />, tone: 'bg-sky-50 text-sky-700' },
+  { id: 'refunded', label: 'Refunded', hint: 'Returned to the patient', icon: <Undo2 />, tone: 'bg-stone-100 text-stone-700' },
+]
+const STATUS_TEXT: Record<Invoice['status'], string> = { paid: 'Paid', due: 'Awaiting payment', overdue: 'Overdue', partial: 'Part paid', refunded: 'Refunded' }
+
+function StatusSummary({ counts, loading, active, onPick }: { counts: Record<string, number>; loading: boolean; active: Status; onPick: (s: Status) => void }) {
   return (
-    <div className="grid lg:grid-cols-3 gap-4 animate-fade-up">
-      <Card className="p-6">
-        <div className="text-[13px] font-medium text-muted">Collected today</div>
-        {!kpis ? <Skeleton className="h-10 w-40 mt-3" /> : (
-          <>
-            <div className="font-display text-[40px] leading-none mt-3 tabular-nums">{money(kpis.todayCollected)}</div>
-            <div className="mt-4"><Progress value={(kpis.todayCollected / kpis.todayTarget) * 100} /></div>
-            <div className="flex justify-between text-[12.5px] text-muted mt-2"><span>{kpis.todayCount} payments</span><span>Target {money(kpis.todayTarget)}</span></div>
-            <div className="grid grid-cols-2 gap-3 mt-5">
-              <div className="rounded-xl bg-stone-50 border border-line p-3"><div className="flex items-center gap-1.5 text-[12px] text-muted"><Banknote className="size-3.5" />Cash in drawer</div><div className="font-semibold tabular-nums mt-1">{money(kpis.cashInDrawer)}</div></div>
-              <div className="rounded-xl bg-stone-50 border border-line p-3"><div className="flex items-center gap-1.5 text-[12px] text-muted"><Link2 className="size-3.5" />Links pending</div><div className="font-semibold tabular-nums mt-1">{kpis.pendingLinks}</div></div>
-            </div>
-          </>
-        )}
-      </Card>
-      <Card className="lg:col-span-2">
-        <CardHeader title="Collection queue" subtitle={`${queue.length} patients with a balance · ${money(due)} to collect`} icon={<Receipt />} action={<Badge tone="danger" dot>{queue.filter((q) => q.status === 'overdue').length} overdue</Badge>} />
-        {loading ? <SkeletonRows rows={3} /> : queue.length === 0 ? <EmptyState icon={<CheckCircle2 />} title="All settled" body="Every patient at the desk is fully paid." /> : (
-          <div className="divide-y divide-line">
-            {queue.slice(0, 4).map((i) => (
-              <div key={i.id} className="flex items-center gap-3 px-5 py-3">
-                <Avatar name={patientName(i.patientId)} size={34} />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{patientName(i.patientId)}</div>
-                  <div className="text-[12px] text-muted truncate">{i.id} · {i.items[0].label}</div>
-                </div>
-                <StatusBadge status={i.status} />
-                <div className="tabular-nums font-semibold w-24 text-right hidden sm:block">{money(balanceOf(i))}</div>
-                <Button size="sm" onClick={() => onOpen(i)}>Collect</Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 animate-fade-up">
+      {STATUS_TILES.map((t) => (
+        <button key={t.id} type="button" onClick={() => onPick(active === t.id ? 'all' : t.id)} aria-pressed={active === t.id}
+          className={cn('text-left rounded-2xl border bg-surface p-4 transition cursor-pointer hover:border-stone-300', active === t.id ? 'border-brand ring-2 ring-brand/15' : 'border-line')}>
+          <span className={cn('size-8 rounded-lg grid place-items-center [&>svg]:size-4', t.tone)}>{t.icon}</span>
+          <div className="mt-3 text-[13px] font-medium text-muted">{t.label}</div>
+          {loading ? <Skeleton className="h-7 w-10 mt-1" /> : <div className="font-display text-[26px] font-semibold leading-tight tabular-nums">{counts[t.id] ?? 0}</div>}
+          <div className="text-[11.5px] text-muted mt-0.5">{t.hint}</div>
+        </button>
+      ))}
     </div>
+  )
+}
+
+function StatusTable({ rows, onOpen }: { rows: Invoice[]; onOpen: (i: Invoice) => void }) {
+  return (
+    <Table head={['Patient', 'Visit', 'Date', 'Payment status', 'Paid via', '']}>
+      {rows.map((i) => {
+        const p = patientOf(i.patientId)
+        return (
+          <tr key={i.id} onClick={() => onOpen(i)} className="hover:bg-stone-50/70 cursor-pointer transition group">
+            <Td>
+              <div className="flex items-center gap-2.5 min-w-[180px]">
+                <Avatar name={patientName(i.patientId)} size={30} />
+                <div><div className="font-medium text-ink">{patientName(i.patientId)}</div><div className="text-[12px] text-muted tabular-nums">{p?.mrn} · {i.id}</div></div>
+              </div>
+            </Td>
+            <Td><div className="text-[13px] truncate max-w-[260px]">{i.items[0]?.label}</div>{i.items.length > 1 && <div className="text-[12px] text-muted">+{i.items.length - 1} more item{i.items.length > 2 ? 's' : ''}</div>}</Td>
+            <Td className="text-muted whitespace-nowrap">{fmtDate(i.date)}</Td>
+            <Td><StatusBadge status={i.status} /></Td>
+            <Td className="text-muted whitespace-nowrap text-[13px]">{i.method ?? '—'}</Td>
+            <Td className="text-right"><ChevronRight className="size-4 text-stone-300 group-hover:text-ink transition inline" /></Td>
+          </tr>
+        )
+      })}
+    </Table>
+  )
+}
+
+function StatusDrawer({ open, inv, onClose }: { open: boolean; inv: Invoice; onClose: () => void }) {
+  const p = patientOf(inv.patientId)
+  const settled = inv.status === 'paid' || inv.status === 'refunded'
+  return (
+    <Drawer open={open} onClose={onClose} width={480} title={<span className="flex items-center gap-2">{patientName(inv.patientId)} <StatusBadge status={inv.status} /></span>} subtitle={`${p?.mrn ?? ''} · ${inv.id} · ${fmtDate(inv.date)}`}
+      footer={<Button variant="secondary" className="ml-auto" onClick={onClose}>Close</Button>}>
+      <div className="space-y-5">
+        <div className={cn('rounded-2xl p-4 flex items-start gap-3', settled ? 'bg-emerald-50/70 text-emerald-900' : inv.status === 'overdue' ? 'bg-rose-50/70 text-rose-900' : 'bg-amber-50/70 text-amber-900')}>
+          {settled ? <CheckCircle2 className="size-5 shrink-0 mt-0.5" /> : <Clock className="size-5 shrink-0 mt-0.5" />}
+          <div>
+            <div className="font-semibold text-[14.5px]">{STATUS_TEXT[inv.status]}</div>
+            <div className="text-[13px] opacity-80 mt-0.5">
+              {inv.status === 'paid' ? `Paid${inv.method ? ` via ${inv.method}` : ''}. Nothing to collect.`
+                : inv.status === 'refunded' ? 'The payment was returned to the patient’s original payment method.'
+                  : inv.status === 'partial' ? 'Part of this bill is paid. Send the patient to the billing counter for the rest.'
+                    : inv.status === 'overdue' ? 'Past its due date. Send the patient to the billing counter, or they can pay from the payment link.'
+                      : 'A payment link has been sent. The patient can pay online or at the billing counter.'}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Visit</div>
+          <ul className="rounded-2xl border border-line divide-y divide-line">
+            {inv.items.map((x, k) => <li key={k} className="px-4 py-3 text-[13.5px]">{x.label}</li>)}
+          </ul>
+        </div>
+        <div className="grid grid-cols-2 gap-3 text-[13px]">
+          <div className="rounded-xl bg-stone-50 border border-line p-3"><div className="text-[12px] text-muted">Billed on</div><div className="font-medium mt-0.5">{fmtDate(inv.date)}</div></div>
+          <div className="rounded-xl bg-stone-50 border border-line p-3"><div className="text-[12px] text-muted">Paid via</div><div className="font-medium mt-0.5">{inv.method ?? (settled ? '—' : 'Not yet paid')}</div></div>
+        </div>
+        <p className="text-[12px] text-muted flex items-start gap-1.5"><Eye className="size-3.5 shrink-0 mt-0.5" /> View only. Amounts, payments and refunds are handled by the billing team.</p>
+      </div>
+    </Drawer>
   )
 }
 

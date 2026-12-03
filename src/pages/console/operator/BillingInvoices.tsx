@@ -78,7 +78,7 @@ export function LinesTable({ inv }: { inv: Invoice }) {
           <tbody className="divide-y divide-line">
             {inv.lines.map((l, k) => (
               <tr key={k}>
-                <td className="px-3 py-2"><span className={cn('inline-block mr-2 text-[10.5px] uppercase tracking-wide font-semibold', l.kind === 'usage' ? 'text-violet-600' : l.kind === 'call-centre' ? 'text-amber-600' : l.kind === 'discount' || l.kind === 'credit' ? 'text-emerald-600' : l.kind === 'setup' ? 'text-sky-600' : 'text-brand')}>{l.kind.replace('-', ' ')}</span>{l.desc}</td>
+                <td className="px-3 py-2"><span className={cn('inline-block mr-2 text-[10.5px] uppercase tracking-wide font-semibold', l.kind === 'usage' ? 'text-violet-600' : l.kind === 'discount' || l.kind === 'credit' ? 'text-emerald-600' : l.kind === 'setup' ? 'text-sky-600' : 'text-brand')}>{l.kind.replace('-', ' ')}</span>{l.desc}</td>
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{l.unit ? `${l.qty.toLocaleString('en-IN')} ${l.unit}` : ''}</td>
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{l.kind === 'discount' ? '' : fmtCur(l.rate, inv.cur, l.rate < 10)}</td>
                 <td className={cn('px-3 py-2 text-right tabular-nums whitespace-nowrap', l.amount < 0 && 'text-emerald-700')}>{fmtCur(l.amount, inv.cur)}</td>
@@ -203,7 +203,7 @@ function RunModal({ open, onClose, onIssued }: { open: boolean; onClose: () => v
     setProgress(null); onIssued(list)
   }
   return (
-    <Modal open={open} onClose={() => progress === null && onClose()} size="xl" title={`${monthLabel(0, { month: 'long', year: 'numeric' })} invoice run — preview`} subtitle="Subscription in advance, usage and call-centre fees in arrears. Untick a hospital to hold its invoice."
+    <Modal open={open} onClose={() => progress === null && onClose()} size="xl" title={`${monthLabel(0, { month: 'long', year: 'numeric' })} invoice run — preview`} subtitle="Subscription in advance, usage in arrears. Untick a hospital to hold its invoice."
       footer={<>
         <span className="mr-auto text-[13px] text-muted">{picked.length} invoices · <b className="text-ink tabular-nums">{nprShort(totalNpr)}</b> NPR equiv. incl. tax</span>
         <Button variant="secondary" disabled={progress !== null} onClick={onClose}>Cancel</Button>

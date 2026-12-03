@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  AlertTriangle, ArrowRight, BadgeDollarSign, Building2, CalendarClock, CheckCircle2, CircleDollarSign, ClipboardCheck, FileText, Headset, Layers, PhoneCall, Plug, Receipt, Rocket, TrendingDown, Users, Video,
+  AlertTriangle, ArrowRight, BadgeDollarSign, Building2, CalendarClock, CheckCircle2, CircleDollarSign, ClipboardCheck, FileText, Layers, PhoneCall, Plug, Receipt, Rocket, TrendingDown, Users, Video,
 } from '../../../components/icons'
 import { Badge, Button, Card, CardHeader, Drawer, PageHeader, Progress, Segmented, Skeleton, Stat, Table, Td } from '../../../components/ui'
 import { ROLE_USER, OPERATOR, VENDOR, useAsync, useToast } from '../../../lib/hooks'
@@ -25,7 +25,7 @@ export default function OperatorHome() {
   const me = ROLE_USER.operator
   const rev = data?.rev
   const totals = rev?.total
-  const gross = totals ? totals.subscription + totals.usage + totals.callCentre + totals.setup : 0
+  const gross = totals ? totals.subscription + totals.usage + totals.setup : 0
   const margin = totals ? gross - totals.vendor : 0
 
   const byHospital = useMemo(() => ACTIVITY.filter((a) => a.patients > 0).sort((a, b) => b.patients - a.patients).map((a) => ({ name: H(a.hospitalId).short, ...a.consults })), [])
@@ -71,7 +71,7 @@ export default function OperatorHome() {
               {[
                 ['Subscriptions', totals.subscription, 'Plans + add-ons, net of discounts'],
                 ['Usage overage', totals.usage, 'SMS, AI Scribe, video, WhatsApp'],
-                ['Call-centre fees', totals.callCentre, 'Retainers + Rs. 40 / booking'],
+                ['Setup fees', totals.setup, 'Onboarding milestones billed this month'],
                 [`Owed to ${VENDOR.short}`, -totals.vendor, 'Platform fees + metered infra'],
               ].map(([l, v, h]) => (
                 <div key={l as string} className="rounded-2xl bg-white/[0.07] ring-1 ring-white/10 p-3.5 min-w-0">
@@ -117,15 +117,14 @@ export default function OperatorHome() {
                   <YAxis tick={AXIS} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `${(v / 1e5).toFixed(0)}L`} />
                   <Tooltip {...tip} formatter={(v, n) => [nprShort(Number(v)), n]} />
                   <Bar dataKey="subscription" name="Subscriptions" stackId="r" fill="var(--brand)" radius={[0, 0, 0, 0]} barSize={28} />
-                  <Bar dataKey="usage" name="Usage overage" stackId="r" fill="#6d5dfc" barSize={28} />
-                  <Bar dataKey="callCentre" name="Call-centre fees" stackId="r" fill="#f5a524" radius={[6, 6, 0, 0]} barSize={28} />
+                  <Bar dataKey="usage" name="Usage overage" stackId="r" fill="#6d5dfc" radius={[6, 6, 0, 0]} barSize={28} />
                   <Line dataKey="vendor" name={`Owed to ${VENDOR.short}`} stroke="#e5484d" strokeWidth={2} dot={{ r: 3 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             )}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pb-5 text-[12px] text-muted">
-            {[['var(--brand)', 'Subscriptions'], ['#6d5dfc', 'Usage overage'], ['#f5a524', 'Call-centre fees'], ['#e5484d', `Owed to ${VENDOR.short}`]].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
+            {[['var(--brand)', 'Subscriptions'], ['#6d5dfc', 'Usage overage'], ['#e5484d', `Owed to ${VENDOR.short}`]].map(([c, l]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: c }} />{l}</span>)}
           </div>
         </Card>
 
@@ -153,7 +152,7 @@ export default function OperatorHome() {
                     </div>
                   )
                 })}
-                <p className="text-[12px] text-muted pt-1">Phone = bookings made by the SOH contact centre on behalf of hospitals.</p>
+                <p className="text-[12px] text-muted pt-1">Phone = appointments booked by each hospital’s own front desk over the phone.</p>
               </div>
             </div>
           ) : (
@@ -175,7 +174,7 @@ export default function OperatorHome() {
         </Card>
       </div>
 
-      <div className="grid xl:grid-cols-[1.5fr_1fr] gap-6 mb-6">
+      <div className="mb-6">
         <Card className="animate-fade-up min-w-0">
           <CardHeader title="Onboarding pipeline" subtitle="Active projects and go-live dates" icon={<Rocket />}
             action={<Button size="sm" variant="ghost" onClick={() => nav('/app/onboarding')}>Board <ArrowRight className="size-3.5" /></Button>} />
@@ -205,43 +204,6 @@ export default function OperatorHome() {
           )}
         </Card>
 
-        <Card className="animate-fade-up min-w-0">
-          <CardHeader title="Contact centre today" subtitle="Shared SOH centre answering for every hospital" icon={<Headset />}
-            action={<Button size="sm" variant="ghost" onClick={() => nav('/app/contact-centre')}>Open <ArrowRight className="size-3.5" /></Button>} />
-          {loading || !data ? <Skeleton className="h-[280px] mx-5 mb-5" /> : (
-            <div className="px-5 pb-5">
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  ['Calls today', data.cc.callsToday.toLocaleString('en-IN'), `${data.cc.whatsappThreads} WhatsApp threads`],
-                  ['Answered', `${data.cc.answeredPct}%`, `${data.cc.abandonedPct}% abandoned`],
-                  ['Avg speed of answer', `${data.cc.asaSec}s`, `Longest wait ${data.cc.longestWaitSec}s`],
-                  ['Bookings for hospitals', data.cc.bookings.toLocaleString('en-IN'), `${data.cc.agentsOnline}/${data.cc.agentsTotal} agents online`],
-                ].map(([l, v, h]) => (
-                  <button key={l} onClick={() => nav('/app/contact-centre')} className="text-left rounded-xl border border-line p-3 hover:border-stone-300 hover:bg-stone-50 transition cursor-pointer min-w-0">
-                    <div className="text-[12px] text-muted truncate">{l}</div>
-                    <div className="text-[20px] font-semibold tabular-nums mt-0.5">{v}</div>
-                    <div className="text-[11.5px] text-muted truncate">{h}</div>
-                  </button>
-                ))}
-              </div>
-              <div className="h-[80px] mt-3 -mx-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.cc.hourly} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <XAxis dataKey="h" tick={{ ...AXIS, fontSize: 10 }} axisLine={false} tickLine={false} interval={3} />
-                    <Tooltip {...tip} formatter={(v) => [`${v} calls`, 'Volume']} labelFormatter={(l) => `${l}:00 NPT`} />
-                    <Bar dataKey="calls" fill="var(--brand)" radius={[3, 3, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-3 space-y-1.5">
-                {data.cc.byHospital.slice(0, 4).map((b) => (
-                  <div key={b.hospitalId} className="flex items-center justify-between text-[13px]"><span className="truncate">{H(b.hospitalId).short}</span><span className="tabular-nums text-muted">{b.calls} calls · <span className="text-ink font-medium">{b.bookings} booked</span></span></div>
-                ))}
-              </div>
-              <div className="mt-3 text-[12px] text-muted">Service level {data.cc.slaPct}% answered within 20 s (target 85%)</div>
-            </div>
-          )}
-        </Card>
       </div>
 
       <div className="grid xl:grid-cols-[1.5fr_1fr] gap-6">

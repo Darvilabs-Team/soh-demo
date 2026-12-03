@@ -10,6 +10,7 @@ import {
 import { api } from '../../lib/api'
 import { ORG, type Appointment, type Mode, type Patient, type Provider } from '../../lib/data'
 import { useAsync, useSession, useToast, type Role } from '../../lib/hooks'
+import { useCareScope } from '../../lib/careScope'
 import { ago, cn, fmtDate, fmtTime, money } from '../../lib/utils'
 import {
   CANCEL_REASONS, PROVIDER_LOCATION, SERVICES, getAvailability, recordVitals, saveAvailability, type Availability, type Vitals,
@@ -54,6 +55,7 @@ export default function Schedule() {
   const [view, setView] = useState<View>('day')
   const [date, setDate] = useState(() => startOfDay(new Date()))
   const [providerFilter, setProviderFilter] = useState<string>(role === 'provider' ? 'p1' : 'all')
+  const care = useCareScope()
   const [location, setLocation] = useState('all')
   const [selected, setSelected] = useState<string | null>(null)
   const [newOpen, setNewOpen] = useState(false)
@@ -198,10 +200,11 @@ export default function Schedule() {
             <option value="all">All locations</option>
             {ORG.locations.map((l) => <option key={l.id} value={l.id}>{l.name.replace('Meridian ', '')}</option>)}
           </Select>
-          <Select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className="!h-9 !w-auto text-[13px]" aria-label="Provider">
+          {/* A doctor works from their own calendar only; other clinicians' lists are not shown. */}
+          {role !== 'provider' && <Select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className="!h-9 !w-auto text-[13px]" aria-label="Provider">
             <option value="all">All providers</option>
-            {(provs.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}{role === 'provider' && p.id === 'p1' ? ' (me)' : ''}</option>)}
-          </Select>
+            {(provs.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </Select>}
           <Segmented value={view} onChange={setView} options={[
             { id: 'day', label: <><Columns3 className="size-3.5" /> Day</> },
             { id: 'week', label: <><CalendarDays className="size-3.5" /> Week</> },
@@ -221,7 +224,7 @@ export default function Schedule() {
                 showNow={isToday} now={now} patientMap={patientMap} noShows={noShows} onOpen={setSelected}
                 onEmpty={() => setNewOpen(true)}
               />
-            ) : <Card><EmptyState icon={<Users />} title="No providers at this location" body="Try another location or clear the provider filter." action={<Button variant="secondary" onClick={() => { setLocation('all'); setProviderFilter('all') }}>Clear filters</Button>} /></Card>
+            ) : <Card><EmptyState icon={<Users />} title="No providers at this location" body="Try another location or clear the provider filter." action={<Button variant="secondary" onClick={() => { setLocation('all'); setProviderFilter(role === 'provider' ? 'p1' : 'all') }}>Clear filters</Button>} /></Card>
           ) : view === 'week' ? (
             <>
               {providerFilter === 'all' && <div className="mb-3 text-[13px] text-muted flex items-center gap-2"><AlertCircle className="size-4" /> Week view shows one provider at a time — showing <b className="text-ink font-medium">{providerMap[weekProvider]?.name}</b>. Pick a provider above to switch.</div>}
@@ -247,7 +250,7 @@ export default function Schedule() {
             </>
           ) : (
             <ListView appts={(appts.data ?? []).filter((a) => { const d = new Date(a.start); return d >= date && d < addDays(date, 7) && visibleProviders.some((p) => p.id === a.providerId) })}
-              patientMap={patientMap} providerMap={providerMap} noShows={noShows} onOpen={setSelected} />
+              patientMap={patientMap} providerMap={providerMap} noShows={noShows} onOpen={setSelected} statusOnly={role === 'team'} />
           )}
           <Legend />
         </div>
@@ -273,7 +276,7 @@ export default function Schedule() {
         role={role}
       />
       )}</Mounted>
-      <NewAppointment open={newOpen} onClose={() => setNewOpen(false)} patients={pats.data ?? []} providers={provs.data ?? []} defaultProvider={providerFilter !== 'all' ? providerFilter : 'p1'} defaultOffset={Math.max(0, offsetOf(date))}
+      <NewAppointment open={newOpen} onClose={() => setNewOpen(false)} patients={(pats.data ?? []).filter((p) => care.canSee(p.id))} providers={(provs.data ?? []).filter((p) => role !== 'provider' || p.id === 'p1')} defaultProvider={providerFilter !== 'all' ? providerFilter : 'p1'} defaultOffset={Math.max(0, offsetOf(date))}
         onBooked={(a) => { appts.setData((l) => [...(l ?? []), a]); setDate(startOfDay(new Date(a.start))); setSelected(a.id) }} />
       <AvailabilityDrawer role={role} providerId={availFor} onClose={() => setAvailFor(null)} providers={provs.data ?? []} onSwitch={setAvailFor} />
       <VitalsModal apptId={vitalsFor} onClose={() => setVitalsFor(null)} patient={vitalsFor ? patientMap[appts.data?.find((a) => a.id === vitalsFor)?.patientId ?? ''] : undefined} />
@@ -392,11 +395,11 @@ function ApptBlock({ a, patient, noShow, compact, onClick }: { a: Appointment; p
   )
 }
 
-function ListView({ appts, patientMap, providerMap, noShows, onOpen }: { appts: Appointment[]; patientMap: Record<string, Patient>; providerMap: Record<string, Provider>; noShows: Set<string>; onOpen: (id: string) => void }) {
+function ListView({ appts, patientMap, providerMap, noShows, onOpen, statusOnly }: { statusOnly: boolean; appts: Appointment[]; patientMap: Record<string, Patient>; providerMap: Record<string, Provider>; noShows: Set<string>; onOpen: (id: string) => void }) {
   if (!appts.length) return <Card><EmptyState icon={<CalendarX2 />} title="No appointments in the next 7 days" body="Adjust the filters or book a new appointment." /></Card>
   return (
     <Card className="overflow-hidden">
-      <Table head={['When', 'Patient', 'Provider', 'Service', 'Mode', 'Fee', 'Payment', 'Status']}>
+      <Table head={['When', 'Patient', 'Provider', 'Service', 'Mode', ...(statusOnly ? [] : ['Fee']), 'Payment', 'Status']}>
         {appts.map((a) => {
           const p = patientMap[a.patientId]
           return (
@@ -406,8 +409,8 @@ function ListView({ appts, patientMap, providerMap, noShows, onOpen }: { appts: 
               <Td className="whitespace-nowrap">{providerMap[a.providerId]?.name}</Td>
               <Td><div className="whitespace-nowrap">{a.service}</div><div className="text-[12px] text-muted truncate max-w-[220px]">{a.reason}</div></Td>
               <Td><span className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap"><span className={cn('size-2 rounded-sm', MODE_META[a.mode].dot)} />{MODE_META[a.mode].label}</span></Td>
-              <Td className="tabular-nums whitespace-nowrap">{a.fee === 0 ? <Badge tone="ai"><Gift className="size-3" /> Free</Badge> : money(a.fee)}</Td>
-              <Td>{a.fee === 0 ? <span className="text-muted text-[13px]">—</span> : <StatusBadge status={a.paid ? 'paid' : 'due'} />}</Td>
+              {!statusOnly && <Td className="tabular-nums whitespace-nowrap">{a.fee === 0 ? <Badge tone="ai"><Gift className="size-3" /> Free</Badge> : money(a.fee)}</Td>}
+              <Td>{a.fee === 0 ? (statusOnly ? <Badge tone="ai"><Gift className="size-3" /> Free</Badge> : <span className="text-muted text-[13px]">—</span>) : <StatusBadge status={a.paid ? 'paid' : 'due'} />}</Td>
               <Td>{noShows.has(a.id) ? <Badge tone="danger" dot>No-show</Badge> : <StatusBadge status={a.status} />}</Td>
             </tr>
           )
@@ -570,7 +573,7 @@ function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, 
           <Info label="Time" value={<span className="tabular-nums">{fmtTime(appt.start)} – {fmtTime(new Date(new Date(appt.start).getTime() + appt.duration * 60000).toISOString())}</span>} icon={<Clock />} />
           <Info label="Provider" value={provider?.name} icon={<Stethoscope />} />
           <Info label="Location" value={appt.mode === 'in-person' ? (ORG.locations.find((l) => l.id === PROVIDER_LOCATION[appt.providerId])?.name ?? '—') : 'Virtual · secure room'} icon={<MapPin />} />
-          <Info label="Fee" value={appt.fee === 0 ? <span className="inline-flex items-center gap-1 text-ai"><Gift className="size-3.5" /> Free appointment</span> : <span className="flex items-center gap-2">{money(appt.fee)} <StatusBadge status={appt.paid ? 'paid' : 'due'} /></span>} icon={<CreditCard />} />
+          <Info label={role === 'team' ? 'Payment' : 'Fee'} value={appt.fee === 0 ? <span className="inline-flex items-center gap-1 text-ai"><Gift className="size-3.5" /> Free appointment</span> : <span className="flex items-center gap-2">{role !== 'team' && money(appt.fee)} <StatusBadge status={appt.paid ? 'paid' : 'due'} /></span>} icon={<CreditCard />} />
         </div>
 
         <div>
@@ -584,7 +587,8 @@ function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, 
             <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Actions</div>
             <div className="grid grid-cols-2 gap-2">
               <ActionTile icon={<CalendarClock />} label="Reschedule" active={panel === 'reschedule'} onClick={() => setPanel(panel === 'reschedule' ? 'none' : 'reschedule')} />
-              <ActionTile icon={<CreditCard />} label={appt.paid ? 'Payment received' : 'Record payment'} disabled={appt.paid || appt.fee === 0} active={panel === 'pay'} onClick={() => setPanel(panel === 'pay' ? 'none' : 'pay')} />
+              {/* Nurses see payment status only; payments are taken by the billing counter. */}
+              {role !== 'team' && <ActionTile icon={<CreditCard />} label={appt.paid ? 'Payment received' : 'Record payment'} disabled={appt.paid || appt.fee === 0} active={panel === 'pay'} onClick={() => setPanel(panel === 'pay' ? 'none' : 'pay')} />}
               {(role === 'team' || appt.status !== 'scheduled') && <ActionTile icon={<HeartPulse />} label="Capture vitals" onClick={() => onVitals(appt.id)} />}
               <ActionTile icon={<UserX />} label="Mark no-show" disabled={noShow} onClick={async () => { await run('noshow', { status: 'cancelled' }, `Marked as no-show · ${patient?.name.split(' ')[0]} will receive a rebooking link`); onNoShow(appt.id) }} />
               <ActionTile icon={<CalendarX2 />} label="Cancel" danger active={panel === 'cancel'} onClick={() => setPanel(panel === 'cancel' ? 'none' : 'cancel')} />
@@ -610,14 +614,14 @@ function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, 
           <div className="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 space-y-3 animate-fade-up">
             <Field label="Cancellation reason"><Select value={reason} onChange={(e) => setReason(e.target.value)}>{CANCEL_REASONS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
             <Field label="Note to patient (optional)"><Textarea value={cancelNote} onChange={(e) => setCancelNote(e.target.value)} placeholder="We apologise for the inconvenience…" className="min-h-[70px]" /></Field>
-            {appt.paid && appt.fee > 0 && <p className="text-[12.5px] text-muted">A refund of {money(appt.fee)} will be issued to the original payment method.</p>}
+            {appt.paid && appt.fee > 0 && <p className="text-[12.5px] text-muted">{role === 'team' ? 'The fee paid will be refunded to the original payment method.' : `A refund of ${money(appt.fee)} will be issued to the original payment method.`}</p>}
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setPanel('none')}>Keep appointment</Button>
               <Button variant="danger" size="sm" loading={busy === 'cancel'} onClick={() => run('cancel', { status: 'cancelled' }, `Appointment cancelled · ${reason.toLowerCase()}`)}>Cancel appointment</Button>
             </div>
           </div>
         )}
-        {panel === 'pay' && (
+        {panel === 'pay' && role !== 'team' && (
           <div className="rounded-2xl border border-line p-4 space-y-3 animate-fade-up">
             <div className="flex items-center justify-between"><span className="font-medium text-sm">Record offline payment</span><span className="text-lg font-semibold tabular-nums">{money(appt.fee)}</span></div>
             <div className="grid grid-cols-3 gap-2">
@@ -713,6 +717,7 @@ function NewAppointment({ open, onClose, patients, providers, defaultProvider, d
   const [dayOff, setDayOff] = useState(defaultOffset)
   const [slot, setSlot] = useState<string | null>(null)
   const [free, setFree] = useState(false)
+  const { role } = useSession()
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   useEffect(() => { if (open) { setQ(''); setPatientId(null); setSlot(null); setNotes(''); setFree(false); setProviderId(defaultProvider); setDayOff(Math.min(9, defaultOffset)) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -741,7 +746,7 @@ function NewAppointment({ open, onClose, patients, providers, defaultProvider, d
   return (
     <Modal open={open} onClose={onClose} size="lg" title="New appointment" subtitle="Book on behalf of a patient — confirmation goes out by SMS, WhatsApp and the patient app."
       footer={<>
-        <div className="mr-auto text-[13px] text-muted hidden sm:block">{ready ? <>Total <b className="text-ink tabular-nums">{fee === 0 ? 'Free' : money(fee)}</b>{!free && ' · payment link sent to patient'}</> : 'Select patient and time slot'}</div>
+        <div className="mr-auto text-[13px] text-muted hidden sm:block">{!ready ? 'Select patient and time slot' : role === 'team' ? 'Payment link sent to the patient on booking' : <>Total <b className="text-ink tabular-nums">{fee === 0 ? 'Free' : money(fee)}</b>{!free && ' · payment link sent to patient'}</>}</div>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button disabled={!ready} loading={saving} icon={<CalendarPlus className="size-4" />} onClick={book}>Book appointment</Button>
       </>}>
@@ -773,9 +778,9 @@ function NewAppointment({ open, onClose, patients, providers, defaultProvider, d
           <Field label="Consultation mode">
             <Segmented value={mode} onChange={setMode} options={(['in-person', 'video', 'text'] as Mode[]).filter((m) => modes.includes(m)).map((m) => ({ id: m, label: <>{MODE_META[m].icon}{MODE_META[m].label}</> }))} />
           </Field>
-          <div className="rounded-xl border border-line p-3.5">
+          {role !== 'team' && <div className="rounded-xl border border-line p-3.5">
             <Toggle checked={free} onChange={setFree} label={<span className="inline-flex items-center gap-1.5"><Gift className="size-4 text-ai" /> Free appointment</span>} description="Waive the consultation fee — follow-ups, charity or staff care. Logged for audit." />
-          </div>
+          </div>}
         </div>
         <div className="space-y-4">
           <Field label="Date"><DayStrip value={dayOff} onChange={(d) => { setDayOff(d); setSlot(null) }} days={14} /></Field>
@@ -857,7 +862,7 @@ function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: 
           <div className="rounded-2xl border border-line bg-stone-50/70 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Current fixed OPD block</div>
-              <Badge tone="brand">{rule.slotMode === 'order' ? 'Call-centre order mode' : `${data.slot} min direct slots`}</Badge>
+              <Badge tone="brand">{rule.slotMode === 'order' ? 'Front-desk order mode' : `${data.slot} min direct slots`}</Badge>
             </div>
             <div className="grid sm:grid-cols-3 gap-3 text-[13px]">
               <div className="rounded-xl bg-surface border border-line p-3">

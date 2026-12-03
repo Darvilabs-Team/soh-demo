@@ -1,112 +1,23 @@
-// Mock data & fake calls for the virtual-care area: video lobby, video room
-// (scribe, decision support, coding) and asynchronous text consultations.
+// Mock data & fake calls for the virtual-care area: the video room (scribe,
+// decision support, coding) and asynchronous text consultations. The live
+// state of video visits — the nurse's intake and who may join a call — is in
+// videoVisits.ts.
 // Everything returns a Promise with realistic latency.
 
-import { PATIENTS, PRESCRIPTIONS, RPM, minsAgo, at } from '../data'
+import { PATIENTS, PRESCRIPTIONS, RPM, at } from '../data'
 import { sleep } from '../utils'
 
 const lat = (min = 300, max = 800) => sleep(min + Math.random() * (max - min))
 const rid = () => Math.random().toString(36).slice(2, 7)
 
 // ---------------------------------------------------------------------------
-// Waiting room
-// ---------------------------------------------------------------------------
-export type CheckState = 'ok' | 'warn' | 'fail' | 'pending'
-export interface WaitingEntry {
-  appointmentId: string
-  patientId: string
-  joinedAt: string
-  device: { camera: CheckState; mic: CheckState; network: CheckState; browser: string; bandwidth: string; networkBars: number }
-  intake: {
-    complaint: string
-    symptoms: string[]
-    reported: { label: string; value: string; flag?: 'high' | 'low' }[]
-    consent: boolean
-    paid: boolean
-    language: string
-    companion?: string
-  }
-  vitalsRecorded: boolean
-  readyForDoctor: boolean
-}
-
-const waiting: WaitingEntry[] = [
-  {
-    appointmentId: 'a2', patientId: 'u1', joinedAt: minsAgo(4),
-    device: { camera: 'ok', mic: 'ok', network: 'ok', browser: 'Chrome 131 · Android', bandwidth: '8.4 Mbps', networkBars: 4 },
-    intake: {
-      complaint: 'Breathlessness on stairs and ankle swelling for 3 days',
-      symptoms: ['Exertional dyspnea', 'Bilateral ankle swelling', 'Two-pillow orthopnea', 'Mild morning dizziness'],
-      reported: [{ label: 'Weight', value: '80.3 kg', flag: 'high' }, { label: 'BP', value: '134/82' }, { label: 'HR', value: '84 bpm', flag: 'high' }, { label: 'SpO₂', value: '94%', flag: 'low' }],
-      consent: true, paid: true, language: 'English · Nepali', companion: 'Kamala Shrestha (spouse)',
-    },
-    vitalsRecorded: false, readyForDoctor: false,
-  },
-  {
-    appointmentId: 'a3', patientId: 'u6', joinedAt: minsAgo(1),
-    device: { camera: 'ok', mic: 'warn', network: 'warn', browser: 'Safari 18 · iPad', bandwidth: '2.1 Mbps', networkBars: 2 },
-    intake: {
-      complaint: 'AF rate control review — palpitations overnight',
-      symptoms: ['Intermittent palpitations', 'Fatigue', 'No chest pain'],
-      reported: [{ label: 'HR', value: '96 bpm · irregular', flag: 'high' }, { label: 'BP', value: '128/76' }, { label: 'SpO₂', value: '97%' }],
-      consent: true, paid: false, language: 'English · Tamil', companion: 'Daughter (caregiver)',
-    },
-    vitalsRecorded: false, readyForDoctor: false,
-  },
-]
-
-export async function waitingRoom() {
-  await lat()
-  return structuredClone(waiting)
-}
-
-export async function recordVitals(appointmentId: string, vitals: Record<string, string>) {
-  await lat(600, 1000)
-  const w = waiting.find((x) => x.appointmentId === appointmentId)
-  if (w) {
-    w.vitalsRecorded = true
-    w.readyForDoctor = true
-    const map: [string, string][] = [['bp', 'BP'], ['hr', 'HR'], ['spo2', 'SpO₂'], ['weight', 'Weight'], ['temp', 'Temp']]
-    w.intake.reported = map.filter(([k]) => vitals[k]).map(([k, l]) => ({ label: l, value: vitals[k] }))
-  }
-  return structuredClone(w)
-}
-
-export async function rerunDeviceCheck(appointmentId: string) {
-  await lat(1200, 1800)
-  const w = waiting.find((x) => x.appointmentId === appointmentId)
-  if (w) w.device = { ...w.device, mic: 'ok', network: 'ok', bandwidth: '5.6 Mbps', networkBars: 3 }
-  return structuredClone(w)
-}
-
-export async function nudgePatient(_appointmentId: string) {
-  await lat(400, 700)
-  return { ok: true }
-}
-
-// ---------------------------------------------------------------------------
-// Invites & guest links
+// Instant-consult invites
 // ---------------------------------------------------------------------------
 export type InviteChannel = 'sms' | 'whatsapp' | 'email'
 export async function sendInvite(channel: InviteChannel, to: string) {
   await lat(700, 1100)
   return { ok: true, channel, to, link: `/join/mer-${rid()}`, sentAt: new Date().toISOString() }
 }
-
-let guestCount = 0
-export async function createGuestLink(_g: { name: string; expiry: string }) {
-  await lat(600, 900)
-  guestCount++
-  return { code: guestCount === 1 ? 'mer-7hq2k' : `mer-${rid()}`, pin: String(Math.floor(1000 + Math.random() * 9000)) }
-}
-
-export const GUEST_DIRECTORY = [
-  { name: 'Grace Thomas', role: 'OPD Nurse · Intake vitals & care coordination' },
-  { name: 'Kamala Shrestha', role: 'Patient Assistant / Spouse · family caregiver' },
-  { name: 'Dr. Nikhil Batra', role: 'Electrophysiologist · Meridian Heart Institute' },
-  { name: 'Dr. Rohan Mehta', role: 'Endocrinologist · Meridian Central Campus' },
-  { name: 'Interpreter — Nepali', role: 'Language services (on call)' },
-]
 
 // ---------------------------------------------------------------------------
 // In-call helpers
@@ -115,15 +26,6 @@ export const DEVICES = {
   camera: ['FaceTime HD Camera (built-in)', 'Logitech Brio 4K', 'OBS Virtual Camera'],
   mic: ['MacBook Pro Microphone', 'Jabra Evolve2 65', 'Shure MV7'],
   speaker: ['MacBook Pro Speakers', 'Jabra Evolve2 65', 'External display audio'],
-}
-
-export const WAITING_PARTICIPANTS = [
-  { id: 'wp3', name: 'Dr. Nikhil Batra', role: 'EP Specialist · Heart Institute', note: 'Available for rhythm consult' },
-]
-
-export async function admitParticipant(id: string) {
-  await lat(500, 900)
-  return { ok: true, id }
 }
 
 export const MACROS: { key: string; label: string; text: string }[] = [

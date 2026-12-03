@@ -184,7 +184,7 @@ export function PatientShell() {
                     <div className="px-2.5 pb-1.5"><ThemeSegment /></div>
                     <div className="h-px bg-line my-1.5" />
                     <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: signed in as {user.name}</div>
-                    {(['patient', 'family', 'provider', 'admin', 'management', 'operator', 'callcentre', 'superadmin', 'team', 'concierge', 'guest'] as Role[]).filter((r) => r !== role).map((r) => (
+                    {(['patient', 'family', 'provider', 'admin', 'management', 'operator', 'superadmin', 'team', 'concierge', 'guest'] as Role[]).filter((r) => r !== role).map((r) => (
                       <button key={r} onClick={() => { setRole(r); nav(ROLE_USER[r].home) }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-[13px] hover:bg-stone-50 cursor-pointer text-ink/80">Switch to {ROLE_USER[r].title.split(' · ')[0]}</button>
                     ))}
                     <button onClick={() => { setRole(null); nav('/') }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-sm text-rose-600 hover:bg-rose-50 cursor-pointer"><LogOut className="size-4" /> Sign out</button>

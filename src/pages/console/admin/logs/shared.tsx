@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bot, Check, Copy, CreditCard, Fingerprint, Headset, MessageSquareText, Network, Terminal, Watch, Webhook } from '../../../../components/icons'
+import { Bot, Check, Copy, CreditCard, Fingerprint, MessageSquareText, Network, Terminal, Watch, Webhook } from '../../../../components/icons'
 import { Badge } from '../../../../components/ui'
 import { useToast } from '../../../../lib/hooks'
 import type { LogSource, LogStatus } from '../../../../lib/mock/logs'
@@ -7,11 +7,11 @@ import { cn } from '../../../../lib/utils'
 import { MenuPanel } from '../../../../components/motion'
 
 export const SOURCE_ICON: Record<LogSource, ReactNode> = {
-  api: <Terminal />, webhooks: <Webhook />, hl7: <Network />, payments: <CreditCard />, messaging: <MessageSquareText />, nhid: <Fingerprint />, devices: <Watch />, ai: <Bot />, telephony: <Headset />,
+  api: <Terminal />, webhooks: <Webhook />, hl7: <Network />, payments: <CreditCard />, messaging: <MessageSquareText />, nhid: <Fingerprint />, devices: <Watch />, ai: <Bot />,
 }
 export const SOURCE_TINT: Record<LogSource, string> = {
   api: 'bg-sky-50 text-sky-700', webhooks: 'bg-indigo-50 text-indigo-700', hl7: 'bg-brand-50 text-brand-700', payments: 'bg-emerald-50 text-emerald-700',
-  messaging: 'bg-amber-50 text-amber-700', nhid: 'bg-rose-50 text-rose-700', devices: 'bg-stone-100 text-stone-700', ai: 'bg-ai-50 text-ai', telephony: 'bg-orange-50 text-orange-700',
+  messaging: 'bg-amber-50 text-amber-700', nhid: 'bg-rose-50 text-rose-700', devices: 'bg-stone-100 text-stone-700', ai: 'bg-ai-50 text-ai',
 }
 export function SourceGlyph({ s, className }: { s: LogSource; className?: string }) {
   return <span className={cn('size-7 shrink-0 rounded-lg grid place-items-center [&>svg]:size-3.5', SOURCE_TINT[s], className)}>{SOURCE_ICON[s]}</span>

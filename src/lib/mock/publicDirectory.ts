@@ -11,6 +11,7 @@ import { api } from '../api'
 import { at, ORG, PROVIDERS, type Mode, type Provider } from '../data'
 import { NETWORK, type NetworkHospital } from './network'
 import { sleep } from '../utils'
+import { describeLocation, locationFee, type BrandNames, type PracticeLocation } from './practiceLocations'
 
 export interface ProviderPublicSettings {
   providerId: string
@@ -428,15 +429,23 @@ export async function bookGuestAppointment(input: {
   reason: string
   paymentMethod: string
   paid: boolean
+  /** The practice location booked. Its fee and slot length apply. */
+  location?: PracticeLocation
+  /** The home hospital's white-label names, for its campuses. */
+  brand?: BrandNames
 }): Promise<GuestBookingRecord> {
   await sleep(650)
-  const duration = input.mode === 'in-person' ? 30 : 20
-  const fee = input.mode === 'text' ? Math.round(input.doctor.fee * 0.5) : input.doctor.fee
+  const loc = input.location
+  const duration = input.mode === 'text' ? 20 : loc?.slotMinutes ?? (input.mode === 'in-person' ? 30 : 20)
+  const fee = locationFee(loc, input.doctor.fee, input.mode)
+  const where = loc ? describeLocation(loc, input.brand) : undefined
   let appointmentId: string | undefined
 
-  // If booking with a primary hospital clinician, persist into the live console
-  // store too so clinicians/admins see the guest booking in Schedule & Patients!
-  if (input.doctor.isPrimaryTenant) {
+  // A booking with one of this hospital's clinicians at one of its own campuses
+  // also goes into the live console, so the doctor and front desk see it in
+  // Schedule and Patients. Visiting clinics at other hospitals are booked in
+  // that hospital's own system.
+  if (input.doctor.isPrimaryTenant && (!loc || loc.hospitalId === 'h-meridian')) {
     const pt = await api.createPatient({
       name: input.patientName,
       phone: input.phone,
@@ -451,7 +460,7 @@ export async function bookGuestAppointment(input: {
       start: input.startIso || new Date().toISOString(),
       duration,
       mode: input.mode,
-      reason: input.reason || 'Online consultation',
+      reason: `${input.reason || 'Online consultation'}${loc?.campus ? ` · ${loc.campus}` : ''}`,
       service: input.mode === 'video' ? 'Video consultation' : input.mode === 'text' ? 'Text consultation' : 'New consultation',
       fee,
       paid: input.paid,
@@ -469,8 +478,8 @@ export async function bookGuestAppointment(input: {
     doctorId: input.doctor.id,
     doctorName: input.doctor.name,
     specialty: input.doctor.specialty,
-    hospitalName: input.doctor.hospitalName,
-    location: input.doctor.location,
+    hospitalName: where?.hospitalName ?? input.doctor.hospitalName,
+    location: where ? `${where.title} · ${loc!.room}` : input.doctor.location,
     mode: input.mode,
     startIso: input.startIso,
     duration,

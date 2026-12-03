@@ -159,11 +159,13 @@ function useWhiteLabelText(brand: Brand) {
 export const useBrand = () => useContext(BrandCtx)!
 
 // ---------------- Session (role) ----------------
-export type Role = 'superadmin' | 'operator' | 'callcentre' | 'management' | 'provider' | 'admin' | 'team' | 'concierge' | 'lab' | 'pharmacy' | 'patient' | 'family' | 'guest'
+export type Role = 'superadmin' | 'operator' | 'management' | 'provider' | 'admin' | 'team' | 'concierge' | 'lab' | 'pharmacy' | 'patient' | 'family' | 'guest'
 const SessionCtx = createContext<{ role: Role | null; setRole: (r: Role | null) => void } | null>(null)
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role | null>(() => {
-    try { return (sessionStorage.getItem('soh.role') as Role) || null } catch { return null }
+    // A role saved by an older build that no longer exists is
+    // dropped rather than trusted, so the session falls back to the sign-in page.
+    try { const r = sessionStorage.getItem('soh.role') as Role | null; return r && r in ROLE_USER ? r : null } catch { return null }
   })
   const setRole = (r: Role | null) => {
     setRoleState(r)
@@ -175,8 +177,7 @@ export const useSession = () => useContext(SessionCtx)!
 
 export const ROLE_USER: Record<Role, { name: string; title: string; seed: string; home: string; email: string; blurb: string }> = {
   superadmin: { name: 'Priya Nair', title: 'Platform Operations Lead · Arclight Health Tech', seed: 'PN', home: '/app', email: 'priya.nair@arclight.tech', blurb: 'Technology vendor: infrastructure health, incidents, releases, AI model governance, security, engineering access' },
-  operator: { name: 'Rohan Shrestha', title: 'Head of Hospital Onboarding · Second Option Health', seed: 'RS', home: '/app', email: 'rohan@secondoption.health', blurb: 'Runs the SaaS: onboards and configures hospitals, plans & licences, hospital billing, the shared call centre' },
-  callcentre: { name: 'Bina Gurung', title: 'Contact Centre Agent · Second Option Health', seed: 'BG', home: '/app', email: 'bina.g@secondoption.health', blurb: 'One call centre for every hospital: answer calls and WhatsApp, book into any hospital, callbacks, follow-ups' },
+  operator: { name: 'Rohan Shrestha', title: 'Head of Hospital Onboarding · Second Option Health', seed: 'RS', home: '/app', email: 'rohan@secondoption.health', blurb: 'Runs the SaaS: onboards and configures hospitals, plans & licences, and hospital billing' },
   management: { name: 'Dr. Sarita Koirala', title: 'Chief Executive Officer', seed: 'SK', home: '/app', email: 'ceo@meridian.health', blurb: 'Executive dashboards, finance, quality, patient experience, AI return on investment, board reports' },
   provider: { name: 'Dr. Ananya Sharma', title: 'Interventional Cardiologist', seed: 'AS', home: '/app', email: 'ananya.sharma@meridian.health', blurb: 'Clinic day, video consults with AI Scribe, text consults, RPM alerts, e-prescribing' },
   admin: { name: 'Anil Basnet', title: 'Practice Administrator', seed: 'AB', home: '/app', email: 'anil.b@meridian.health', blurb: 'Organisation performance, revenue, team, services, branding, compliance' },
@@ -188,7 +189,7 @@ export const ROLE_USER: Record<Role, { name: string; title: string; seed: string
   family: { name: 'Kamala Shrestha', title: 'Family account manager', seed: 'KS', home: '/portal', email: 'kamala.s@example.com', blurb: 'Manages care for spouse, daughter and parent from one account' },
   guest: { name: 'Dr. Nikhil Batra', title: 'Guest participant · external specialist', seed: 'NB', home: '/join/mer-7hq2k', email: '', blurb: 'Joins a live consult from an invite link — no account, time-limited access' },
 }
-export const STAFF_ROLES: Role[] = ['superadmin', 'operator', 'callcentre', 'management', 'provider', 'admin', 'team', 'concierge', 'lab', 'pharmacy']
+export const STAFF_ROLES: Role[] = ['superadmin', 'operator', 'management', 'provider', 'admin', 'team', 'concierge', 'lab', 'pharmacy']
 export const PARTNER_ROLES: Role[] = ['lab', 'pharmacy']
 export const isStaff = (r: Role | null) => !!r && STAFF_ROLES.includes(r)
 
@@ -236,4 +237,4 @@ export function useAiOutage(): [boolean, (v: boolean) => void] {
 // SaaS for many hospitals) → Hospitals (tenants). Rename the vendor here in one place.
 export const VENDOR = { name: 'Arclight Health Tech', short: 'Arclight' }
 export const OPERATOR = { name: 'Second Option Health', short: 'SOH' }
-export const NETWORK_ROLES: Role[] = ['superadmin', 'operator', 'callcentre']
+export const NETWORK_ROLES: Role[] = ['superadmin', 'operator']

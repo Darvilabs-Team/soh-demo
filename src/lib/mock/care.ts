@@ -235,7 +235,7 @@ let THREADS: SupportThread[] = [
     aiConfidence: 0.89 },
   { id: 's2', patientId: 'u12', channel: 'callback', subject: 'Call-back: oxygen concentrator query', status: 'new', priority: 'urgent', assignee: null, opened: minsAgo(11), slaMins: 10, tags: ['COPD', 'Senior care'],
     messages: [
-      { from: 'system', text: 'Call-back requested via IVR · preferred language Nepali · +977 98510 33018', at: minsAgo(11) },
+      { from: 'system', text: 'Call-back requested from the hospital website · preferred language Nepali · +977 98510 33018', at: minsAgo(11) },
       { from: 'system', text: 'Context: active RPM alert — SpO₂ 89% at rest (3 readings)', at: minsAgo(11) },
     ],
     aiSuggestion: 'Call script: confirm current breathing at rest, check SpO₂ now with the oximeter, confirm concentrator flow rate (2 L/min prescribed). If SpO₂ < 88% or breathless at rest, warm-transfer to the respiratory nurse and advise ED.',

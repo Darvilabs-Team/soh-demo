@@ -191,7 +191,7 @@ function OverviewTab({ t }: { t: P.Tenant }) {
             <KV k="Billing currency" v={t.currency} />
             <KV k="SOH customer success" v={t.csm} />
             <KV k="SOH account owner" v={t.owner} />
-            <KV k="Call-centre DID" v={<span className="font-mono">{t.did}</span>} />
+            <KV k="Front-desk number" v={<span className="font-mono">{t.did}</span>} />
             <KV k="Facility" v={`${t.kind}${t.beds ? ` · ${t.beds} beds` : ''}`} />
           </div>
         ) : (

@@ -50,7 +50,7 @@ export const H = (id: string) => hospitalById(id) ?? PROSPECTS.find((p) => p.id 
 
 // ---------------------------------------------------------------- plans & price books
 export type PlanId = 'Starter' | 'Professional' | 'Enterprise'
-export type MetricId = 'seats' | 'video' | 'sms' | 'whatsapp' | 'scribe' | 'storage' | 'cc'
+export type MetricId = 'seats' | 'video' | 'sms' | 'whatsapp' | 'scribe' | 'storage'
 export const METRICS: { id: MetricId; label: string; unit: string; overageUnit: string }[] = [
   { id: 'seats', label: 'Clinician & staff seats', unit: 'seats', overageUnit: 'per seat / month' },
   { id: 'video', label: 'Video consult minutes', unit: 'min', overageUnit: 'per minute' },
@@ -58,7 +58,6 @@ export const METRICS: { id: MetricId; label: string; unit: string; overageUnit: 
   { id: 'whatsapp', label: 'WhatsApp conversations', unit: 'conv.', overageUnit: 'per conversation' },
   { id: 'scribe', label: 'AI Scribe hours', unit: 'hrs', overageUnit: 'per hour' },
   { id: 'storage', label: 'Storage', unit: 'GB', overageUnit: 'per 100 GB / month' },
-  { id: 'cc', label: 'Call-centre minutes', unit: 'min', overageUnit: 'per handled minute' },
 ]
 export type Plan = {
   id: PlanId; tagline: string; priceNpr: number; setupNpr: number; minTermMonths: number; sla: string; support: string
@@ -67,22 +66,22 @@ export type Plan = {
 export const PLANS: Plan[] = [
   {
     id: 'Starter', tagline: 'Single-site clinics, day care and specialty centres up to ~80 beds', priceNpr: 185000, setupNpr: 350000, minTermMonths: 12, sla: '99.5% monthly uptime', support: 'Business hours (09–18 NPT), email & chat',
-    ent: { seats: 25, video: 5000, sms: 10000, whatsapp: 3000, scribe: 40, storage: 250, cc: 2000 },
-    overageNpr: { seats: 2400, video: 3.5, sms: 0.45, whatsapp: 1.6, scribe: 650, storage: 3200, cc: 18 },
+    ent: { seats: 25, video: 5000, sms: 10000, whatsapp: 3000, scribe: 40, storage: 250 },
+    overageNpr: { seats: 2400, video: 3.5, sms: 0.45, whatsapp: 1.6, scribe: 650, storage: 3200 },
     modules: ['Scheduling & online booking', 'Video & text consults', 'Patient portal & app', 'Payments (eSewa / Khalti / Razorpay)', 'AI Scribe (EN)', 'Basic analytics'],
     vendorFeeNpr: 48000,
   },
   {
     id: 'Professional', tagline: 'Multispeciality hospitals 80–400 beds with an IT team', priceNpr: 490000, setupNpr: 850000, minTermMonths: 12, sla: '99.9% monthly uptime', support: '24×7 P1, business hours P2–P4, named CSM',
-    ent: { seats: 120, video: 25000, sms: 50000, whatsapp: 15000, scribe: 250, storage: 1000, cc: 10000 },
-    overageNpr: { seats: 2100, video: 3.0, sms: 0.42, whatsapp: 1.5, scribe: 600, storage: 2900, cc: 16 },
+    ent: { seats: 120, video: 25000, sms: 50000, whatsapp: 15000, scribe: 250, storage: 1000 },
+    overageNpr: { seats: 2100, video: 3.0, sms: 0.42, whatsapp: 1.5, scribe: 600, storage: 2900 },
     modules: ['Everything in Starter', 'RPM & care programmes', 'AI Scribe (EN / NE / HI)', 'Referrals & care concierge', 'HL7 / FHIR integration (1 HIS + 1 LIS)', 'SSO (Entra ID / Google)', 'Advanced analytics & exports'],
     vendorFeeNpr: 122000,
   },
   {
     id: 'Enterprise', tagline: 'Teaching hospitals and groups 400+ beds, multi-campus', priceNpr: 1250000, setupNpr: 2200000, minTermMonths: 24, sla: '99.95% monthly uptime, service credits', support: '24×7 all priorities, TAM, quarterly business review',
-    ent: { seats: 400, video: 100000, sms: 200000, whatsapp: 60000, scribe: 1000, storage: 5000, cc: 40000 },
-    overageNpr: { seats: 1800, video: 2.6, sms: 0.38, whatsapp: 1.35, scribe: 540, storage: 2600, cc: 14 },
+    ent: { seats: 400, video: 100000, sms: 200000, whatsapp: 60000, scribe: 1000, storage: 5000 },
+    overageNpr: { seats: 1800, video: 2.6, sms: 0.38, whatsapp: 1.35, scribe: 540, storage: 2600 },
     modules: ['Everything in Professional', 'Multi-campus & department hierarchy', 'Unlimited HL7 / FHIR interfaces', 'Dedicated data residency keys (KMS)', 'Executive & board dashboards', 'Custom AI note templates', 'Sandbox tenant'],
     vendorFeeNpr: 295000,
   },
@@ -101,9 +100,8 @@ export const priceBook = (c: Cur) => PRICE_BOOKS.find((p) => p.cur === c && p.st
 /** Overage rate in the hospital's currency. */
 export const overageRate = (pl: PlanId, m: MetricId, c: Cur) => Math.round(fromNpr(plan(pl).overageNpr[m], c) * 100) / 100
 
-export type AddOnId = 'cc' | 'rpm' | 'phase2' | 'wa-number' | 'storage-plus'
+export type AddOnId = 'rpm' | 'phase2' | 'wa-number' | 'storage-plus'
 export const ADDONS: { id: AddOnId; name: string; priceNpr: string; monthlyNpr: number; desc: string; phase2?: boolean; includes: string[] }[] = [
-  { id: 'cc', name: 'Call-centre service', priceNpr: 'Rs. 95,000 / month + Rs. 40 per booking', monthlyNpr: 95000, desc: 'SOH’s shared 24×7 contact centre answers the hospital’s DID, books into its calendar, runs callbacks and reminder calls.', includes: ['Dedicated DID (ported or new)', 'Hospital knowledge base for agents', 'IVR in EN / NE / HI', 'Monthly QA & CSAT report'] },
   { id: 'rpm', name: 'RPM devices programme', priceNpr: 'Rs. 1,450 per enrolled patient / month', monthlyNpr: 1450, desc: 'Bluetooth BP cuffs, scales, pulse oximeters and glucometers leased to patients, with logistics and replacement.', includes: ['Device lease & courier', 'Cellular hub for non-smartphone patients', 'Device swap within 72 h', 'Nurse onboarding call'] },
   { id: 'phase2', name: 'Pharmacy & lab (Phase 2)', priceNpr: 'Rs. 22 per order + Rs. 60,000 / month', monthlyNpr: 60000, desc: 'e-Pharmacy fulfilment and home sample collection with partner labs, priced per order.', phase2: true, includes: ['Partner pharmacy routing', 'Home collection slots', 'Order tracking for patients', 'Settlement reports'] },
   { id: 'wa-number', name: 'Dedicated WhatsApp number', priceNpr: 'Rs. 12,000 / month', monthlyNpr: 12000, desc: 'Hospital-branded verified WhatsApp Business number instead of the shared SOH sender.', includes: ['Meta business verification', 'Green-tick application support', '20 approved templates'] },
@@ -118,17 +116,17 @@ export type Subscription = {
   status: SubStatus; autoRenew: boolean; addOns: AddOnId[]; discountPct: number; billingStarts: string; rpmPatients: number; contractRef: string; owner: string
 }
 const SUBS0: Subscription[] = [
-  { hospitalId: 'h-meridian', plan: 'Enterprise', termMonths: 36, start: dDate(-440), renewal: dDate(655), seats: 420, seatsUsed: 398, status: 'active', autoRenew: true, addOns: ['cc', 'rpm', 'phase2'], discountPct: 8, billingStarts: dDate(-412), rpmPatients: 214, contractRef: 'MSA-2025-001', owner: 'Rohan Shrestha' },
-  { hospitalId: 'h-himal', plan: 'Professional', termMonths: 12, start: dDate(-317), renewal: dDate(48), seats: 130, seatsUsed: 127, status: 'active', autoRenew: false, addOns: ['cc'], discountPct: 0, billingStarts: dDate(-288), rpmPatients: 0, contractRef: 'MSA-2025-004', owner: 'Bishal Thapa' },
-  { hospitalId: 'h-narayani', plan: 'Enterprise', termMonths: 24, start: dDate(-232), renewal: dDate(498), seats: 450, seatsUsed: 312, status: 'active', autoRenew: true, addOns: ['cc', 'rpm'], discountPct: 12, billingStarts: dDate(-203), rpmPatients: 86, contractRef: 'MSA-2026-002', owner: 'Bishal Thapa' },
-  { hospitalId: 'h-sunrise', plan: 'Professional', termMonths: 12, start: dDate(-176), renewal: dDate(189), seats: 120, seatsUsed: 96, status: 'active', autoRenew: true, addOns: ['cc', 'wa-number'], discountPct: 0, billingStarts: dDate(-150), rpmPatients: 0, contractRef: 'MSA-2026-005', owner: 'Pooja Adhikari' },
-  { hospitalId: 'h-koshi', plan: 'Professional', termMonths: 24, start: dDate(-131), renewal: dDate(599), seats: 120, seatsUsed: 88, status: 'active', autoRenew: true, addOns: ['cc'], discountPct: 5, billingStarts: dDate(-96), rpmPatients: 0, contractRef: 'MSA-2026-008', owner: 'Bishal Thapa' },
+  { hospitalId: 'h-meridian', plan: 'Enterprise', termMonths: 36, start: dDate(-440), renewal: dDate(655), seats: 420, seatsUsed: 398, status: 'active', autoRenew: true, addOns: ['rpm', 'phase2'], discountPct: 8, billingStarts: dDate(-412), rpmPatients: 214, contractRef: 'MSA-2025-001', owner: 'Rohan Shrestha' },
+  { hospitalId: 'h-himal', plan: 'Professional', termMonths: 12, start: dDate(-317), renewal: dDate(48), seats: 130, seatsUsed: 127, status: 'active', autoRenew: false, addOns: [], discountPct: 0, billingStarts: dDate(-288), rpmPatients: 0, contractRef: 'MSA-2025-004', owner: 'Bishal Thapa' },
+  { hospitalId: 'h-narayani', plan: 'Enterprise', termMonths: 24, start: dDate(-232), renewal: dDate(498), seats: 450, seatsUsed: 312, status: 'active', autoRenew: true, addOns: ['rpm'], discountPct: 12, billingStarts: dDate(-203), rpmPatients: 86, contractRef: 'MSA-2026-002', owner: 'Bishal Thapa' },
+  { hospitalId: 'h-sunrise', plan: 'Professional', termMonths: 12, start: dDate(-176), renewal: dDate(189), seats: 120, seatsUsed: 96, status: 'active', autoRenew: true, addOns: ['wa-number'], discountPct: 0, billingStarts: dDate(-150), rpmPatients: 0, contractRef: 'MSA-2026-005', owner: 'Pooja Adhikari' },
+  { hospitalId: 'h-koshi', plan: 'Professional', termMonths: 24, start: dDate(-131), renewal: dDate(599), seats: 120, seatsUsed: 88, status: 'active', autoRenew: true, addOns: [], discountPct: 5, billingStarts: dDate(-96), rpmPatients: 0, contractRef: 'MSA-2026-008', owner: 'Bishal Thapa' },
   { hospitalId: 'h-lumbini', plan: 'Starter', termMonths: 12, start: dDate(-92), renewal: dDate(273), seats: 25, seatsUsed: 19, status: 'active', autoRenew: true, addOns: [], discountPct: 0, billingStarts: dDate(-61), rpmPatients: 0, contractRef: 'MSA-2026-011', owner: 'Pooja Adhikari' },
   { hospitalId: 'h-lakeview', plan: 'Starter', termMonths: 3, start: dDate(-40), renewal: dDate(52), seats: 25, seatsUsed: 11, status: 'pilot', autoRenew: false, addOns: [], discountPct: 50, billingStarts: dDate(-12), rpmPatients: 0, contractRef: 'PILOT-2026-03', owner: 'Pooja Adhikari' },
-  { hospitalId: 'h-ganga', plan: 'Enterprise', termMonths: 36, start: dDate(-271), renewal: dDate(824), seats: 400, seatsUsed: 351, status: 'active', autoRenew: true, addOns: ['cc', 'rpm'], discountPct: 6, billingStarts: dDate(-240), rpmPatients: 132, contractRef: 'MSA-IN-2026-001', owner: 'Aarti Menon' },
-  { hospitalId: 'h-deccan', plan: 'Professional', termMonths: 12, start: dDate(-158), renewal: dDate(207), seats: 120, seatsUsed: 104, status: 'active', autoRenew: true, addOns: ['cc'], discountPct: 0, billingStarts: dDate(-130), rpmPatients: 0, contractRef: 'MSA-IN-2026-003', owner: 'Aarti Menon' },
-  { hospitalId: 'h-coastal', plan: 'Starter', termMonths: 12, start: dDate(-52), renewal: dDate(313), seats: 25, seatsUsed: 14, status: 'onboarding', autoRenew: true, addOns: ['cc'], discountPct: 0, billingStarts: dDate(9), rpmPatients: 0, contractRef: 'MSA-IN-2026-006', owner: 'Aarti Menon' },
-  { hospitalId: 'h-dhaka', plan: 'Professional', termMonths: 24, start: dDate(-71), renewal: dDate(659), seats: 120, seatsUsed: 37, status: 'onboarding', autoRenew: true, addOns: ['cc', 'wa-number'], discountPct: 10, billingStarts: dDate(26), rpmPatients: 0, contractRef: 'MSA-BD-2026-001', owner: 'Farhan Hossain' },
+  { hospitalId: 'h-ganga', plan: 'Enterprise', termMonths: 36, start: dDate(-271), renewal: dDate(824), seats: 400, seatsUsed: 351, status: 'active', autoRenew: true, addOns: ['rpm'], discountPct: 6, billingStarts: dDate(-240), rpmPatients: 132, contractRef: 'MSA-IN-2026-001', owner: 'Aarti Menon' },
+  { hospitalId: 'h-deccan', plan: 'Professional', termMonths: 12, start: dDate(-158), renewal: dDate(207), seats: 120, seatsUsed: 104, status: 'active', autoRenew: true, addOns: [], discountPct: 0, billingStarts: dDate(-130), rpmPatients: 0, contractRef: 'MSA-IN-2026-003', owner: 'Aarti Menon' },
+  { hospitalId: 'h-coastal', plan: 'Starter', termMonths: 12, start: dDate(-52), renewal: dDate(313), seats: 25, seatsUsed: 14, status: 'onboarding', autoRenew: true, addOns: [], discountPct: 0, billingStarts: dDate(9), rpmPatients: 0, contractRef: 'MSA-IN-2026-006', owner: 'Aarti Menon' },
+  { hospitalId: 'h-dhaka', plan: 'Professional', termMonths: 24, start: dDate(-71), renewal: dDate(659), seats: 120, seatsUsed: 37, status: 'onboarding', autoRenew: true, addOns: ['wa-number'], discountPct: 10, billingStarts: dDate(26), rpmPatients: 0, contractRef: 'MSA-BD-2026-001', owner: 'Farhan Hossain' },
   { hospitalId: 'h-alnoor', plan: 'Professional', termMonths: 12, start: dDate(-29), renewal: dDate(336), seats: 120, seatsUsed: 9, status: 'onboarding', autoRenew: true, addOns: [], discountPct: 0, billingStarts: dDate(47), rpmPatients: 0, contractRef: 'MSA-AE-2026-001', owner: 'Layla Haddad' },
   { hospitalId: 'h-annapurna', plan: 'Starter', termMonths: 12, start: dDate(-345), renewal: dDate(20), seats: 25, seatsUsed: 24, status: 'active', autoRenew: true, addOns: ['rpm'], discountPct: 0, billingStarts: dDate(-330), rpmPatients: 38, contractRef: 'MSA-2025-007', owner: 'Pooja Adhikari' },
   { hospitalId: 'h-terai', plan: 'Starter', termMonths: 12, start: dDate(-395), renewal: dDate(-30), seats: 25, seatsUsed: 21, status: 'suspended', autoRenew: false, addOns: [], discountPct: 0, billingStarts: dDate(-380), rpmPatients: 0, contractRef: 'MSA-2025-006', owner: 'Bishal Thapa' },
@@ -150,20 +148,20 @@ export const mrrNpr = (s: Subscription) => toNpr(mrrLocal(s), hospitalById(s.hos
 // ---------------------------------------------------------------- usage (current month)
 /** Forecast month-end consumption as a ratio of entitlement. */
 const USAGE_RATIO: Record<string, Partial<Record<MetricId, number>>> = {
-  'h-meridian': { video: 0.94, sms: 1.21, whatsapp: 1.08, scribe: 1.14, storage: 0.72, cc: 0.88 },
-  'h-himal': { video: 0.81, sms: 0.92, whatsapp: 0.77, scribe: 1.32, storage: 0.64, cc: 1.17 },
-  'h-narayani': { video: 0.46, sms: 0.58, whatsapp: 0.41, scribe: 0.38, storage: 0.55, cc: 0.52 },
-  'h-sunrise': { video: 0.88, sms: 1.04, whatsapp: 1.26, scribe: 0.71, storage: 0.49, cc: 0.93 },
-  'h-koshi': { video: 0.69, sms: 0.84, whatsapp: 0.62, scribe: 0.74, storage: 0.31, cc: 0.71 },
-  'h-lumbini': { video: 0.52, sms: 1.37, whatsapp: 0.44, scribe: 0.36, storage: 0.28, cc: 0.4 },
-  'h-lakeview': { video: 0.18, sms: 0.41, whatsapp: 0.22, scribe: 0.09, storage: 0.12, cc: 0.15 },
-  'h-ganga': { video: 1.12, sms: 0.97, whatsapp: 1.18, scribe: 0.96, storage: 0.81, cc: 1.05 },
-  'h-deccan': { video: 0.91, sms: 1.09, whatsapp: 0.86, scribe: 0.82, storage: 0.57, cc: 0.79 },
-  'h-annapurna': { video: 0.73, sms: 0.66, whatsapp: 0.58, scribe: 1.42, storage: 0.61, cc: 0.0 },
-  'h-terai': { video: 0, sms: 0, whatsapp: 0, scribe: 0, storage: 0.66, cc: 0 },
-  'h-coastal': { video: 0.03, sms: 0.06, whatsapp: 0.02, scribe: 0.02, storage: 0.04, cc: 0.01 },
-  'h-dhaka': { video: 0.01, sms: 0.03, whatsapp: 0.01, scribe: 0, storage: 0.03, cc: 0 },
-  'h-alnoor': { video: 0, sms: 0.01, whatsapp: 0, scribe: 0, storage: 0.01, cc: 0 },
+  'h-meridian': { video: 0.94, sms: 1.21, whatsapp: 1.08, scribe: 1.14, storage: 0.72 },
+  'h-himal': { video: 0.81, sms: 0.92, whatsapp: 0.77, scribe: 1.32, storage: 0.64 },
+  'h-narayani': { video: 0.46, sms: 0.58, whatsapp: 0.41, scribe: 0.38, storage: 0.55 },
+  'h-sunrise': { video: 0.88, sms: 1.04, whatsapp: 1.26, scribe: 0.71, storage: 0.49 },
+  'h-koshi': { video: 0.69, sms: 0.84, whatsapp: 0.62, scribe: 0.74, storage: 0.31 },
+  'h-lumbini': { video: 0.52, sms: 1.37, whatsapp: 0.44, scribe: 0.36, storage: 0.28 },
+  'h-lakeview': { video: 0.18, sms: 0.41, whatsapp: 0.22, scribe: 0.09, storage: 0.12 },
+  'h-ganga': { video: 1.12, sms: 0.97, whatsapp: 1.18, scribe: 0.96, storage: 0.81 },
+  'h-deccan': { video: 0.91, sms: 1.09, whatsapp: 0.86, scribe: 0.82, storage: 0.57 },
+  'h-annapurna': { video: 0.73, sms: 0.66, whatsapp: 0.58, scribe: 1.42, storage: 0.61 },
+  'h-terai': { video: 0, sms: 0, whatsapp: 0, scribe: 0, storage: 0.66 },
+  'h-coastal': { video: 0.03, sms: 0.06, whatsapp: 0.02, scribe: 0.02, storage: 0.04 },
+  'h-dhaka': { video: 0.01, sms: 0.03, whatsapp: 0.01, scribe: 0, storage: 0.03 },
+  'h-alnoor': { video: 0, sms: 0.01, whatsapp: 0, scribe: 0, storage: 0.01 },
 }
 export type UsageRow = { metric: MetricId; entitled: number; used: number; forecast: number; overageQty: number; overageAmt: number; rate: number }
 export function usageFor(hospitalId: string): UsageRow[] {
@@ -186,29 +184,29 @@ export function usageFor(hospitalId: string): UsageRow[] {
 export const overageLocal = (id: string) => usageFor(id).reduce((a, u) => a + u.overageAmt, 0)
 
 // ---------------------------------------------------------------- network activity
-export type Activity = { hospitalId: string; patients: number; newPatients: number; consults: { video: number; inPerson: number; text: number; phone: number; whatsapp: number }; weeklyActive: number; bookingsByCc: number }
+export type Activity = { hospitalId: string; patients: number; newPatients: number; consults: { video: number; inPerson: number; text: number; phone: number; whatsapp: number }; weeklyActive: number }
 export const ACTIVITY: Activity[] = [
-  { hospitalId: 'h-meridian', patients: 18420, newPatients: 2140, consults: { video: 3120, inPerson: 14880, text: 2210, phone: 960, whatsapp: 1430 }, weeklyActive: 91, bookingsByCc: 2810 },
-  { hospitalId: 'h-himal', patients: 6310, newPatients: 780, consults: { video: 1040, inPerson: 4920, text: 610, phone: 520, whatsapp: 470 }, weeklyActive: 88, bookingsByCc: 1240 },
-  { hospitalId: 'h-narayani', patients: 9870, newPatients: 1320, consults: { video: 640, inPerson: 9100, text: 280, phone: 340, whatsapp: 210 }, weeklyActive: 61, bookingsByCc: 930 },
-  { hospitalId: 'h-sunrise', patients: 4150, newPatients: 610, consults: { video: 880, inPerson: 2970, text: 920, phone: 260, whatsapp: 1110 }, weeklyActive: 84, bookingsByCc: 760 },
-  { hospitalId: 'h-koshi', patients: 5240, newPatients: 690, consults: { video: 520, inPerson: 4380, text: 330, phone: 410, whatsapp: 290 }, weeklyActive: 76, bookingsByCc: 880 },
-  { hospitalId: 'h-lumbini', patients: 1890, newPatients: 310, consults: { video: 140, inPerson: 1610, text: 90, phone: 120, whatsapp: 160 }, weeklyActive: 72, bookingsByCc: 0 },
-  { hospitalId: 'h-lakeview', patients: 610, newPatients: 140, consults: { video: 30, inPerson: 540, text: 20, phone: 40, whatsapp: 35 }, weeklyActive: 38, bookingsByCc: 0 },
-  { hospitalId: 'h-ganga', patients: 8930, newPatients: 1050, consults: { video: 2210, inPerson: 6420, text: 1190, phone: 680, whatsapp: 1340 }, weeklyActive: 89, bookingsByCc: 1960 },
-  { hospitalId: 'h-deccan', patients: 4760, newPatients: 820, consults: { video: 1130, inPerson: 3310, text: 790, phone: 350, whatsapp: 820 }, weeklyActive: 83, bookingsByCc: 1020 },
-  { hospitalId: 'h-annapurna', patients: 1120, newPatients: 90, consults: { video: 310, inPerson: 780, text: 140, phone: 60, whatsapp: 70 }, weeklyActive: 79, bookingsByCc: 0 },
-  { hospitalId: 'h-coastal', patients: 210, newPatients: 210, consults: { video: 12, inPerson: 0, text: 6, phone: 0, whatsapp: 4 }, weeklyActive: 44, bookingsByCc: 0 },
-  { hospitalId: 'h-dhaka', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 22, bookingsByCc: 0 },
-  { hospitalId: 'h-alnoor', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 9, bookingsByCc: 0 },
-  { hospitalId: 'h-terai', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 0, bookingsByCc: 0 },
+  { hospitalId: 'h-meridian', patients: 18420, newPatients: 2140, consults: { video: 3120, inPerson: 14880, text: 2210, phone: 960, whatsapp: 1430 }, weeklyActive: 91 },
+  { hospitalId: 'h-himal', patients: 6310, newPatients: 780, consults: { video: 1040, inPerson: 4920, text: 610, phone: 520, whatsapp: 470 }, weeklyActive: 88 },
+  { hospitalId: 'h-narayani', patients: 9870, newPatients: 1320, consults: { video: 640, inPerson: 9100, text: 280, phone: 340, whatsapp: 210 }, weeklyActive: 61 },
+  { hospitalId: 'h-sunrise', patients: 4150, newPatients: 610, consults: { video: 880, inPerson: 2970, text: 920, phone: 260, whatsapp: 1110 }, weeklyActive: 84 },
+  { hospitalId: 'h-koshi', patients: 5240, newPatients: 690, consults: { video: 520, inPerson: 4380, text: 330, phone: 410, whatsapp: 290 }, weeklyActive: 76 },
+  { hospitalId: 'h-lumbini', patients: 1890, newPatients: 310, consults: { video: 140, inPerson: 1610, text: 90, phone: 120, whatsapp: 160 }, weeklyActive: 72 },
+  { hospitalId: 'h-lakeview', patients: 610, newPatients: 140, consults: { video: 30, inPerson: 540, text: 20, phone: 40, whatsapp: 35 }, weeklyActive: 38 },
+  { hospitalId: 'h-ganga', patients: 8930, newPatients: 1050, consults: { video: 2210, inPerson: 6420, text: 1190, phone: 680, whatsapp: 1340 }, weeklyActive: 89 },
+  { hospitalId: 'h-deccan', patients: 4760, newPatients: 820, consults: { video: 1130, inPerson: 3310, text: 790, phone: 350, whatsapp: 820 }, weeklyActive: 83 },
+  { hospitalId: 'h-annapurna', patients: 1120, newPatients: 90, consults: { video: 310, inPerson: 780, text: 140, phone: 60, whatsapp: 70 }, weeklyActive: 79 },
+  { hospitalId: 'h-coastal', patients: 210, newPatients: 210, consults: { video: 12, inPerson: 0, text: 6, phone: 0, whatsapp: 4 }, weeklyActive: 44 },
+  { hospitalId: 'h-dhaka', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 22 },
+  { hospitalId: 'h-alnoor', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 9 },
+  { hospitalId: 'h-terai', patients: 0, newPatients: 0, consults: { video: 0, inPerson: 0, text: 0, phone: 0, whatsapp: 0 }, weeklyActive: 0 },
 ]
 export const CHANNELS = [
   { id: 'inPerson', label: 'In-person (booked online)', color: 'var(--brand)' },
   { id: 'video', label: 'Video', color: '#6d5dfc' },
   { id: 'text', label: 'Text consult', color: '#22b8cf' },
   { id: 'whatsapp', label: 'WhatsApp', color: '#16a34a' },
-  { id: 'phone', label: 'Phone (call centre)', color: '#f5a524' },
+  { id: 'phone', label: 'Phone (hospital desk)', color: '#f5a524' },
 ] as const
 
 // ---------------------------------------------------------------- vendor cost (what SOH pays Arclight)
@@ -225,25 +223,23 @@ export function vendorCost(hospitalId: string): VendorCost {
 }
 
 // ---------------------------------------------------------------- revenue (NPR)
-export type RevenueSplit = { subscription: number; usage: number; callCentre: number; setup: number; vendor: number }
+export type RevenueSplit = { subscription: number; usage: number; setup: number; vendor: number }
 export function revenueFor(hospitalId: string): RevenueSplit {
   const s = subOf(hospitalId); const h = hospitalById(hospitalId)!
-  const subscriptionLocal = mrrLocal(s) - (s.addOns.includes('cc') && s.status !== 'onboarding' && s.status !== 'suspended' ? fromNpr(addon('cc').monthlyNpr, h.currency) : 0)
-  const a = ACTIVITY.find((x) => x.hospitalId === hospitalId)
-  const ccNpr = s.addOns.includes('cc') && s.status === 'active' ? addon('cc').monthlyNpr + (a?.bookingsByCc ?? 0) * 40 : 0
+  const subscriptionLocal = mrrLocal(s)
   const usageNpr = s.status === 'active' || s.status === 'pilot' ? toNpr(overageLocal(hospitalId), h.currency) : 0
   const setupNpr = s.status === 'onboarding' ? toNpr(priceBook(h.currency).plans[s.plan].setup, h.currency) / 3 : 0
-  return { subscription: Math.round(toNpr(subscriptionLocal, h.currency)), usage: Math.round(usageNpr), callCentre: Math.round(ccNpr), setup: Math.round(setupNpr), vendor: vendorCost(hospitalId).total }
+  return { subscription: Math.round(toNpr(subscriptionLocal, h.currency)), usage: Math.round(usageNpr), setup: Math.round(setupNpr), vendor: vendorCost(hospitalId).total }
 }
 export function networkRevenue() {
   const rows = NETWORK.map((h) => ({ hospitalId: h.id, ...revenueFor(h.id) }))
   const sum = (k: keyof RevenueSplit) => rows.reduce((a, r) => a + r[k], 0)
-  const total = { subscription: sum('subscription'), usage: sum('usage'), callCentre: sum('callCentre'), setup: sum('setup'), vendor: sum('vendor') }
+  const total = { subscription: sum('subscription'), usage: sum('usage'), setup: sum('setup'), vendor: sum('vendor') }
   const trendF = [0.74, 0.79, 0.85, 0.9, 0.95, 1]
   const usageF = [0.62, 0.7, 0.81, 0.86, 0.93, 1]
   const trend = trendF.map((f, i) => ({
     month: monthLabel(i - 5),
-    subscription: Math.round(total.subscription * f), usage: Math.round(total.usage * usageF[i]), callCentre: Math.round(total.callCentre * (0.68 + i * 0.064)),
+    subscription: Math.round(total.subscription * f), usage: Math.round(total.usage * usageF[i]),
     vendor: Math.round(total.vendor * (0.8 + i * 0.04)),
   }))
   return { rows, total, trend }
@@ -252,7 +248,7 @@ export function networkRevenue() {
 // ---------------------------------------------------------------- invoices & dunning
 export type InvoiceStatus = 'draft' | 'due' | 'paid' | 'partial' | 'overdue' | 'void'
 export type DunningStep = 'none' | 'reminder' | 'final-notice' | 'service-restriction'
-export type InvoiceLine = { kind: 'subscription' | 'addon' | 'usage' | 'call-centre' | 'setup' | 'discount' | 'credit'; desc: string; qty: number; unit: string; rate: number; amount: number }
+export type InvoiceLine = { kind: 'subscription' | 'addon' | 'usage' | 'setup' | 'discount' | 'credit'; desc: string; qty: number; unit: string; rate: number; amount: number }
 export type Invoice = {
   id: string; hospitalId: string; period: string; periodOffset: number; issued: string; due: string; cur: Cur; lines: InvoiceLine[]
   subtotal: number; tax: number; total: number; paid: number; status: InvoiceStatus; dunning: DunningStep
@@ -268,7 +264,7 @@ function buildLines(hospitalId: string, monthOffset: number): InvoiceLine[] {
   lines.push({ kind: 'subscription', desc: `${s.plan} plan — ${per} (${s.seats} seats incl. ${plan(s.plan).ent.seats})`, qty: 1, unit: 'month', rate: base, amount: base })
   const extra = Math.max(0, s.seats - plan(s.plan).ent.seats)
   if (extra) { const r = overageRate(s.plan, 'seats', c); lines.push({ kind: 'subscription', desc: `Additional seats above plan`, qty: extra, unit: 'seat', rate: r, amount: Math.round(extra * r) }) }
-  for (const a of s.addOns.filter((x) => x !== 'cc')) {
+  for (const a of s.addOns) {
     const qty = a === 'rpm' ? s.rpmPatients : 1
     const r = Math.round(fromNpr(addon(a).monthlyNpr, c))
     lines.push({ kind: 'addon', desc: a === 'rpm' ? `RPM devices programme — enrolled patients` : addon(a).name, qty, unit: a === 'rpm' ? 'patient' : 'month', rate: r, amount: qty * r })
@@ -276,20 +272,10 @@ function buildLines(hospitalId: string, monthOffset: number): InvoiceLine[] {
   const f = monthOffset === 0 ? 1 : 0.9 + ((hospitalId.length + monthOffset * 7) % 5) * 0.03
   for (const u of usageFor(hospitalId)) {
     const q = Math.round(u.overageQty * f)
-    if (u.metric === 'seats' || u.metric === 'cc' || q <= 0) continue
+    if (u.metric === 'seats' || q <= 0) continue
     const m = METRICS.find((x) => x.id === u.metric)!
     const amt = u.metric === 'storage' ? Math.ceil(q / 100) * u.rate : Math.round(q * u.rate)
     lines.push({ kind: 'usage', desc: `${m.label} overage (${(u.entitled).toLocaleString('en-IN')} ${m.unit} included)`, qty: u.metric === 'storage' ? Math.ceil(q / 100) : q, unit: u.metric === 'storage' ? '100 GB' : m.unit, rate: u.rate, amount: amt })
-  }
-  if (s.addOns.includes('cc')) {
-    const a = ACTIVITY.find((x) => x.hospitalId === hospitalId)!
-    const ret = Math.round(fromNpr(addon('cc').monthlyNpr, c)); const pb2 = Math.round(fromNpr(40, c) * 100) / 100
-    lines.push({ kind: 'call-centre', desc: 'Call-centre service retainer (24×7, shared SOH contact centre)', qty: 1, unit: 'month', rate: ret, amount: ret })
-    const bk = Math.round(a.bookingsByCc * f)
-    lines.push({ kind: 'call-centre', desc: 'Bookings made by SOH agents', qty: bk, unit: 'booking', rate: pb2, amount: Math.round(bk * pb2) })
-    const ccu = usageFor(hospitalId).find((x) => x.metric === 'cc')!
-    const q = Math.round(ccu.overageQty * f)
-    if (q > 0) lines.push({ kind: 'call-centre', desc: `Call-centre minutes above ${ccu.entitled.toLocaleString('en-IN')} included`, qty: q, unit: 'min', rate: ccu.rate, amount: Math.round(q * ccu.rate) })
   }
   if (s.discountPct) {
     const sub = lines.filter((l) => l.kind === 'subscription').reduce((a, l) => a + l.amount, 0)
@@ -371,7 +357,7 @@ let CREDITS: CreditNote[] = [
   { id: 'CN-2610-002', hospitalId: 'h-deccan', kind: 'discount', amount: 45000, cur: 'INR', reason: 'Requested 15% discount for adding second campus (Hadapsar) without a signed order.', requestedBy: 'Aarti Menon', requestedAt: dIso(-36), status: 'rejected', approver: 'Sabina Rai (Finance Director)', approvalNote: 'Needs signed campus add-on order first.' },
 ]
 
-// ---------------------------------------------------------------- at risk, tasks, call centre
+// ---------------------------------------------------------------- at risk & tasks
 export type Risk = { hospitalId: string; severity: 'critical' | 'high' | 'moderate'; signals: { kind: 'adoption' | 'overdue' | 'integration' | 'renewal' | 'onboarding'; text: string }[]; action: string; owner: string }
 export const AT_RISK: Risk[] = [
   { hospitalId: 'h-terai', severity: 'critical', signals: [{ kind: 'overdue', text: '2 invoices overdue · Rs. 4.2 L · service restricted' }, { kind: 'renewal', text: 'Contract lapsed 30 days ago' }], action: 'Instalment plan call with MD on Friday', owner: 'Bishal Thapa' },
@@ -393,14 +379,6 @@ let TASKS: OpTask[] = [
   { id: 't6', at: '16:30', title: `Preview ${monthLabel(0, { month: 'long' })} invoice run`, detail: '11 hospitals · issue on the 1st', link: '/app/plans-billing?tab=invoices', kind: 'billing', done: false },
   { id: 't7', at: '17:15', title: 'Al Noor — sign off DHA licence verification list', detail: '18 of 23 clinicians verified on Sheryan', link: '/app/onboarding?project=h-alnoor', kind: 'review', done: false, hospitalId: 'h-alnoor' },
 ]
-export const CC_SNAPSHOT = {
-  callsToday: 1284, answeredPct: 94.2, asaSec: 18, abandonedPct: 3.1, bookings: 312, whatsappThreads: 466, agentsOnline: 23, agentsTotal: 28, slaPct: 89.4, longestWaitSec: 74,
-  byHospital: [
-    { hospitalId: 'h-meridian', calls: 402, bookings: 101 }, { hospitalId: 'h-ganga', calls: 236, bookings: 61 }, { hospitalId: 'h-himal', calls: 181, bookings: 44 },
-    { hospitalId: 'h-deccan', calls: 152, bookings: 38 }, { hospitalId: 'h-sunrise', calls: 129, bookings: 31 }, { hospitalId: 'h-koshi', calls: 108, bookings: 22 }, { hospitalId: 'h-narayani', calls: 76, bookings: 15 },
-  ],
-  hourly: [6, 4, 3, 2, 3, 9, 34, 71, 118, 142, 151, 133, 112, 104, 121, 109, 82, 48, 22, 14].map((v, i) => ({ h: `${String(i + 4).padStart(2, '0')}`, calls: v })),
-}
 
 // ---------------------------------------------------------------- onboarding
 export const STAGES = ['Contract signed', 'Kick-off', 'Configuration', 'Data migration', 'Integrations', 'Training', 'UAT', 'Go-live', 'Hypercare'] as const
@@ -422,7 +400,6 @@ export const SOH_TEAM: Person[] = [
   { name: 'Kiran Tamang', role: 'Integration Engineer', side: 'SOH' },
   { name: 'Sneha Joshi', role: 'Data Migration Analyst', side: 'SOH' },
   { name: 'Bikash Rai', role: 'Training Lead', side: 'SOH' },
-  { name: 'Manish Karki', role: 'Contact Centre Ops Lead', side: 'SOH' },
   { name: 'Bishal Thapa', role: 'Customer Success Manager', side: 'SOH' },
 ]
 export type TaskStatus = 'done' | 'in-progress' | 'blocked' | 'not-started'
@@ -450,13 +427,12 @@ const WS: [string, string, number, number, number][] = [
   ['messaging', 'SMS & WhatsApp', 4, 6, 38],
   ['integration', 'HIS / LIS integration', 4, 12, 46],
   ['migration', 'Patient data migration', 3, 18, 44],
-  ['cc', 'Call-centre setup', 5, 20, 50],
   ['training', 'Training', 5, 36, 54],
   ['uat', 'UAT', 6, 44, 58],
   ['golive', 'Go-live & hypercare', 8, 58, 90],
 ]
 // [ws, title, side, critical, due day, owner key]
-type TT = [string, string, 'SOH' | 'Hospital', boolean, number, 'pm' | 'sponsor' | 'it' | 'ops' | 'int' | 'data' | 'train' | 'cc' | 'csm' | 'fin']
+type TT = [string, string, 'SOH' | 'Hospital', boolean, number, 'pm' | 'sponsor' | 'it' | 'ops' | 'int' | 'data' | 'train' | 'csm' | 'fin']
 const TASK_TEMPLATE: TT[] = [
   ['legal', 'Master subscription agreement countersigned', 'Hospital', true, -10, 'sponsor'],
   ['legal', 'Data processing agreement (DPA) signed', 'Hospital', true, -8, 'sponsor'],
@@ -491,10 +467,6 @@ const TASK_TEMPLATE: TT[] = [
   ['migration', 'Dry run 1 with error report shared', 'SOH', true, 30, 'data'],
   ['migration', 'Duplicate MRN merge decisions by medical records', 'Hospital', false, 36, 'ops'],
   ['migration', 'Reconciliation counts signed off by hospital', 'Hospital', true, 42, 'ops'],
-  ['cc', 'DID number porting or new DID provisioned', 'SOH', true, 30, 'cc'],
-  ['cc', 'IVR script recorded (EN + local language)', 'SOH', false, 38, 'cc'],
-  ['cc', 'Hospital knowledge base for agents (doctors, fees, directions)', 'Hospital', true, 44, 'ops'],
-  ['cc', 'Agents shadow-booked 20 test appointments', 'SOH', false, 48, 'cc'],
   ['training', 'Train-the-trainer: hospital super users', 'SOH', true, 40, 'train'],
   ['training', 'Doctors: consults, AI Scribe review, e-prescribing', 'SOH', true, 46, 'train'],
   ['training', 'Front desk & nurses: check-in, vitals, payments', 'SOH', true, 48, 'train'],
@@ -546,7 +518,6 @@ const SEEDS: PSeed[] = [
       'integration-1': { status: 'done' },
       'payments-1': { status: 'in-progress', note: 'Refund webhook not firing in SSLCOMMERZ sandbox' },
       'migration-3': { status: 'in-progress', note: 'Dry run 2 reconciliation: 48,112 of 48,640 matched' },
-      'cc-0': { status: 'in-progress', note: 'New DID +880 2 5501 7700 provisioned; porting old number not possible (BTCL)' },
     },
     extraRisks: [{ id: 'R-DH-4', type: 'issue', title: 'SMS delivery delays via Bangladesh aggregator', impact: 'moderate', owner: 'Farhan Hossain', mitigation: 'Secondary aggregator (SSL Wireless) configured as failover', status: 'mitigating', raised: dDate(-9) }],
   },
@@ -558,7 +529,6 @@ const SEEDS: PSeed[] = [
       'uat-1': { status: 'in-progress', note: '1 critical, 2 high open' },
       'uat-2': { status: 'not-started' },
       'training-3': { status: 'in-progress', note: 'Session 2 of 2 on 1 Dec' },
-      'cc-3': { status: 'done' },
       'messaging-2': { status: 'in-progress', note: 'Malayalam templates: 9 of 14 approved on DLT' },
     },
     extraRisks: [{ id: 'R-CK-3', type: 'issue', title: 'Refund to UPI fails in Razorpay test mode (error BAD_REQUEST_ERROR)', impact: 'high', owner: 'Kiran Tamang', mitigation: 'Using payments API v1 refunds with speed=normal; retest Monday', status: 'open', raised: dDate(-3) }],
@@ -570,7 +540,7 @@ const SEEDS: PSeed[] = [
     extraRisks: [{ id: 'R-LV-2', type: 'risk', title: 'Radiologists not using text consults — pilot conversion at risk', impact: 'high', likelihood: 'moderate', owner: 'Bikash Rai', mitigation: '2 × 30-min bedside training sessions + report-sharing workflow demo', status: 'open', raised: dDate(-5) }],
   },
 ]
-const ownerOf = (s: PSeed, k: TT[5]) => ({ pm: s.pm, sponsor: s.sponsor[0], it: s.it[0], ops: s.ops[0], int: 'Kiran Tamang', data: 'Sneha Joshi', train: 'Bikash Rai', cc: 'Manish Karki', csm: 'Bishal Thapa', fin: s.fin }[k])
+const ownerOf = (s: PSeed, k: TT[5]) => ({ pm: s.pm, sponsor: s.sponsor[0], it: s.it[0], ops: s.ops[0], int: 'Kiran Tamang', data: 'Sneha Joshi', train: 'Bikash Rai', csm: 'Bishal Thapa', fin: s.fin }[k])
 function specialise(title: string, s: PSeed) {
   return title
     .replace('Medical council registration numbers verified', `${s.council} registration numbers verified`)
@@ -579,7 +549,6 @@ function specialise(title: string, s: PSeed) {
     .replace('SMS sender ID registered with telecom regulator', `SMS sender ID registered — ${s.sms}`)
     .replace('VPN / MLLP connectivity to HIS established', `VPN / MLLP connectivity to ${s.his} established`)
     .replace('Data processing agreement (DPA) signed', s.id === 'h-alnoor' ? 'DPA signed incl. DHA ISR data-residency clause' : 'Data processing agreement (DPA) signed')
-    .replace('IVR script recorded (EN + local language)', `IVR script recorded (EN + ${s.id === 'h-coastal' ? 'Malayalam' : s.id === 'h-dhaka' ? 'Bangla' : s.id === 'h-alnoor' ? 'Arabic' : s.id === 'pr-andheri' ? 'Marathi/Hindi' : 'Nepali'})`)
 }
 function buildProject(s: PSeed): Project {
   const kick = s.kickoffDay
@@ -620,10 +589,9 @@ function buildProject(s: PSeed): Project {
     { id: 'tr3', role: 'Doctors', title: 'Catch-up session (recorded)', date: tDay(47), trainer: 'Bikash Rai', mode: 'Remote', invited: 9, attended: 6, status: tState(47), score: 81 },
     { id: 'tr4', role: 'Nurses & front desk', title: 'Check-in, vitals intake, queue, payments & refunds', date: tDay(46), trainer: 'Pooja Adhikari', mode: 'On-site', invited: 41, attended: 38, status: tState(46), score: 89 },
     { id: 'tr5', role: 'Finance & admin', title: 'Settlements, refunds, invoices, reports', date: tDay(49), trainer: 'Bikash Rai', mode: 'Remote', invited: 6, attended: 5, status: tState(49), score: 94 },
-    { id: 'tr6', role: 'Call-centre agents (SOH)', title: `${H(s.id).short} knowledge base & booking rules`, date: tDay(50), trainer: 'Manish Karki', mode: 'Remote', invited: 12, attended: 12, status: tState(50), score: 90 },
   ].map((t) => (t.status === 'scheduled' ? { ...t, attended: 0, score: undefined } : t)) as TrainingSession[]
   const uatAreas: [string, string][] = [
-    ['Booking', 'Patient books OPD slot online and receives SMS + WhatsApp confirmation'], ['Booking', 'Call-centre agent books on behalf of patient into correct department'], ['Booking', 'Reschedule within 24 h applies cancellation policy'],
+    ['Booking', 'Patient books OPD slot online and receives SMS + WhatsApp confirmation'], ['Booking', 'Front desk books a walk-in patient into the correct department'], ['Booking', 'Reschedule within 24 h applies cancellation policy'],
     ['Consults', 'Video consult with interpreter joining by link'], ['Consults', 'AI Scribe draft reviewed, modified and signed by doctor'], ['Consults', 'e-Prescription PDF in patient app with council number'],
     ['Payments', `${s.gateway.split(' / ')[0]} payment captured and receipt issued`], ['Payments', 'Refund to original payment method'], ['Payments', 'Daily settlement report matches gateway'],
     ['Integration', 'New registration creates patient in HIS (ADT^A04)'], ['Integration', 'Lab result from LIS appears in patient app (ORU^R01)'], ['Integration', 'Demographic update syncs both ways (ADT^A08)'],
@@ -721,7 +689,7 @@ const MS_SAMPLE: Template['sample'] = {
   ],
   'AI feature defaults': [
     { name: 'AI Scribe', detail: 'On · languages EN/NE/HI · doctor must sign before sharing', tags: ['Human review'] },
-    { name: 'Pre-visit brief', detail: 'On for RPM patients only' }, { name: 'AI symptom checker (patient app)', detail: 'On · disclaimer v2 · escalates red flags to call centre' },
+    { name: 'Pre-visit brief', detail: 'On for RPM patients only' }, { name: 'AI symptom checker (patient app)', detail: 'On · disclaimer v2 · escalates red flags to the hospital emergency desk' },
     { name: 'Auto-coding (ICD-10 suggestions)', detail: 'Suggest only · confidence ≥ 0.80' }, { name: 'Reply drafts for text consults', detail: 'Off by default' },
   ],
   'Roles & permissions': [
@@ -829,7 +797,7 @@ export const op = {
     const mrr = SUBS.reduce((a, s) => a + mrrNpr(s), 0)
     const od = INVOICES.filter((i) => i.status === 'overdue' || (i.status !== 'paid' && daysUntil(i.due) < 0))
     const overdue = { amount: od.reduce((a, i) => a + toNpr(i.total - i.paid, i.cur), 0), hospitals: new Set(od.map((i) => i.hospitalId)).size, oldestDays: od.reduce((a, i) => Math.max(a, -daysUntil(i.due)), 0) }
-    return { counts, patients, newPatients, channels, rev, mrr, overdue, risks: AT_RISK, tasks: clone(TASKS), cc: CC_SNAPSHOT, projects: clone(PROJECTS) }
+    return { counts, patients, newPatients, channels, rev, mrr, overdue, risks: AT_RISK, tasks: clone(TASKS), projects: clone(PROJECTS) }
   },
   async toggleTask(id: string) { await L(150, 300); TASKS = TASKS.map((t) => (t.id === id ? { ...t, done: !t.done } : t)); return TASKS.find((t) => t.id === id)! },
   async nudgeRisk(hospitalId: string) { await L(600, 1100); return hospitalId },

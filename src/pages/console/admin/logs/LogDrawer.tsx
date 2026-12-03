@@ -14,7 +14,6 @@ export const actionFor = (e: LogEvent): { mode: ActMode; label: string } | null 
   e.source === 'webhooks' ? { mode: 'redeliver', label: 'Redeliver' }
     : e.source === 'hl7' ? { mode: 'replay', label: 'Replay message' }
       : e.source === 'payments' && e.status !== 'success' ? { mode: 'retry', label: 'Re-verify via lookup API' }
-        : e.source === 'telephony' ? (e.d.direction === 'outbound' && e.status !== 'success' ? { mode: 'retry', label: 'Dial again now' } : null)
           : e.status === 'failed' || e.status === 'retrying' ? { mode: 'retry', label: 'Retry now' } : null
 
 export function LogDrawer({ open, ev, onClose, onOpen, onNewEvent, canAct, isPlatform, tenantName }: { open: boolean;
@@ -148,7 +147,6 @@ function Facts({ ev }: { ev: LogEvent }) {
     case 'messaging': add('Channel', `${ev.d.channel} via ${ev.d.provider}`); add('Template', <code className="font-mono">{ev.d.template}</code>); add('Recipient', <code className="font-mono">{ev.d.recipient}</code>); add('Status', <SubStatus v={ev.d.msgStatus} />); add('DLR code', <code className="font-mono">{ev.d.dlr}</code>); add('Segments · cost', `${ev.d.segments} · Rs. ${ev.d.cost.toFixed(2)}`); break
     case 'nhid': add('Network', ev.d.network); add('Operation', <code className="font-mono">{ev.d.operation}</code>); add('Consent artefact', <code className="font-mono break-all">{ev.d.artefactId}</code>); add('HIP', ev.d.hip); add('HIU', ev.d.hiu); add('Purpose', ev.d.purpose); add('Consent status', <SubStatus v={ev.d.consentStatus.toLowerCase()} />); break
     case 'devices': add('Vendor', ev.d.vendor); add('Data type', ev.d.dataType); add('Records received', ev.d.received); add('Rejected', ev.d.rejected ? `${ev.d.rejected} — ${ev.d.rejectReason}` : ev.d.rejectReason ?? '0'); add('Sync lag', ev.d.syncLag); break
-    case 'telephony': add('Hospital (DID)', `${ev.d.hospital} · ${ev.d.did}`); add('Direction · caller', `${ev.d.direction} · ${ev.d.caller}`); add('IVR path', ev.d.ivrPath); add('Queue · wait', `${ev.d.queue} · ${ev.d.wait}s`); add('Agent · talk time', ev.d.agent ? `${ev.d.agent} · ${Math.floor(ev.d.talk / 60)}m ${ev.d.talk % 60}s` : '—'); add('Disposition', ev.d.disposition); add('SIP final response', <SubStatus v={`${ev.d.sip} ${ev.d.sipText}`} />); add('Carrier', ev.d.carrier); add('MOS (call quality)', ev.d.mos ? `${ev.d.mos.toFixed(1)} / 4.5` : '—'); add('Recording', ev.d.recordingId ? <code className="font-mono">{ev.d.recordingId}</code> : 'Not recorded'); break
     case 'ai': add('Feature', ev.d.feature); add('Model version', <code className="font-mono">{ev.d.version}</code>); add('Tokens in / out', ev.d.tokensIn ? `${ev.d.tokensIn.toLocaleString()} / ${ev.d.tokensOut.toLocaleString()}` : 'n/a (tabular model)'); add('Confidence', `${Math.round(ev.d.confidence * 100)}%`); add('Clinician outcome', <SubStatus v={ev.d.outcome} />); add('Prompt & output', 'Redacted — clinical content is never written to integration logs'); break
   }
   return (

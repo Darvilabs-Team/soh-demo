@@ -268,7 +268,7 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
   const [acceptingNew, setAcceptingNew] = useState(pubCfg.acceptingNewPatients)
   const [seatTier, setSeatTier] = useState<DoctorSeatTier>(docRule.seatTier)
   const [exposeSlots, setExposeSlots] = useState(docRule.slotMode === 'slots')
-  const [visitingNote, setVisitingNote] = useState(docRule.visitingNote ?? `${docRule.clinic.daysLabel} · ${docRule.clinic.fixedStart}–${docRule.clinic.fixedEnd} (call-centre coordinated)`)
+  const [visitingNote, setVisitingNote] = useState(docRule.visitingNote ?? `${docRule.clinic.daysLabel} · ${docRule.clinic.fixedStart}–${docRule.clinic.fixedEnd} (front-desk coordinated)`)
   const [ent, setEnt] = useState(docRule.entitlements)
   const [preview, setPreview] = useState(false)
   const [lang, setLang] = useState('')
@@ -398,9 +398,9 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
                 label="4-party Nurse + Carer video room"
               />
               <Checkbox
-                checked={ent.callCentrePriorityQueue}
-                onChange={(v) => setEnt({ ...ent, callCentrePriorityQueue: v })}
-                label="Call-centre managed VIP booking desk"
+                checked={ent.priorityOrderDesk}
+                onChange={(v) => setEnt({ ...ent, priorityOrderDesk: v })}
+                label="Priority consultation-order desk (front desk)"
               />
               <Checkbox
                 checked={ent.sohFeaturedSpotlight}
@@ -417,11 +417,11 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
                 description={
                   exposeSlots
                     ? 'Users pick exact clock times directly (standard OPD doctors).'
-                    : 'Slots hidden — users place a Consultation Order and Call Centre assigns the exact time.'
+                    : 'Slots hidden — users place a Consultation Order and the hospital front desk assigns the exact time.'
                 }
               />
               {!exposeSlots && (
-                <Field label="Visiting clinic window note (shown to patients & call centre)">
+                <Field label="Visiting clinic window note (shown to patients & the front desk)">
                   <Input value={visitingNote} onChange={(e) => setVisitingNote(e.target.value)} />
                 </Field>
               )}

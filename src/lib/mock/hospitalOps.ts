@@ -2,7 +2,7 @@
 //  1) Per-doctor time-slot mode (Direct Slots vs VIP Consultation Order) + Per-doctor SaaS seat tiers & limits
 //  2) Fixed clinic service windows & OPD token queues managed by Nurse agents
 //  3) Doctor clinic-time / leave requests (read-only schedule for doctors → Nurse/Admin approval)
-//  4) Call-centre Consultation Orders queue (assigning exact slots for Order-mode doctors)
+//  4) Front-desk Consultation Orders queue (the hospital's own desk assigns exact slots for Order-mode doctors)
 //  5) Configurable pre-visit alert lead time (default 15 min)
 //  6) Fixed-price Healthcare Bundle Packages (alongside recurring memberships)
 //  7) Inbound patient enrollment referral attribution (Referred by Doctor / Hospital)
@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react'
 import { api } from '../api'
 import { at, PROVIDERS, type Mode } from '../data'
 import { sleep } from '../utils'
+import { daysLabel as formatDays, isOpenOn, practiceLocationById, practiceLocationsFor, type PracticeLocation } from './practiceLocations'
 
 export type DoctorSeatTier = 'Standard' | 'Pro Clinical' | 'Flagship VIP'
 export type BookingSlotMode = 'slots' | 'order'
@@ -19,7 +20,7 @@ export type BookingSlotMode = 'slots' | 'order'
 export interface DoctorEntitlements {
   aiScribeMinutesLimit: number | 'unlimited'
   nurseAssistedVideo: boolean
-  callCentrePriorityQueue: boolean
+  priorityOrderDesk: boolean
   rpmPanelLimit: number
   sohFeaturedSpotlight: boolean
   maxConcurrentVideo: number
@@ -85,6 +86,8 @@ export interface ConsultationOrder {
   mode: Mode
   preferredDayOffset: number
   preferredWindow: 'Morning (09:00–12:00)' | 'Afternoon (13:00–16:30)' | 'Earliest available'
+  /** The practice location the patient chose (see practiceLocations.ts). */
+  locationId?: string
   reason: string
   fee: number
   paid: boolean
@@ -168,7 +171,7 @@ interface HospitalOpsState {
   patientGoals: Record<string, PatientGoal[]>
 }
 
-const STORAGE_KEY = 'soh.hospitalOps.v1'
+const STORAGE_KEY = 'soh.hospitalOps.v3'
 
 export const TIER_PRESETS: Record<DoctorSeatTier, { monthlyAddonNpr: number; badgeTone: 'neutral' | 'brand' | 'ai'; summary: string; entitlements: DoctorEntitlements }> = {
   Standard: {
@@ -178,7 +181,7 @@ export const TIER_PRESETS: Record<DoctorSeatTier, { monthlyAddonNpr: number; bad
     entitlements: {
       aiScribeMinutesLimit: 500,
       nurseAssistedVideo: false,
-      callCentrePriorityQueue: false,
+      priorityOrderDesk: false,
       rpmPanelLimit: 30,
       sohFeaturedSpotlight: false,
       maxConcurrentVideo: 1,
@@ -191,7 +194,7 @@ export const TIER_PRESETS: Record<DoctorSeatTier, { monthlyAddonNpr: number; bad
     entitlements: {
       aiScribeMinutesLimit: 3000,
       nurseAssistedVideo: true,
-      callCentrePriorityQueue: false,
+      priorityOrderDesk: false,
       rpmPanelLimit: 150,
       sohFeaturedSpotlight: false,
       maxConcurrentVideo: 2,
@@ -200,11 +203,11 @@ export const TIER_PRESETS: Record<DoctorSeatTier, { monthlyAddonNpr: number; bad
   'Flagship VIP': {
     monthlyAddonNpr: 19500,
     badgeTone: 'ai',
-    summary: 'Unlimited AI Scribe, 4-party Nurse+Carer video, Call-centre order desk & SOH spotlight',
+    summary: 'Unlimited AI Scribe, 4-party Nurse+Carer video, front-desk priority order desk & SOH spotlight',
     entitlements: {
       aiScribeMinutesLimit: 'unlimited',
       nurseAssistedVideo: true,
-      callCentrePriorityQueue: true,
+      priorityOrderDesk: true,
       rpmPanelLimit: 500,
       sohFeaturedSpotlight: true,
       maxConcurrentVideo: 4,
@@ -215,7 +218,15 @@ export const TIER_PRESETS: Record<DoctorSeatTier, { monthlyAddonNpr: number; bad
 function seedState(): HospitalOpsState {
   const doctorRules: Record<string, DoctorOpsRule> = {}
 
-  PROVIDERS.forEach((p, idx) => {
+  PROVIDERS.forEach((p) => {
+    // The fixed OPD window is the doctor's main practice location's first session.
+    const home = practiceLocationsFor(p.id)[0]
+    const homeSession = home.sessions[0]
+    const plus = (hhmm: string, mins: number) => {
+      const [h, m] = hhmm.split(':').map(Number)
+      const t = h * 60 + m + mins
+      return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+    }
     const tier: DoctorSeatTier =
       p.id === 'p1' || p.id === 'p3' || p.id === 'p5' || p.id === 'p7'
         ? 'Flagship VIP'
@@ -224,7 +235,7 @@ function seedState(): HospitalOpsState {
           : 'Standard'
 
     // p5 (Dr. Priya Nair — Chief Orthopedic Surgeon) & p7 (Dr. Meera Iyer — Senior Neurologist)
-    // default to 'order' mode (tight visiting clinic windows between OT / stroke rounds, slotted by Call Centre).
+    // default to 'order' mode (tight visiting clinic windows between OT / stroke rounds, slotted by the hospital front desk).
     const slotMode: BookingSlotMode = p.id === 'p5' || p.id === 'p7' ? 'order' : 'slots'
 
     doctorRules[p.id] = {
@@ -235,15 +246,15 @@ function seedState(): HospitalOpsState {
         p.id === 'p5'
           ? 'Visiting OPD · Tue & Thu 14:00–16:00 (post-arthroplasty OT block · max 8 cases)'
           : p.id === 'p7'
-            ? 'Stroke & Neuro Clinic · Mon, Wed & Fri 11:00–12:30 (call-centre triaged)'
+            ? 'Stroke & Neuro Clinic · Mon, Wed & Fri 11:00–12:30 (front-desk triaged)'
             : undefined,
       entitlements: { ...TIER_PRESETS[tier].entitlements },
       clinic: {
-        room: p.id === 'p1' ? 'OPD Room 214 · Heart Institute' : `OPD Room ${104 + idx * 12}`,
-        locationId: p.id === 'p1' ? 'loc3' : p.id === 'p4' || p.id === 'p6' ? 'loc2' : 'loc1',
-        daysLabel: p.id === 'p5' ? 'Tue · Thu' : 'Mon – Fri',
-        fixedStart: p.id === 'p5' ? '14:00' : p.id === 'p1' ? '09:30' : '10:00',
-        fixedEnd: p.id === 'p5' ? '16:00' : p.id === 'p1' ? '13:30' : '14:00',
+        room: home.room,
+        locationId: home.campusId ?? 'loc1',
+        daysLabel: formatDays(homeSession.days),
+        fixedStart: homeSession.start,
+        fixedEnd: homeSession.end,
         delayMins: p.id === 'p6' ? 15 : 0,
         tokenCap: p.id === 'p5' ? 8 : 14,
         activeToken: p.id === 'p1' ? 2 : 1,
@@ -259,8 +270,8 @@ function seedState(): HospitalOpsState {
                 { tokenNo: 4, appointmentId: 'a6', patientId: 'u12', patientName: 'Hari Prasad Bhattarai', estTime: '12:00', status: 'waiting' },
               ]
             : [
-                { tokenNo: 1, patientId: 'u8', patientName: 'Imran Qureshi', estTime: p.id === 'p5' ? '14:00' : '10:00', status: 'vitals-done' },
-                { tokenNo: 2, patientId: 'u3', patientName: 'Suresh Adhikari', estTime: p.id === 'p5' ? '14:25' : '10:30', status: 'waiting' },
+                { tokenNo: 1, patientId: 'u8', patientName: 'Imran Qureshi', estTime: homeSession.start, status: 'vitals-done' },
+                { tokenNo: 2, patientId: 'u3', patientName: 'Suresh Adhikari', estTime: plus(homeSession.start, home.slotMinutes), status: 'waiting' },
               ],
       },
     }
@@ -271,12 +282,12 @@ function seedState(): HospitalOpsState {
     providerId: 'np5',
     seatTier: 'Flagship VIP',
     slotMode: 'order',
-    visitingNote: 'Cath-lab & EP visiting clinic · Wed & Sat 15:00–17:00 (call-centre coordinated)',
+    visitingNote: 'Cath-lab & EP visiting clinic · Wed & Sat 15:00–17:00 (front-desk coordinated)',
     entitlements: { ...TIER_PRESETS['Flagship VIP'].entitlements },
     clinic: {
       room: 'EP Suite 3 · Varanasi',
       locationId: 'loc1',
-      daysLabel: 'Wed · Sat',
+      daysLabel: 'Wed, Sat',
       fixedStart: '15:00',
       fixedEnd: '17:00',
       delayMins: 0,
@@ -314,6 +325,10 @@ function seedState(): HospitalOpsState {
     },
   ]
 
+  // Orders waiting for Dr. Nair's next two clinic days at Central Campus.
+  const p5Clinic = practiceLocationById('p5-cc')!
+  const [p5Next, p5After] = Array.from({ length: 14 }, (_, d) => d + 1).filter((d) => isOpenOn(p5Clinic, d))
+
   const consultOrders: ConsultationOrder[] = [
     {
       id: 'ord-1',
@@ -327,8 +342,9 @@ function seedState(): HospitalOpsState {
       providerName: 'Dr. Priya Nair',
       specialty: 'Orthopedic Surgeon',
       mode: 'in-person',
-      preferredDayOffset: 1,
+      preferredDayOffset: p5Next,
       preferredWindow: 'Afternoon (13:00–16:30)',
+      locationId: 'p5-cc',
       reason: 'Right knee MRI review — ACL & meniscus surgical opinion',
       fee: 1400,
       paid: true,
@@ -347,8 +363,9 @@ function seedState(): HospitalOpsState {
       providerName: 'Dr. Priya Nair',
       specialty: 'Orthopedic Surgeon',
       mode: 'video',
-      preferredDayOffset: 2,
+      preferredDayOffset: p5After,
       preferredWindow: 'Afternoon (13:00–16:30)',
+      locationId: 'p5-cc',
       reason: 'Left shoulder stiffness — orthopedic clearance alongside cardiac rehab',
       fee: 1120,
       paid: true,
@@ -603,6 +620,20 @@ export function useHospitalOps() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+/**
+ * A doctor's practice locations as patients can book them. The main
+ * location's hours follow the fixed OPD window the hospital manages in the
+ * console (Schedule › Clinic window), so an edit there changes the public slots.
+ */
+export function bookableLocationsFor(doctorId: string, scope: 'network' | 'tenant' = 'network'): PracticeLocation[] {
+  const rule = state.doctorRules[doctorId]
+  return practiceLocationsFor(doctorId, scope).map((l) =>
+    l.primary && rule
+      ? { ...l, sessions: l.sessions.map((s, i) => (i === 0 ? { ...s, start: rule.clinic.fixedStart, end: rule.clinic.fixedEnd } : s)) }
+      : l,
+  )
+}
+
 export function getDoctorOpsRule(providerId: string): DoctorOpsRule {
   return (
     state.doctorRules[providerId] ?? {
@@ -727,6 +758,7 @@ export async function placeConsultationOrder(input: {
   mode: Mode
   preferredDayOffset: number
   preferredWindow: ConsultationOrder['preferredWindow']
+  locationId?: string
   reason: string
   fee: number
   paid: boolean
@@ -746,6 +778,7 @@ export async function placeConsultationOrder(input: {
     mode: input.mode,
     preferredDayOffset: input.preferredDayOffset,
     preferredWindow: input.preferredWindow,
+    locationId: input.locationId,
     reason: input.reason || 'Specialist consultation request',
     fee: input.fee,
     paid: input.paid,
@@ -763,7 +796,7 @@ export async function placeConsultationOrder(input: {
 export async function assignOrderSlot(
   orderId: string,
   hhmm: string,
-  assignedBy = 'Bina Gurung (SOH Call Centre)',
+  assignedBy = 'Front desk',
 ): Promise<ConsultationOrder | undefined> {
   await sleep(420)
   const ord = state.consultOrders.find((o) => o.id === orderId)
@@ -806,6 +839,15 @@ export async function assignOrderSlot(
   }
   emit()
   return updated
+}
+
+export async function cancelConsultationOrder(orderId: string, cancelledBy: string): Promise<void> {
+  await sleep(300)
+  state = {
+    ...state,
+    consultOrders: state.consultOrders.map((o) => (o.id === orderId ? { ...o, status: 'cancelled', assignedBy: cancelledBy } : o)),
+  }
+  emit()
 }
 
 export async function updatePreAlertConfig(patch: Partial<PreAlertConfig>, instant = false): Promise<PreAlertConfig> {

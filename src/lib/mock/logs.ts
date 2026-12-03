@@ -6,7 +6,7 @@ import { NETWORK } from './network'
 import { sleep } from '../utils'
 import { currentActor, pushAudit } from './auditx'
 
-export type LogSource = 'api' | 'webhooks' | 'hl7' | 'payments' | 'messaging' | 'nhid' | 'devices' | 'ai' | 'telephony'
+export type LogSource = 'api' | 'webhooks' | 'hl7' | 'payments' | 'messaging' | 'nhid' | 'devices' | 'ai'
 export type LogStatus = 'success' | 'failed' | 'retrying' | 'pending'
 export type RangeId = '15m' | '1h' | '24h' | '7d' | 'custom'
 export type HopStage = 'received' | 'validated' | 'transformed' | 'delivered' | 'ack'
@@ -20,10 +20,9 @@ export const SOURCES: { id: LogSource; label: string; blurb: string }[] = [
   { id: 'nhid', label: 'Health ID / ABDM', blurb: 'Consent & record exchange' },
   { id: 'devices', label: 'Devices & wearables', blurb: 'Apple Health, Omron, Dexcom' },
   { id: 'ai', label: 'AI inference', blurb: 'Model calls (content redacted)' },
-  { id: 'telephony', label: 'Contact-centre telephony', blurb: 'SIP trunk, IVR & agent calls (network only)' },
 ]
-/** Telephony belongs to the operator's shared contact centre; hospitals don't see it. */
-export const NETWORK_ONLY: LogSource[] = ['telephony']
+/** Sources only network staff (vendor or operator) may see. Every current source is hospital-visible. */
+export const NETWORK_ONLY: LogSource[] = []
 export const sourcesFor = (network: boolean) => SOURCES.filter((s) => network || !NETWORK_ONLY.includes(s.id))
 export const SOURCE_IDS = SOURCES.map((s) => s.id)
 export const sourceLabel = (s: LogSource) => SOURCES.find((x) => x.id === s)?.label ?? s
@@ -49,7 +48,6 @@ export interface PayD { gateway: string; txnId: string; merchantRef: string; amo
 export interface MsgD { channel: 'SMS' | 'Email' | 'WhatsApp'; provider: string; template: string; recipient: string; msgStatus: 'queued' | 'sent' | 'delivered' | 'read' | 'failed'; dlr: string; cost: number; segments: number }
 export interface NhidD { network: 'NHID (Nepal)' | 'ABDM (India)'; artefactId: string; hip: string; hiu: string; purpose: string; consentStatus: 'REQUESTED' | 'GRANTED' | 'DENIED' | 'EXPIRED' | 'REVOKED'; operation: string }
 export interface DevD { vendor: string; dataType: string; received: number; rejected: number; rejectReason?: string; syncLag: string }
-export interface TelD { direction: 'inbound' | 'outbound'; did: string; hospital: string; caller: string; ivrPath: string; queue: string; wait: number; agent: string | null; talk: number; disposition: string; recordingId: string | null; carrier: string; sip: number; sipText: string; mos: number | null }
 export interface AiD { feature: string; model: string; version: string; tokensIn: number; tokensOut: number; confidence: number; outcome: 'accepted' | 'modified' | 'rejected' | 'pending review' | 'not shown' }
 
 interface Base {
@@ -58,7 +56,7 @@ interface Base {
 }
 export type LogEvent = Base & (
   | { source: 'api'; d: ApiD } | { source: 'webhooks'; d: WebhookD } | { source: 'hl7'; d: Hl7D } | { source: 'payments'; d: PayD }
-  | { source: 'messaging'; d: MsgD } | { source: 'nhid'; d: NhidD } | { source: 'devices'; d: DevD } | { source: 'ai'; d: AiD } | { source: 'telephony'; d: TelD }
+  | { source: 'messaging'; d: MsgD } | { source: 'nhid'; d: NhidD } | { source: 'devices'; d: DevD } | { source: 'ai'; d: AiD }
 )
 
 // ---------------------------------------------------------------------------
@@ -77,9 +75,6 @@ export const ERRORS: ErrorDef[] = [
   { code: 'NHID-EXP', source: 'nhid', title: 'Consent artefact expired before fetch', per24h: 2, stage: 'validated', detail: 'Health-information request made after the consent artefact’s dataEraseAt/expiry.', fix: 'Re-request consent from the patient; the requesting clinician has been notified.' },
   { code: 'DEXCOM-TOKEN', source: 'devices', title: 'Dexcom: OAuth token revoked by patient', per24h: 3, stage: 'received', detail: 'Refresh token rejected (invalid_grant); patient disconnected the app in Dexcom Clarity.', fix: 'Patient receives an in-app prompt to reconnect; RPM shows "sync paused" so the care team does not mistake it for normal readings.' },
   { code: 'OMRON-DUP', source: 'devices', title: 'Omron: duplicate readings rejected', per24h: 6, stage: 'validated', detail: 'Same timestamp + device serial already ingested (cuff re-synced its memory).', fix: 'Expected behaviour — duplicates are deduplicated, not lost. No action needed.' },
-  { code: 'SIP-486', source: 'telephony', title: 'Outbound callback: 486 Busy Here', per24h: 22, stage: 'delivered', detail: 'Patient line busy on scheduled callback; dialler will retry after 15 minutes (max 3 attempts).', fix: 'Expected for callbacks. If a patient hits 3 attempts, the task moves to the WhatsApp follow-up queue automatically.' },
-  { code: 'SIP-408', source: 'telephony', title: 'Carrier: 408 Request Timeout on SIP trunk', per24h: 9, stage: 'received', detail: 'No final response from the carrier within 32 s (Timer B) on the secondary trunk.', fix: 'Calls failed over to the primary trunk. Raise a ticket with the carrier if the secondary trunk keeps timing out; check SBC OPTIONS keep-alive.' },
-  { code: 'MOS-LOW', source: 'telephony', title: 'Poor call quality (MOS < 3.0)', per24h: 7, stage: 'delivered', detail: 'High jitter (> 60 ms) and 4% packet loss on agent softphone leg.', fix: 'Affected agents are on home Wi-Fi; enforce wired/LTE fallback in the agent softphone policy, or move them to the office VLAN with QoS (DSCP EF).' },
   { code: 'AI-TIMEOUT', source: 'ai', title: 'AI inference timeout — fell back to manual', per24h: 2, stage: 'delivered', detail: 'Model did not respond within the 20s budget; clinician was shown the manual workflow.', fix: 'Transient capacity issue in ap-south-1; auto-scaling has since added capacity. Monitor p95 latency.' },
 ]
 const errBy = (s: LogSource) => ERRORS.filter((e) => e.source === s)
@@ -94,7 +89,6 @@ export const PROFILE: Record<LogSource, { perHour: number; err: number; p95: num
   nhid: { perHour: 18, err: 0.01, p95: 2120, retry: 0.003 },
   devices: { perHour: 410, err: 0.024, p95: 520, retry: 0.002 },
   ai: { perHour: 260, err: 0.004, p95: 2340, retry: 0 },
-  telephony: { perHour: 85, err: 0.045, p95: 380, retry: 0.006 },
 }
 
 // ---------------------------------------------------------------------------
@@ -387,44 +381,8 @@ function genAi(g: Gen): LogEvent {
   }
 }
 
-const AGENTS = ['Bina Gurung', 'Sanjana Rai', 'Bikram Tamang', 'Asmita KC', 'Prakash Yadav', 'Nirmala Gurung', 'Rahul Verma']
-const IVR = [
-  ['Language: English › 1 Appointments › 1 New booking', 'Appointments · English', 'Booked appointment'], ['भाषा: नेपाली › 1 Appointments › 2 Reschedule', 'Appointments · Nepali', 'Rescheduled appointment'],
-  ['Language: English › 3 Lab reports', 'Reports & results', 'Report link sent by SMS'], ['भाषा: नेपाली › 4 Billing & insurance', 'Billing · Nepali', 'Info given'],
-  ['Language: Hindi › 1 Appointments › 1 New booking', 'Appointments · Hindi', 'Booked appointment'], ['Language: English › 9 Emergency', 'Emergency bridge', 'Transferred to hospital ED desk'],
-] as const
-function genTel(g: Gen): LogEvent {
-  const { r, t } = g
-  const ten = TENANTS.find((x) => x.id === g.tenant) ?? TENANTS[0]
-  const outbound = g.fail?.code === 'SIP-486' || (!g.fail && r() < 0.25)
-  const [ivrPath, queue, disp0] = outbound ? ['— (outbound callback)', 'Callbacks', 'Callback completed'] as const : pick(r, IVR)
-  const abandoned = !g.fail && !outbound && r() < 0.08
-  const sip = g.fail?.code === 'SIP-486' ? 486 : g.fail?.code === 'SIP-408' ? 408 : abandoned ? 487 : 200
-  const sipText = { 200: 'OK', 486: 'Busy Here', 408: 'Request Timeout', 487: 'Request Terminated' }[sip] ?? 'OK'
-  const answered = sip === 200
-  const wait = outbound ? 0 : abandoned ? int(r, 95, 240) : int(r, 4, 75)
-  const talk = answered ? int(r, 45, 520) : 0
-  const agent = answered ? pick(r, AGENTS) : null
-  const mos = answered ? (g.fail?.code === 'MOS-LOW' ? Math.round((2.3 + r() * 0.6) * 10) / 10 : Math.round((3.9 + r() * 0.5) * 10) / 10) : null
-  const carrier = ten.did.startsWith('+977') ? pick(r, ['Nepal Telecom SIP trunk', 'Ncell SIP trunk']) : ten.did.startsWith('+91') ? 'Tata Tele SIP trunk (IN)' : ten.did.startsWith('+880') ? 'Grameenphone SIP (BD)' : 'du SIP trunk (UAE)'
-  const disposition = g.fail?.code === 'SIP-486' ? 'Busy — retry in 15 min' : g.fail?.code === 'SIP-408' ? 'Carrier timeout — failed over' : abandoned ? 'Abandoned in queue' : disp0
-  const callId = `${hex(r, 16)}@sbc1.soh-cc.net`
-  const latency = sip === 408 ? 32000 : int(r, 120, 640)
-  const caller = maskPhone(g.patient.phone)
-  const status: LogStatus = g.fail ? (g.fail.code === 'SIP-486' ? 'retrying' : 'failed') : 'success'
-  return {
-    id: `log_${hex(r, 12)}`, source: 'telephony', at: iso(t), status, latency, correlationId: g.corr, traceId: g.trace, tenant: g.tenant, phi: true, patientMrn: g.patient.mrn,
-    summary: `${outbound ? 'Outbound callback' : 'Inbound call'} · ${ten.short} · ${disposition}`, errorCode: g.fail?.code, errorText: g.fail?.title,
-    d: { direction: outbound ? 'outbound' : 'inbound', did: ten.did, hospital: ten.name, caller, ivrPath, queue, wait, agent, talk, disposition, recordingId: answered ? `rec_${hex(r, 10)}` : null, carrier, sip, sipText, mos },
-    hops: hops(t, latency, g.fail?.code === 'MOS-LOW' ? undefined : g.fail, status === 'retrying', { received: `SIP INVITE via ${carrier} → SBC (TLS/SRTP)`, validated: `DID ${ten.did} → ${ten.short} routing profile`, transformed: outbound ? 'Dialler campaign: scheduled callbacks' : `IVR: ${ivrPath}`, delivered: agent ? `Answered by ${agent} after ${wait}s in “${queue}”` : 'No agent leg', ack: answered ? `CDR written · recording stored (encrypted, 90 days)${mos ? ` · MOS ${mos}` : ''}` : 'CDR written' }),
-    request: { kind: 'text', headers: H(['transport', 'SIP/TLS 5061'], ['Call-ID', callId], ['From', `<sip:${phi(g.patient.phone.replace(/\s/g, ''))}@${carrier.split(' ')[0].toLowerCase()}.sip>`], ['To', `<sip:${ten.did.replace(/\s/g, '')}@sbc1.soh-cc.net>`], ['x-correlation-id', g.corr]),
-      body: `${outbound ? 'INVITE sip:' + phi(g.patient.phone.replace(/\s/g, '')) : 'INVITE sip:' + ten.did.replace(/\s/g, '')}@sbc1.soh-cc.net SIP/2.0\nVia: SIP/2.0/TLS 10.40.2.11:5061;branch=z9hG4bK${hex(r, 10)}\nMax-Forwards: 69\nCSeq: 1 INVITE\nContent-Type: application/sdp\n\nv=0\no=- ${int(r, 100000, 999999)} 1 IN IP4 10.40.2.11\nm=audio ${int(r, 16000, 32000)} RTP/SAVP 0 8 101\na=rtpmap:0 PCMU/8000\na=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:••••` },
-    response: { kind: 'json', headers: H(['sip-status', `${sip} ${sipText}`]), body: j({ call_id: callId, hospital: ten.short, did: ten.did, direction: outbound ? 'outbound' : 'inbound', caller: phi(g.patient.phone), ivr_path: ivrPath, queue, wait_s: wait, agent, talk_s: talk, disposition, sip_final: `${sip} ${sipText}`, mos, jitter_ms: mos ? (mos < 3 ? int(r, 62, 110) : int(r, 4, 18)) : null, recording_id: answered ? `rec_${hex(r, 10)}` : null }) },
-  }
-}
-
-const GENS: Record<LogSource, (g: Gen) => LogEvent> = { api: genApi, webhooks: (g) => genWebhook(g), hl7: (g) => genHl7(g), payments: (g) => genPayment(g), messaging: (g) => genMsg(g), nhid: genNhid, devices: genDevice, ai: genAi, telephony: genTel }
-const WEIGHT: [LogSource, number][] = [['api', 30], ['webhooks', 11], ['hl7', 16], ['payments', 9], ['messaging', 14], ['nhid', 3], ['devices', 10], ['ai', 7], ['telephony', 5]]
+const GENS: Record<LogSource, (g: Gen) => LogEvent> = { api: genApi, webhooks: (g) => genWebhook(g), hl7: (g) => genHl7(g), payments: (g) => genPayment(g), messaging: (g) => genMsg(g), nhid: genNhid, devices: genDevice, ai: genAi }
+const WEIGHT: [LogSource, number][] = [['api', 30], ['webhooks', 11], ['hl7', 16], ['payments', 9], ['messaging', 14], ['nhid', 3], ['devices', 10], ['ai', 7]]
 function weightedSource(r: R): LogSource { let x = r() * 100; for (const [s, w] of WEIGHT) { if ((x -= w) < 0) return s } return 'api' }
 
 /** One booking → payment → SMS → webhook to HIS → ADT^A04, all sharing a correlation & trace ID. */
@@ -651,5 +609,4 @@ export const SAVED_VIEWS_DEFAULT: { id: string; name: string; q: Partial<LogQuer
   { id: 'v2', name: 'HL7 NACKs from LIS', q: { source: 'hl7', status: 'failed', range: '7d', q: 'ORU' } },
   { id: 'v3', name: 'Webhooks retrying', q: { source: 'webhooks', status: 'retrying', range: '24h', q: '' } },
   { id: 'v4', name: 'WhatsApp failures', q: { source: 'messaging', status: 'failed', range: '24h', q: 'whatsapp' } },
-  { id: 'v5', name: 'Call-centre SIP failures', q: { source: 'telephony', status: 'failed', range: '24h', q: '' } },
 ]

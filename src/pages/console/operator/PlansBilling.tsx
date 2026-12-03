@@ -29,7 +29,7 @@ export default function PlansBilling() {
   const mrr = subs.reduce((a, s) => a + mrrNpr(s), 0)
   const overageNpr = subs.filter((s) => s.status === 'active' || s.status === 'pilot').reduce((a, s) => a + revenueFor(s.hospitalId).usage, 0)
   const vendor = NETWORK.reduce((a, h) => a + vendorCost(h.id).total, 0)
-  const gross = NETWORK.reduce((a, h) => { const r = revenueFor(h.id); return a + r.subscription + r.usage + r.callCentre + r.setup }, 0)
+  const gross = NETWORK.reduce((a, h) => { const r = revenueFor(h.id); return a + r.subscription + r.usage + r.setup }, 0)
   const ar = (data?.invoices ?? []).filter((i) => i.status !== 'paid').reduce((a, i) => a + toNpr(i.total - i.paid, i.cur), 0)
 
   return (
@@ -298,7 +298,7 @@ function Usage({ subs }: { subs: Subscription[] }) {
 
 // ------------------------------------------------------------------ vendor cost
 function Vendor() {
-  const rows = NETWORK.map((h) => { const r = revenueFor(h.id); const v = vendorCost(h.id); const rev = r.subscription + r.usage + r.callCentre + r.setup; return { h, rev, v, margin: rev - v.total } }).sort((a, b) => b.rev - a.rev)
+  const rows = NETWORK.map((h) => { const r = revenueFor(h.id); const v = vendorCost(h.id); const rev = r.subscription + r.usage + r.setup; return { h, rev, v, margin: rev - v.total } }).sort((a, b) => b.rev - a.rev)
   const tot = rows.reduce((a, r) => ({ rev: a.rev + r.rev, cost: a.cost + r.v.total }), { rev: 0, cost: 0 })
   const chart = rows.map((r) => ({ name: r.h.short, Revenue: r.rev, [`${VENDOR.short} cost`]: r.v.total }))
   return (

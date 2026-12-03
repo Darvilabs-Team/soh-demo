@@ -35,7 +35,7 @@ function resolveLink(s: string | null, qp: string | null, valid: (x: string) => 
   if (valid(s)) return { source: s as LogSource, q: qp ?? '' }
   const c = CONNECTORS[s] ?? (/pay|razor|stripe|fonepay|imepay|connectips/i.test(s) ? (['payments', '', s] as [LogSource, string, string]) : /cal(endar)?$/i.test(s) ? (['api', '', s] as [LogSource, string, string]) : null)
   if (c) return { source: c[0], q: qp ?? c[1], connector: c[2] }
-  return { source: 'all', q: qp ?? (s === 'telephony' ? '' : s), unknown: true }
+  return { source: 'all', q: qp ?? s, connector: s, unknown: true }
 }
 const VIEWS_KEY = 'soh.logs.views'
 type View = { id: string; name: string; q: Partial<LogQuery> }
@@ -164,7 +164,7 @@ export default function LogsPage() {
           <Popover width={300} trigger={(o, t) => <Button variant="secondary" icon={<Bookmark className="size-4" />} onClick={t} aria-expanded={o}>Saved views <ChevronDown className="size-3.5 -mr-1" /></Button>}>
             {(close) => <>
               <div className="px-3 pt-1.5 pb-1 text-[11px] uppercase tracking-wider text-muted font-semibold">Team views</div>
-              {SAVED_VIEWS_DEFAULT.filter((v) => network || v.q.source !== 'telephony').map((v) => <MenuItem key={v.id} icon={SOURCE_ICON[v.q.source as LogSource]} hint={`${sourceLabel(v.q.source as LogSource)} · ${v.q.status} · ${v.q.range}`} onClick={() => { applyView(v); close() }}>{v.name}</MenuItem>)}
+              {SAVED_VIEWS_DEFAULT.map((v) => <MenuItem key={v.id} icon={SOURCE_ICON[v.q.source as LogSource]} hint={`${sourceLabel(v.q.source as LogSource)} · ${v.q.status} · ${v.q.range}`} onClick={() => { applyView(v); close() }}>{v.name}</MenuItem>)}
               {views.length > 0 && <div className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wider text-muted font-semibold border-t border-line mt-1">My views</div>}
               {views.map((v) => <MenuItem key={v.id} icon={<Bookmark />} hint={`${v.q.source === 'all' ? 'All sources' : sourceLabel(v.q.source as LogSource)} · ${v.q.status} · ${v.q.range}${v.q.q ? ` · “${v.q.q}”` : ''}`} onClick={() => { applyView(v); close() }}>{v.name}</MenuItem>)}
               <div className="border-t border-line mt-1 pt-1"><MenuItem icon={<BookmarkPlus />} onClick={() => { setSaveOpen(true); close() }}>Save current view…</MenuItem></div>
@@ -228,7 +228,7 @@ export default function LogsPage() {
       {link && (
         <div className="mb-4 rounded-xl bg-brand-50 ring-1 ring-inset ring-brand-200 px-4 py-2.5 text-[13px] text-brand-700 flex flex-wrap items-center gap-2 animate-fade-up">
           <Bookmark className="size-4 shrink-0" />
-          {link.unknown && link.connector === 'telephony' ? <span>Contact-centre telephony logs are held by the network operator (Second Option Health) — showing your hospital’s own sources.</span> : link.unknown ? <span>No log source called <code className="font-mono">{link.connector}</code> — showing all sources searched for it.</span>
+          {link.unknown ? <span>No log source called <code className="font-mono">{link.connector}</code> — showing all sources searched for it.</span>
             : <span>Showing logs for connector <b className="font-semibold">{link.connector}</b> ({sourceLabel(link.source as LogSource)}{link.q ? `, filtered on “${link.q}”` : ''}).</span>}
           <button type="button" className="ml-auto font-medium hover:underline cursor-pointer" onClick={() => { setLink(null); setSearch(''); patch({ source: 'all', q: '' }) }}>Clear</button>
         </div>

@@ -13,7 +13,7 @@ const mrnOf = (pid: string) => PATIENTS.find((p) => p.id === pid)?.mrn
 // New patient accounts — only the Nurse role may approve (SRS 3.1)
 export interface Registration {
   id: string; name: string; age: number; sex: 'F' | 'M'; phone: string; email: string; city: string
-  channel: 'Web portal' | 'Mobile app' | 'Call centre' | 'Kiosk'
+  channel: 'Web portal' | 'Mobile app' | 'Front desk' | 'Kiosk'
   submittedAt: string; idDoc: string
   checks: { phone: boolean; email: boolean; nhid: 'matched' | 'not-provided' | 'mismatch'; id: 'verified' | 'uploaded' | 'missing'; consent: boolean }
   duplicate?: { mrn: string; name: string; score: number; reason: string }
@@ -24,7 +24,7 @@ export interface Registration {
 }
 const regs = createStore<Registration[]>([
   { id: 'REG-3107', name: 'Sabina Lama', age: 41, sex: 'F', phone: '+977 98412 30871', email: 'sabina.lama@example.com', city: 'Kathmandu', channel: 'Mobile app', submittedAt: minsAgo(18), idDoc: 'Citizenship certificate', checks: { phone: true, email: true, nhid: 'matched', id: 'verified', consent: true }, status: 'pending' },
-  { id: 'REG-3106', name: 'Ram Bahadur K.C.', age: 66, sex: 'M', phone: '+977 98510 77214', email: '', city: 'Bhaktapur', channel: 'Call centre', submittedAt: minsAgo(42), idDoc: 'Citizenship certificate', checks: { phone: true, email: false, nhid: 'not-provided', id: 'uploaded', consent: true }, note: 'Registered by Bina Gurung (contact centre) on the patient’s behalf. Consent recorded by voice.', status: 'pending' },
+  { id: 'REG-3106', name: 'Ram Bahadur K.C.', age: 66, sex: 'M', phone: '+977 98510 77214', email: '', city: 'Bhaktapur', channel: 'Front desk', submittedAt: minsAgo(42), idDoc: 'Citizenship certificate', checks: { phone: true, email: false, nhid: 'not-provided', id: 'uploaded', consent: true }, note: 'Registered at the OPD front desk on the patient’s behalf. Consent signed on the paper form and scanned.', status: 'pending' },
   { id: 'REG-3105', name: 'Rajesh K. Shrestha', age: 58, sex: 'M', phone: '+977 98010 22841', email: 'rajeshks58@example.com', city: 'Kathmandu', channel: 'Web portal', submittedAt: minsAgo(65), idDoc: 'Citizenship certificate', checks: { phone: true, email: true, nhid: 'matched', id: 'verified', consent: true }, duplicate: { mrn: 'MRN-204118', name: 'Rajesh Kumar Shrestha', score: 0.97, reason: 'Same phone number, date of birth and Health ID' }, status: 'pending' },
   { id: 'REG-3104', name: 'Anjali Pradhan', age: 29, sex: 'F', phone: '+977 98030 11456', email: 'anjali.p@example.com', city: 'Lalitpur', channel: 'Mobile app', submittedAt: minsAgo(140), idDoc: 'Passport', checks: { phone: true, email: true, nhid: 'not-provided', id: 'verified', consent: true }, dependents: 1, note: 'Added a dependent: daughter, 2 years.', status: 'pending' },
   { id: 'REG-3103', name: 'Dipesh Maharjan', age: 34, sex: 'M', phone: '+977 98234 90112', email: 'dipesh.m@example.com', city: 'Kirtipur', channel: 'Kiosk', submittedAt: minsAgo(210), idDoc: 'Driving licence', checks: { phone: true, email: true, nhid: 'mismatch', id: 'uploaded', consent: true }, note: 'Health ID name does not match the ID document (Dipesh vs Deepesh).', status: 'pending' },
@@ -100,8 +100,9 @@ const consents = createStore<ConsentStore>({ state: {}, history: {
   ],
 } })
 function ensureConsent(pid: string) { if (!consents.get().state[pid]) consents.update((s) => { s.state[pid] = seedConsent(pid); s.history[pid] = s.history[pid] ?? [] }) }
-export function useConsents(pid: string) { ensureConsent(pid); const s = consents.use(); return { state: s.state[pid] ?? seedConsent(pid), history: s.history[pid] ?? [] } }
-export function consentAllows(pid: string, purpose: Purpose) { ensureConsent(pid); return consents.get().state[pid][purpose].granted }
+// Reads never write: a patient with no saved consents shows the seeded defaults until something changes.
+export function useConsents(pid: string) { const s = consents.use(); return { state: s.state[pid] ?? seedConsent(pid), history: s.history[pid] ?? [] } }
+export function consentAllows(pid: string, purpose: Purpose) { return (consents.get().state[pid] ?? seedConsent(pid))[purpose].granted }
 export async function setConsent(pid: string, purpose: Purpose, granted: boolean, by: string, channel: string) {
   await lat()
   ensureConsent(pid)

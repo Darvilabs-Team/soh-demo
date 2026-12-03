@@ -400,21 +400,7 @@ export async function getOperations(f: Filters) {
     s, byLoc, deptUtil, avgWait, slotFill, noShow, lateCancel: r1(3.1 + pAdj * 0.2), noShowByChannel: [{ ch: 'Video', v: r1(noShow - 1.9) }, { ch: 'In-person', v: r1(noShow + 1.9) }, { ch: 'Text', v: 0 }],
     duration: [{ ch: 'Video', median: 14.2, p90: 24 }, { ch: 'In-person', median: 17.5, p90: 31 }, { ch: 'Text (clinician time)', median: 6.0, p90: 11 }],
     textSla: { target: '4 business hours', met: r1(91.6 - pAdj), median: '1 h 48 m', breached: Math.round(s.channels[2].count * (1 - (91.6 - pAdj) / 100)), afterHours: 17 },
-    heat, waitByHour, leak, beds, contact: contactCentre(s),
-  }
-}
-/** Shared contact centre run by the platform operator on this hospital's behalf. */
-export function contactCentre(s: Scoped) {
-  const k = s.k * (s.f.loc === 'all' ? 1 : s.f.loc === 'loc1' ? 0.62 : s.f.loc === 'loc2' ? 0.17 : 0.21) * (s.deptIndex < 0 ? 1 : DEPTS[s.deptIndex].share * 2.4)
-  const calls = Math.round(18420 * k)
-  const answered = Math.round(calls * 0.951)
-  const inSla = Math.round(answered * 0.863)
-  const bookings = Math.round(3960 * k)
-  const avgFee = Math.round((s.channels[0].avgFee * 0.55 + s.channels[1].avgFee * 0.45) || 1250)
-  const whatsapp = Math.round(calls * 0.38)
-  return {
-    operator: ORG.platform, calls, answered, abandoned: calls - answered, inSla, slaPct: answered ? r1((inSla / answered) * 100) : 0, slaTarget: '80% answered within 20 s',
-    asa: 14, bookings, conversion: answered ? r1((bookings / answered) * 100) : 0, revenue: bookings * avgFee, whatsapp, languages: 'English · नेपाली · हिन्दी', hours: '24 × 7',
+    heat, waitByHour, leak, beds,
   }
 }
 export function referralLeakage(s: Scoped) {
@@ -495,7 +481,7 @@ export async function getExperience(f: Filters) {
     { cat: 'Video / app technical', count: 22, days: 1.2 }, { cat: 'Staff communication', count: 14, days: 3.4 }, { cat: 'Clinical care', count: 6, days: 9.5 },
   ].map((c) => ({ ...c, count: Math.max(1, Math.round(c.count * k * lk)) }))
   return {
-    s, contact: contactCentre(s), nps, responses, promoters, detractors, passives: responses - promoters - detractors,
+    s, nps, responses, promoters, detractors, passives: responses - promoters - detractors,
     npsTrend: MONTHS.map((m, i) => ({ month: m, nps: [63, 64, 64, 66, 67, 67, 68, 69, 70, 71, 69, nps][i], target: tgt('nps') })),
     drivers: [
       { driver: 'Doctor explained clearly', impact: 0.31, score: 4.7 }, { driver: 'Video quality & ease of joining', impact: 0.18, score: 4.5 },

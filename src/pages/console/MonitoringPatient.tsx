@@ -12,6 +12,8 @@ import {
 import { api } from '../../lib/api'
 import { PATIENTS, RPM, at } from '../../lib/data'
 import { ROLE_USER, useAction, useAsync, useSession, useToast } from '../../lib/hooks'
+import { useCareScope } from '../../lib/careScope'
+import { OutsideCare } from './chart/OutsideCare'
 import { ago, cn, fmtDate, money } from '../../lib/utils'
 import { addReviewNote, addTrackers, fullTrackerLibrary, reviewNotes, saveSubscription, saveThresholds, type ReviewNote } from '../../lib/mock/care'
 import { useTwinStore } from '../../lib/mock/bodyTwin'
@@ -29,6 +31,12 @@ const dayLabel = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: '
 
 export default function MonitoringPatient() {
   const { id = 'u1' } = useParams()
+  const care = useCareScope()
+  if (!care.canSee(id)) return <OutsideCare patientId={id} back="Remote monitoring" backTo="/app/monitoring" />
+  return <MonitoringPatientView id={id} />
+}
+
+function MonitoringPatientView({ id }: { id: string }) {
   const nav = useNavigate()
   const toast = useToast()
   const rpm = useAsync(() => api.rpmPatient(id), [id])

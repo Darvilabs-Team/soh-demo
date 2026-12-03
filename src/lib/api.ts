@@ -4,6 +4,7 @@
 
 import * as D from './data'
 import { sleep } from './utils'
+import { slotsAt, type PracticeLocation } from './mock/practiceLocations'
 
 const db = {
   providers: structuredClone(D.PROVIDERS),
@@ -33,7 +34,6 @@ const clone = <T,>(v: T): T => structuredClone(v)
 const ACTORS: Record<string, [string, string, string]> = {
   superadmin: ['Priya Nair (Arclight, vendor)', 'Vendor super-admin', '52.66.14.201'],
   operator: ['Rohan Shrestha (Second Option Health)', 'Network operator', '103.69.124.10'],
-  callcentre: ['Bina Gurung (SOH contact centre)', 'Call-centre agent', '103.69.124.33'],
   management: ['Dr. Sarita Koirala', 'Management', '10.12.1.4'],
   provider: ['Dr. Ananya Sharma', 'Provider', '10.12.4.22'],
   admin: ['Anil Basnet', 'Practice Admin', '10.12.1.8'],
@@ -84,21 +84,25 @@ export const api = {
     await lat()
     const today = new Date().toDateString()
     const todays = db.appointments.filter((a) => new Date(a.start).toDateString() === today && a.providerId === 'p1')
+    // The doctor's home shows only patients under Dr. Sharma's care.
+    const mine = api.careTeamIds('p1')
+    const alerts = db.alerts.filter((a) => mine.has(a.patientId))
+    const consults = db.consults.filter((c) => c.providerId === 'p1' && c.status !== 'closed')
     return {
       todays: clone(todays.sort((a, b) => a.start.localeCompare(b.start))),
       kpis: {
         patientsToday: todays.length,
         waiting: todays.filter((a) => a.status === 'waiting' || a.status === 'checked-in').length,
-        openConsults: db.consults.filter((c) => c.status !== 'closed').length,
-        criticalAlerts: db.alerts.filter((a) => a.severity === 'critical').length,
+        openConsults: consults.length,
+        criticalAlerts: alerts.filter((a) => a.severity === 'critical').length,
         notesTimeSaved: 142,
         revenueMtd: 28200000, // matches Executive insights net MTD
         nps: 72,
         aiAcceptance: 0.87,
       },
-      alerts: clone(db.alerts.slice(0, 4)),
-      consults: clone(db.consults.filter((c) => c.status !== 'closed')),
-      referrals: clone(db.referrals.filter((r) => r.stage !== 'completed').slice(0, 4)),
+      alerts: clone(alerts.slice(0, 4)),
+      consults: clone(consults),
+      referrals: clone(db.referrals.filter((r) => r.stage !== 'completed' && mine.has(r.patientId)).slice(0, 4)),
     }
   },
 
@@ -121,6 +125,21 @@ export const api = {
     return base.map((t, i) => ({ time: t, available: (i * 7 + dayOffset * 3) % 5 !== 0 }))
   },
 
+  /**
+   * Bookable times at one of the doctor's practice locations: that location's
+   * own session hours and slot length, minus times already booked with the doctor.
+   */
+  async locationSlots(loc: PracticeLocation, dayOffset: number, providerId: string) {
+    await lat(200, 450)
+    const day = new Date(D.at(dayOffset, '12:00')).toDateString()
+    const booked = new Set(
+      db.appointments
+        .filter((a) => a.providerId === providerId && a.status !== 'cancelled' && new Date(a.start).toDateString() === day)
+        .map((a) => new Date(a.start).toTimeString().slice(0, 5)),
+    )
+    return slotsAt(loc, dayOffset).map((s) => ({ ...s, available: s.available && !booked.has(s.time) }))
+  },
+
   // ---- patients ----
   async patients(q?: { search?: string; category?: string; risk?: string }) {
     await lat()
@@ -129,6 +148,19 @@ export const api = {
     if (q?.category) r = r.filter((p) => p.category === q.category)
     if (q?.risk) r = r.filter((p) => p.risk === q.risk)
     return clone(r)
+  },
+  /**
+   * Patients a clinician has a treating relationship with: registered to them, or
+   * with an appointment, text consult or referral from them. Doctors see only
+   * these. Synchronous read of the live store, so new bookings count at once.
+   */
+  careTeamIds(providerId: string) {
+    const ids = new Set<string>()
+    db.patients.forEach((p) => { if (p.provider === providerId) ids.add(p.id) })
+    db.appointments.forEach((a) => { if (a.providerId === providerId) ids.add(a.patientId) })
+    db.consults.forEach((c) => { if (c.providerId === providerId) ids.add(c.patientId) })
+    db.referrals.forEach((r) => { if (r.from === providerId) ids.add(r.patientId) })
+    return ids
   },
   async patient(pid: string) {
     await lat()
@@ -384,6 +416,11 @@ export const api = {
   },
 
   // ---- audit ----
+  async outsideCareDenied(actor: string, role: string, resource: string) {
+    await lat(100, 200)
+    log('Access denied (patient not under this clinician’s care)', resource, { actor, role, outcome: 'rejected' })
+    return { ok: true }
+  },
   async accessDenied(actor: string, role: string, resource: string) {
     await lat(100, 200)
     log('Access denied (role-based permission)', resource, { actor, role, outcome: 'rejected' })

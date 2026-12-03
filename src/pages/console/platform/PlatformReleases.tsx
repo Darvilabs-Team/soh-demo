@@ -187,7 +187,7 @@ function RuleModal({ flag, onClose, onAdded }: { flag: P.Flag | null; onClose: (
         <Field label="Attribute"><Select value={attr} onChange={(e) => { setAttr(e.target.value as typeof attr); setValue('') }}>{['tenant', 'role', 'region', 'percentage'].map((a) => <option key={a}>{a}</option>)}</Select></Field>
         <Field label={attr === 'percentage' ? 'Percentage' : 'Value'}>
           {attr === 'tenant' ? <Select value={value} onChange={(e) => setValue(e.target.value)}><option value="">Choose hospital…</option>{P.tenantsSync().map((t) => <option key={t.id}>{t.short}</option>)}</Select>
-            : attr === 'role' ? <Select value={value} onChange={(e) => setValue(e.target.value)}><option value="">Choose role…</option>{['provider', 'admin', 'team', 'concierge', 'patient', 'family', 'callcentre'].map((r) => <option key={r}>{r}</option>)}</Select>
+            : attr === 'role' ? <Select value={value} onChange={(e) => setValue(e.target.value)}><option value="">Choose role…</option>{['provider', 'admin', 'team', 'concierge', 'patient', 'family'].map((r) => <option key={r}>{r}</option>)}</Select>
             : attr === 'region' ? <Select value={value} onChange={(e) => setValue(e.target.value)}><option value="">Choose region…</option><option>ap-south-1</option><option>me-central-1</option></Select>
             : <Select value={value} onChange={(e) => setValue(e.target.value)}><option value="">Choose…</option>{['5%', '10%', '25%', '50%', '100%'].map((p) => <option key={p}>{p}</option>)}</Select>}
         </Field>

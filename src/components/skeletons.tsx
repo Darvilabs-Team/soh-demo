@@ -369,7 +369,7 @@ export function SkeletonConversation({ className }: { className?: string }) {
   )
 }
 
-/** Column board — for the contact centre queues. */
+/** Column board — for queue-style boards. */
 export function SkeletonBoard({ columns = 4, className }: { columns?: number; className?: string }) {
   const counts = [3, 5, 2, 4, 3]
   return (
@@ -636,11 +636,11 @@ const RULES: Array<[RegExp, () => ReactNode]> = [
   // Specific records before their index pages.
   [/\/patients\/[^/]+|\/chart|\/providers\/[^/]+|\/monitoring\/[^/]+|\/tenants\/[^/]+/, () => <DetailSkeleton />],
   // Conversations and live consults.
-  [/messages|consults?|agent-desk|video|consult\/|support|scribe/, () => <ConversationSkeleton />],
+  [/messages|consults?|video|consult\/|support|scribe/, () => <ConversationSkeleton />],
   // Calendars.
-  [/schedule|appointments|cc-bookings|calendar/, () => <CalendarSkeleton />],
+  [/schedule|appointments|calendar/, () => <CalendarSkeleton />],
   // Queue boards.
-  [/contact-centre|queues?/, () => <BoardSkeleton />],
+  [/queues?/, () => <BoardSkeleton />],
   // Settings and configuration forms.
   [/settings|organization|branding|interop|profile|config-templates|onboarding|membership/, () => <FormSkeleton />],
   // Analytics.

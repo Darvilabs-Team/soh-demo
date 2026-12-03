@@ -116,7 +116,7 @@ function CredDrawer({ p, onClose }: { p: ProviderCred; onClose: () => void }) {
 
       <Section title="Services and visibility">
         <div className="rounded-xl border border-line p-4 space-y-3.5">
-          <Toggle checked={p.listed} onChange={() => toast.info(p.listed ? 'Suspend the provider to hide them from booking' : 'Approve the provider to list them for booking')} label="Listed in Find a doctor and the public directory" description={p.listed ? 'Patients and the contact centre can book' : 'Hidden until credentials are approved'} />
+          <Toggle checked={p.listed} onChange={() => toast.info(p.listed ? 'Suspend the provider to hide them from booking' : 'Approve the provider to list them for booking')} label="Listed in Find a doctor and the public directory" description={p.listed ? 'Patients and the front desk can book' : 'Hidden until credentials are approved'} />
           {(['video', 'inPerson', 'text', 'prescribe'] as const).map((k) => (
             <Toggle key={k} checked={p.services[k]} onChange={async (v) => { if (p.status !== 'approved') { toast.info('Services can be enabled once the provider is approved'); return } await setService(p.id, k, v); toast.success(`${{ video: 'Video consultations', inPerson: 'In-person visits', text: 'Text consultations', prescribe: 'e-Prescribing' }[k]} ${v ? 'enabled' : 'restricted'}`) }}
               label={{ video: 'Video consultations', inPerson: 'In-person visits', text: 'Text consultations', prescribe: 'e-Prescribing' }[k]} />

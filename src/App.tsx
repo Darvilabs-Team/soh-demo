@@ -11,6 +11,7 @@ const Patients = lazy(() => import('./pages/console/Patients'))
 const PatientChart = lazy(() => import('./pages/console/PatientChart'))
 const VideoLobby = lazy(() => import('./pages/console/VideoLobby'))
 const VideoRoom = lazy(() => import('./pages/console/VideoRoom'))
+const IntakeRoom = lazy(() => import('./pages/console/IntakeRoom'))
 const TextConsults = lazy(() => import('./pages/console/TextConsults'))
 const Monitoring = lazy(() => import('./pages/console/Monitoring'))
 const MonitoringPatient = lazy(() => import('./pages/console/MonitoringPatient'))
@@ -48,9 +49,6 @@ const ReportLibrary = lazy(() => import('./pages/console/management/ReportLibrar
 const Onboarding = lazy(() => import('./pages/console/operator/Onboarding'))
 const ConfigTemplates = lazy(() => import('./pages/console/operator/ConfigTemplates'))
 const PlansBilling = lazy(() => import('./pages/console/operator/PlansBilling'))
-const ContactCentre = lazy(() => import('./pages/console/callcentre/ContactCentre'))
-const AgentDesk = lazy(() => import('./pages/console/callcentre/AgentDesk'))
-const CcBookings = lazy(() => import('./pages/console/callcentre/CcBookings'))
 const PCareNow = lazy(() => import('./pages/patient/PCareNow'))
 const PPrograms = lazy(() => import('./pages/patient/PPrograms'))
 const PHome = lazy(() => import('./pages/patient/PHome'))
@@ -112,6 +110,7 @@ export default function App() {
           <Route path="patients/:id" element={<PatientChart />} />
           <Route path="video" element={<VideoLobby />} />
           <Route path="video/:id" element={<VideoRoom />} />
+          <Route path="video/:id/intake" element={<IntakeRoom />} />
           <Route path="messages" element={<TextConsults />} />
           <Route path="monitoring" element={<Monitoring />} />
           <Route path="monitoring/:id" element={<MonitoringPatient />} />
@@ -139,9 +138,6 @@ export default function App() {
           <Route path="onboarding" element={<Onboarding />} />
           <Route path="config-templates" element={<ConfigTemplates />} />
           <Route path="plans-billing" element={<PlansBilling />} />
-          <Route path="contact-centre" element={<ContactCentre />} />
-          <Route path="agent-desk" element={<AgentDesk />} />
-          <Route path="cc-bookings" element={<CcBookings />} />
           <Route path="tenants" element={<Tenants />} />
           <Route path="platform/ai" element={<PlatformAI />} />
           <Route path="platform/ops" element={<PlatformOps />} />
