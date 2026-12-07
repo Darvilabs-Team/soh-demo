@@ -166,7 +166,7 @@ export function InviteModal({ open, onClose, appointmentId, invitedBy }: {
         <div className="space-y-4">
           {suggestions.length > 0 && (
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Suggested</div>
+              <div className="text-[12px] font-semibold text-muted mb-2">Suggested</div>
               <div className="flex flex-wrap gap-1.5">
                 {suggestions.map((s) => (
                   <button key={s.name} type="button" onClick={() => pick(s)}
@@ -375,7 +375,7 @@ export function CallAccessTray() {
           <RequestList requests={pending} canDecide showVisit empty="No one is waiting to join a call." />
           {recent.length > 0 && (
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2 px-1">Recently decided</div>
+              <div className="text-[11px] font-semibold text-muted mb-2 px-1">Recently decided</div>
               <RequestList requests={recent} canDecide={false} showVisit />
             </div>
           )}

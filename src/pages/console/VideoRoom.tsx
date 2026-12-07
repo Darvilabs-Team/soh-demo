@@ -483,7 +483,7 @@ function DevicesPopover({ open, value, onChange, onClose }: { open: boolean; val
       <div className="space-y-3.5">
         {groups.map((g) => (
           <div key={g.k}>
-            <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/60 font-semibold mb-1.5">{g.icon} {g.label}</div>
+            <div className="flex items-center gap-1.5 text-[11px] text-white/60 font-semibold mb-1.5">{g.icon} {g.label}</div>
             {M.DEVICES[g.k].map((d) => (
               <button key={d} onClick={() => value[g.k] !== d && onChange(g.k, d)} className={cn('w-full flex items-center gap-2 h-8 px-2.5 rounded-lg text-[13px] text-left cursor-pointer', value[g.k] === d ? 'bg-white/10 text-white' : 'text-white/70 hover:bg-white/[0.05]')}>
                 <span className="flex-1 truncate">{d}</span>{value[g.k] === d && <Check className="size-3.5 text-emerald-400" />}
@@ -593,7 +593,7 @@ function ScribeTab({ consented, lineIdx, listening, scribeOn, setScribeOn, first
       </div>
       {ents.length > 0 && (
         <div className="px-4 py-3 border-t border-line bg-stone-50/70">
-          <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Detected so far</span><AIBadge>Live</AIBadge></div>
+          <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold text-muted">Detected so far</span><AIBadge>Live</AIBadge></div>
           <div className="flex flex-wrap gap-1.5">
             {ents.map((e) => <span key={e.text} className={cn('text-[11.5px] px-2 py-0.5 rounded-md font-medium animate-fade-up', entityTone[e.kind])}>{e.text}</span>)}
           </div>
@@ -662,7 +662,7 @@ function NotesTab({ notes, setNotes, captures, onRemoveCapture }: { notes: strin
         </div>
       </div>
       <div>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Text macros</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Text macros</div>
         <div className="grid grid-cols-1 gap-1.5">
           {M.MACROS.map((m) => (
             <button key={m.key} onClick={() => insert(m.text)} className="flex items-center gap-3 px-3 h-9 rounded-xl border border-line hover:border-brand-200 hover:bg-brand-50/50 text-left cursor-pointer transition">
@@ -674,7 +674,7 @@ function NotesTab({ notes, setNotes, captures, onRemoveCapture }: { notes: strin
         </div>
       </div>
       <div>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Screen captures · {captures.length}</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Screen captures · {captures.length}</div>
         {captures.length ? (
           <div className="grid grid-cols-2 gap-2">
             {captures.map((c, i) => (
@@ -720,15 +720,15 @@ function PatientTab({ ctx, loading }: { ctx?: Ctx; loading: boolean }) {
         <Badge tone={p.risk === 'high' ? 'danger' : p.risk === 'moderate' ? 'warning' : 'success'}>{p.risk} risk</Badge>
       </div>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Conditions</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Conditions</div>
         <div className="flex flex-wrap gap-1.5">{p.conditions.map((c) => <span key={c} className="text-[12.5px] px-2 py-1 rounded-lg bg-stone-100">{c}</span>)}</div>
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Allergies</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Allergies</div>
         {p.allergies.length ? <div className="flex flex-wrap gap-1.5">{p.allergies.map((a) => <span key={a} className="text-[12.5px] px-2 py-1 rounded-lg bg-rose-50 text-rose-700 ring-1 ring-rose-200 inline-flex items-center gap-1"><AlertTriangle className="size-3" />{a}</span>)}</div> : <span className="text-[13px] text-muted">No known allergies</span>}
       </section>
       <section>
-        <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Latest vitals</span>{p.rpm && <Badge tone="brand" dot>RPM live</Badge>}</div>
+        <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold text-muted">Latest vitals</span>{p.rpm && <Badge tone="brand" dot>RPM live</Badge>}</div>
         <div className="grid grid-cols-2 gap-2">
           {ctx.vitals.map((v) => (
             <div key={v.key} className="p-2.5 rounded-xl border border-line">
@@ -741,7 +741,7 @@ function PatientTab({ ctx, loading }: { ctx?: Ctx; loading: boolean }) {
         </div>
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Active medications</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Active medications</div>
         <ul className="divide-y divide-line rounded-xl border border-line">
           {ctx.meds.map((m) => (
             <li key={m.drug} className="flex items-center gap-2.5 px-3 py-2">
@@ -752,7 +752,7 @@ function PatientTab({ ctx, loading }: { ctx?: Ctx; loading: boolean }) {
         </ul>
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Recent encounters</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Recent encounters</div>
         <ul className="space-y-1.5">
           {ctx.history.map((h) => (
             <li key={h.date + h.title} className="flex items-center gap-2 text-[13px]"><span className="size-1.5 rounded-full bg-stone-300" /><span className="flex-1 truncate">{h.title}</span><span className="text-[11.5px] text-muted">{h.type} · {new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></li>
@@ -790,7 +790,7 @@ function CdsTab({ cards, state, setState, total }: { cards: typeof M.DECISION_SU
           <div key={c.id} className={cn('rounded-2xl p-4 animate-fade-up', s === 'accepted' ? 'border border-emerald-200 bg-emerald-50/40' : 'ai-border')}>
             <div className="flex items-center gap-2">
               <span className="size-7 rounded-lg bg-ai-50 text-ai grid place-items-center">{icon(c.kind)}</span>
-              <span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted flex-1">{c.kind}</span>
+              <span className="text-[11.5px] font-semibold text-muted flex-1">{c.kind}</span>
               <AIBadge>CDS</AIBadge>
             </div>
             <div className="mt-2.5 text-[14px] font-semibold leading-snug">{c.title}</div>
@@ -867,9 +867,9 @@ function Generating({ id, lines, captures, onDone }: { id: string; lines: number
   return (
     <div className="min-h-full grid place-items-center p-6">
       <div className="w-full max-w-lg animate-fade-up">
-        <div className="relative mx-auto size-16 rounded-2xl ai-gradient grid place-items-center shadow-lg shadow-ai/30">
+        <div className="relative mx-auto size-16 rounded-2xl ai-fill grid place-items-center">
           <Sparkles className="size-7 text-white" />
-          <span className="absolute inset-0 rounded-2xl animate-ping ai-gradient opacity-20" />
+          <span className="absolute inset-0 rounded-2xl animate-ping ai-fill opacity-20" />
         </div>
         <h2 className="mt-6 text-center font-display text-[28px] leading-tight">Drafting your note</h2>
         <p className="mt-2 text-center text-[14px] text-muted">AI Scribe is turning the conversation{captures ? ` and ${captures} capture${captures > 1 ? 's' : ''}` : ''} into a structured, coded note. Nothing is shared until you sign.</p>
@@ -885,7 +885,7 @@ function Generating({ id, lines, captures, onDone }: { id: string; lines: number
                   <div className={cn('text-[14px] font-medium', state === 'todo' && 'text-muted')}>{s.label}{state === 'active' && '…'}</div>
                   {state !== 'todo' && <div className="text-[12.5px] text-muted animate-fade-up">{s.detail(lines)}</div>}
                 </div>
-                {state === 'active' && <div className="w-20 h-1.5 rounded-full bg-ai-100 overflow-hidden"><div className="h-full w-1/2 ai-gradient rounded-full animate-pulse" /></div>}
+                {state === 'active' && <div className="w-20 h-1.5 rounded-full bg-ai-100 overflow-hidden"><div className="h-full w-1/2 ai-fill rounded-full animate-pulse" /></div>}
               </div>
             )
           })}
@@ -983,7 +983,7 @@ function Review({ id, gen, notes, captures, patientName, acceptedCds, onSigned }
     <div className="max-w-[1320px] mx-auto px-4 md:px-8 py-6 md:py-8 pb-28">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 animate-fade-up">
         <div>
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-brand mb-2">Encounter note <AIBadge>Drafted by Scribe v3.2</AIBadge></div>
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-brand mb-2">Encounter note <AIBadge>Drafted by Scribe v3.2</AIBadge></div>
           <h1 className="font-display text-[30px] leading-[1.1] font-semibold">Review, code & sign</h1>
           <p className="text-[14.5px] text-muted mt-2 max-w-2xl">Click any section to edit. Your changes are highlighted; select a code to see the source text it was derived from.</p>
         </div>
@@ -1003,7 +1003,7 @@ function Review({ id, gen, notes, captures, patientName, acceptedCds, onSigned }
         <div className="lg:col-span-7 space-y-4">
           {(acceptedCds.length > 0 || notes.trim() || captures.length > 0) && (
             <Card className="p-4 animate-fade-up">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2.5">From the call</div>
+              <div className="text-[12px] font-semibold text-muted mb-2.5">From the call</div>
               <div className="flex flex-wrap gap-2">
                 {acceptedCds.length > 0 && <Button size="sm" variant={cdsInserted ? 'ghost' : 'secondary'} disabled={cdsInserted} icon={cdsInserted ? <Check className="size-3.5" /> : <Lightbulb className="size-3.5" />}
                   onClick={() => { setSoap((s) => ({ ...s, P: s.P + '\n' + acceptedCds.map((t, i) => `${6 + i}. ${t}.`).join('\n') })); setCdsInserted(true) }}>{cdsInserted ? 'Decision support added to plan' : `Add ${acceptedCds.length} accepted suggestion${acceptedCds.length > 1 ? 's' : ''} to plan`}</Button>}
@@ -1229,7 +1229,7 @@ function SignModal({ open, onClose, patientName, edits, count, onSign }: { open:
   return (
     <Modal open={open} onClose={onClose} title="Sign & send" subtitle={`Signing finalises the note and releases the selected items to ${first}.`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!attest} loading={busy} icon={<FileSignature className="size-4" />} onClick={async () => { setBusy(true); try { await onSign(send) } finally { setBusy(false) } }}>Sign note</Button></>}>
-      <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Share with {first}</div>
+      <div className="text-[12px] font-semibold text-muted mb-2">Share with {first}</div>
       <div className="space-y-2">
         {items.map((i) => (
           <label key={i.k} className={cn('flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition', send[i.k] ? 'border-brand-200 bg-brand-50/40' : 'border-line')}>

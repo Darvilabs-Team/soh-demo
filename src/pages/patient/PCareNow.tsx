@@ -122,7 +122,7 @@ export default function PCareNow() {
                   </div>
                   <div className="text-[12px] text-muted mt-0.5 leading-snug">{s.sub}</div>
                   <div className="mt-2.5 flex items-center gap-3 text-[12px]">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />{s.online.length} online</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700"><span className="size-1.5 rounded-full bg-emerald-500" />{s.online.length} online</span>
                     <span className="inline-flex items-center gap-1 text-muted"><Clock className="size-3.5" />~{s.wait} min</span>
                   </div>
                 </button>
@@ -216,13 +216,13 @@ function LiveStatus({ spec }: { spec: CareNowSpecialty }) {
   }, [])
   const wait = Math.max(2, (data?.wait ?? spec.wait) + jitter)
   return (
-    <div className="bg-panel text-white grain relative px-5 py-4">
+    <div className="bg-panel text-white relative px-5 py-4">
       {loading || !data ? (
         <div className="space-y-2"><div className="h-4 w-2/3 rounded bg-white/10" /><div className="h-7 w-1/3 rounded bg-white/10" /></div>
       ) : (
         <div className="relative flex items-center justify-between gap-4">
           <div>
-            <div className="text-[12.5px] font-medium text-emerald-300 inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400 animate-pulse" />{data.online} doctors online now</div>
+            <div className="text-[12.5px] font-medium text-emerald-300 inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400" />{data.online} doctors online now</div>
             <div className="mt-1 flex items-baseline gap-1.5"><span className="text-[12px] text-white/60">Est. wait</span><span key={wait} className="font-display text-[26px] font-semibold tabular-nums animate-fade-up">~{wait} min</span></div>
           </div>
           <div className="flex -space-x-2">{data.doctors.slice(0, 4).map((d) => <Avatar key={d} name={d} size={34} ring className="ring-panel" />)}</div>
@@ -291,12 +291,12 @@ function Queue({ who, spec, paid, reason, invitees, setInvitees, members, onMatc
             </div>
             {connecting ? (
               <div key="c" className="animate-fade-up">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-emerald-300">A doctor is joining</div>
+                <div className="text-[12px] font-semibold text-emerald-300">A doctor is joining</div>
                 <h1 className="font-display text-[30px] md:text-[38px] font-semibold leading-tight mt-2">Connecting you now…</h1>
               </div>
             ) : (
               <div key="q" className="animate-fade-up">
-                <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-200">Finding a doctor</div>
+                <div className="text-[12px] font-semibold text-brand-200">Finding a doctor</div>
                 <h1 className="font-display text-[30px] md:text-[38px] font-semibold leading-tight mt-2">You’re <span key={pos} className="inline-block tabular-nums animate-fade-up">#{pos}</span> in line</h1>
                 <p className="text-white/65 mt-2 text-[14.5px]">Estimated wait <b className="text-white tabular-nums">~{wait} min</b> · you can relax, we’ll alert you.</p>
               </div>
@@ -346,7 +346,7 @@ function Queue({ who, spec, paid, reason, invitees, setInvitees, members, onMatc
           </Card>
 
           <Card className="p-5 animate-fade-up" style={{ animationDelay: '180ms' }}>
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Your request</div>
+            <div className="text-[12px] font-semibold text-muted">Your request</div>
             <div className="mt-3 space-y-2 text-[13px]">
               <Row label="Patient" value={who.name} />
               <Row label="Reason" value={reason} />
@@ -429,7 +429,7 @@ function Matched({ who, spec, reason, invitees, onJoin }: { who: Member; spec: C
             <div className="relative rounded-full p-1.5 bg-white/10 ring-1 ring-white/20"><Avatar name={p.name} size={112} /></div>
             <span className="absolute bottom-1 right-1 size-9 rounded-full bg-emerald-500 ring-4 ring-panel grid place-items-center"><Check className="size-5 text-white" strokeWidth={3} /></span>
           </div>
-          <div className="mt-6 text-[12px] font-semibold uppercase tracking-[0.14em] text-emerald-300">Request accepted</div>
+          <div className="mt-6 text-[12px] font-semibold text-emerald-300">Request accepted</div>
           <h1 className="font-display text-[30px] md:text-[40px] font-semibold leading-tight mt-2">{p.name} accepted</h1>
           <p className="text-white/70 mt-2 text-[15px]">{p.specialty} · {p.years} yrs experience · speaks {p.languages.join(', ')}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2 text-[12.5px]">
@@ -445,7 +445,7 @@ function Matched({ who, spec, reason, invitees, onJoin }: { who: Member; spec: C
       </PortalHero>
       <div className="grid sm:grid-cols-2 gap-4 mt-4">
         <Card className="p-5 animate-fade-up" style={{ animationDelay: '80ms' }}>
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Shared with {first(p.name)} {p.name.split(' ').slice(-1)[0]}</div>
+          <div className="text-[12px] font-semibold text-muted">Shared with {first(p.name)} {p.name.split(' ').slice(-1)[0]}</div>
           <div className="mt-3 space-y-2 text-[13px]">
             <Row label="Patient" value={`${who.name} · ${who.age} yrs`} />
             <Row label="Reason" value={reason} />
@@ -453,7 +453,7 @@ function Matched({ who, spec, reason, invitees, onJoin }: { who: Member; spec: C
           </div>
         </Card>
         <Card className="p-5 animate-fade-up" style={{ animationDelay: '140ms' }}>
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">On this call</div>
+          <div className="text-[12px] font-semibold text-muted">On this call</div>
           <div className="mt-3 space-y-2.5">
             <div className="flex items-center gap-2.5 text-[13.5px]"><Avatar name={who.name} size={28} /><span className="flex-1 truncate">{who.relation === 'Self' ? 'You' : who.name}</span><CheckCircle2 className="size-4 text-emerald-600" /></div>
             {invitees.map((i) => <div key={i.id} className="flex items-center gap-2.5 text-[13.5px]"><Avatar name={i.name} size={28} /><span className="flex-1 truncate">{i.name} <span className="text-muted">· {i.role}</span></span>{i.status === 'ready' ? <CheckCircle2 className="size-4 text-emerald-600" /> : <Clock className="size-4 text-amber-500" />}</div>)}

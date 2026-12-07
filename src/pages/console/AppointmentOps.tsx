@@ -238,7 +238,7 @@ function AssignSlotModal({ order, onClose }: { order: ConsultationOrder; onClose
         {where && !daySessions.length && <div className="text-amber-700 text-[12.5px]">{order.providerName} isn’t at this location on the preferred day. These times use the fixed OPD window; call the patient to confirm.</div>}
         {rule.visitingNote && (!where || where.loc.primary) && <div className="text-muted text-[12.5px]">{rule.visitingNote}</div>}
       </div>
-      <div className="mt-4 text-[12px] font-semibold uppercase tracking-wider text-muted">{order.mode === 'video' ? 'Video' : 'In-person'} slots · {step} min</div>
+      <div className="mt-4 text-[12px] font-semibold text-muted">{order.mode === 'video' ? 'Video' : 'In-person'} slots · {step} min</div>
       <div className="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2">
         {slots.map((t) => {
           const isTaken = taken.has(t)

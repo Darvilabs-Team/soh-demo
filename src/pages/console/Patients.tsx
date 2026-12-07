@@ -96,7 +96,7 @@ export default function Patients() {
   }
 
   const sortHead = (key: SortKey, l: string) => (
-    <button onClick={() => toggleSort(key)} className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-ink cursor-pointer">
+    <button onClick={() => toggleSort(key)} className="inline-flex items-center gap-1 hover:text-ink cursor-pointer">
       {l}{sort.key === key ? (sort.dir === 1 ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />) : <ArrowUpDown className="size-3 opacity-40" />}
     </button>
   )
@@ -180,7 +180,7 @@ export default function Patients() {
           <div className="overflow-x-auto scroll-thin">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[11.5px] uppercase tracking-wide text-muted border-b border-line bg-stone-50/50">
+                <tr className="text-left text-[11.5px] text-muted border-b border-line bg-stone-50/50">
                   <th className="pl-4 pr-1 py-3 w-8"><Checkbox checked={allChecked} onChange={(v) => setSel(v ? new Set(rows.map((r) => r.id)) : new Set())} /></th>
                   <th className="px-3 py-3 font-medium">{sortHead('name', 'Patient')}</th>
                   <th className="px-3 py-3 font-medium">{sortHead('age', 'Age/Sex')}</th>
@@ -560,7 +560,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
             <FileSpreadsheet className="size-5 text-brand" /><span className="text-sm font-medium flex-1 truncate">{file?.name}</span><span className="text-[12.5px] text-muted">{TOTAL} rows · {IMPORT_COLUMNS.length} columns</span>
           </div>
           <div className="rounded-2xl border border-line divide-y divide-line">
-            <div className="grid grid-cols-[1fr_24px_1fr] gap-3 px-4 py-2 text-[11.5px] uppercase tracking-wide text-muted font-medium"><span>Column in file</span><span /><span>SOH field</span></div>
+            <div className="grid grid-cols-[1fr_24px_1fr] gap-3 px-4 py-2 text-[11.5px] text-muted font-medium"><span>Column in file</span><span /><span>SOH field</span></div>
             {IMPORT_COLUMNS.map((c, i) => (
               <div key={c} className="grid grid-cols-[1fr_24px_1fr] gap-3 items-center px-4 py-2.5">
                 <div><div className="text-[13.5px] font-medium">{c}</div><div className="text-[11.5px] text-muted truncate">e.g. {['Sabina Tamang', '+977 98010 55123', 'sabina.t@example.com', '14/03/1987', 'F', 'General', 'Kathmandu', 'Dr. Arjun Thapa'][i]}</div></div>
@@ -585,7 +585,7 @@ function ImportModal({ open, onClose }: { open: boolean; onClose: () => void }) 
           </div>
           <div className="overflow-x-auto scroll-thin rounded-2xl border border-line">
             <table className="w-full text-[13px]">
-              <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted border-b border-line bg-stone-50/60">{['Row', 'Name', 'Mobile', 'Email', 'DOB', 'Sex', 'Category', ''].map((h) => <th key={h} className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+              <thead><tr className="text-left text-[11.5px] text-muted border-b border-line bg-stone-50/60">{['Row', 'Name', 'Mobile', 'Email', 'DOB', 'Sex', 'Category', ''].map((h) => <th key={h} className="px-3 py-2 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {IMPORT_SAMPLE.map((r) => (
                   <tr key={r.row} className={cn(r.error && 'bg-rose-50/50')}>

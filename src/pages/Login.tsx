@@ -109,7 +109,7 @@ export default function Login() {
   return (
     <div className="min-h-full grid lg:grid-cols-[1fr_1.05fr] bg-surface">
       {/* Left — calm architectural hospital identity */}
-      <section className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-panel text-white p-11 grain">
+      <section className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-panel text-white p-11">
         <div className="relative flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandMark dark size={42} />
@@ -125,53 +125,14 @@ export default function Login() {
         </div>
 
         <div className="relative max-w-lg">
-          <div className="inline-flex items-center gap-2 text-[12px] font-medium text-white/70 border border-white/15 bg-white/[0.04] px-3 py-1 rounded-md mb-5">
-            <span className="size-1.5 rounded-full bg-emerald-400" />
-            Outpatient, virtual & longitudinal care
-          </div>
-          <h1 className="font-display text-[44px] leading-[1.06] font-semibold tracking-tight">
-            One clinical workspace across every stage of care.
+          <h1 className="text-[36px] leading-[1.1] font-semibold tracking-tight">
+            Clinical workspace for outpatient, virtual and remote care.
           </h1>
-          <p className="mt-4 text-[15.5px] text-white/65 leading-relaxed">
-            Scheduled and walk-in consultations, remote physiological monitoring, structured clinical documentation, and multi-hospital operations in one unified record.
+          <p className="mt-4 text-[15px] text-white/65 leading-relaxed">
+            Consultations, remote monitoring, documentation and hospital operations share one patient record.
           </p>
-          <div className="mt-7 flex items-center gap-3.5 rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3">
-            <div className="flex -space-x-2.5 shrink-0">
-              {['Dr. Ananya Sharma', 'Dr. Vikram Rao', 'Grace Thomas', 'Sunita Maharjan'].map((n) => (
-                <Avatar key={n} name={n} size={34} className="ring-2 ring-panel" />
-              ))}
-            </div>
-            <div className="min-w-0 flex-1 text-[12.5px]">
-              <div className="font-medium text-white/90">On-call clinical & coordination team</div>
-              <div className="text-white/60 truncate">Cardiology, Internal Medicine, OPD Nursing & 24×7 Care Desk</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => { setRole(null); nav('/doctors') }}
-              className="shrink-0 h-8 px-3 rounded-lg bg-white/10 hover:bg-white/15 text-[12px] font-medium text-white inline-flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Stethoscope className="size-3.5 text-emerald-300" />
-              Search doctors
-            </button>
-          </div>
-
-          <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
-            {[
-              ['14 hospitals', 'Multi-tenant network'],
-              ['99.98%', '30-day availability'],
-              ['3 languages', 'English · नेपाली · हिन्दी'],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <div className="text-[20px] font-semibold tabular-nums">{v}</div>
-                <div className="text-[12px] text-white/60 mt-0.5">{l}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-white/10">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-white/60 mb-2.5">
-              Partner hospitals on Second Option Health
-            </div>
+          <div className="mt-8 pt-5 border-t border-white/10">
+            <div className="text-[12.5px] text-white/60 mb-2.5">Partner hospitals</div>
             <div className="flex flex-wrap items-center gap-2">
               {NETWORK.filter((h) => h.status === 'live').slice(0, 6).map((h) => (
                 <span
@@ -185,12 +146,6 @@ export default function Login() {
               ))}
             </div>
           </div>
-        </div>
-
-        <div className="relative flex flex-wrap items-center gap-5 text-[12px] text-white/60">
-          {['HIPAA', 'GDPR', 'National Health ID', 'WCAG 2.1 AA', 'ISO 27001'].map((c) => (
-            <span key={c} className="flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-emerald-400/85" />{c}</span>
-          ))}
         </div>
       </section>
 
@@ -356,7 +311,7 @@ export default function Login() {
                   <button onClick={autofill} className="inline-flex items-center gap-1.5 text-[12.5px] font-medium px-2.5 h-7.5 rounded-md bg-stone-100 hover:bg-stone-200 text-ink cursor-pointer">Auto-fill demo code</button>
                 </div>
                 <Button size="lg" className="w-full mt-5" loading={busy} onClick={() => verify()}>Verify & sign in</Button>
-                <p className="text-[12px] text-muted mt-3.5 flex items-center gap-1.5"><Lock className="size-3.5" /> End-to-end encrypted session · all PHI access is logged.</p>
+                <p className="text-[12px] text-muted mt-3.5 flex items-center gap-1.5"><Lock className="size-3.5" /> Access to patient records is logged.</p>
               </div>
             )}
           </div>

@@ -656,7 +656,6 @@ function CodeSetsTab({ data, loading, onUpdated }: { data?: SetsData; loading: b
           <Card key={s.id} className="p-5">
             <div className="flex items-start justify-between">
               <span className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center"><BookMarked className="size-5" /></span>
-              <Badge tone="success" dot>Active</Badge>
             </div>
             <div className="mt-4 text-[13px] text-muted">{s.name}</div>
             <div className="font-display text-[30px] leading-none font-semibold mt-1">{s.version}</div>
@@ -668,7 +667,6 @@ function CodeSetsTab({ data, loading, onUpdated }: { data?: SetsData; loading: b
 
       {!data.updateApplied ? (
         <div className="rounded-2xl bg-panel text-white relative overflow-hidden">
-          <div className="absolute inset-0 grain opacity-90" />
           <div className="relative p-6 md:p-8 grid lg:grid-cols-[1.3fr_1fr] gap-6 items-center">
             <div>
               <Badge tone="dark" className="bg-white/10 ring-white/15"><RefreshCw className="size-3" /> Annual update available</Badge>
@@ -714,13 +712,13 @@ function CodeSetsTab({ data, loading, onUpdated }: { data?: SetsData; loading: b
           <CardHeader icon={<AlertTriangle />} title="Impact analysis" subtitle="Computed against favourites, templates and open encounters" />
           <div className="px-5 pb-5 space-y-4">
             <div>
-              <div className="text-[11.5px] uppercase tracking-wider font-semibold text-muted mb-2">Favourites affected · {u.impact.favourites.length}</div>
+              <div className="text-[11.5px] font-semibold text-muted mb-2">Favourites affected · {u.impact.favourites.length}</div>
               <div className="space-y-2">{u.impact.favourites.map((f) => (
                 <div key={f.code} className="flex items-start gap-2.5 text-[13px]"><span className="font-mono text-[12px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 shrink-0">{f.code}</span><div className="min-w-0 flex-1"><div>{f.where}</div><div className="text-[12px] text-muted">{f.action}</div></div></div>
               ))}</div>
             </div>
             <div>
-              <div className="text-[11.5px] uppercase tracking-wider font-semibold text-muted mb-2">Templates affected · {u.impact.templates.length}</div>
+              <div className="text-[11.5px] font-semibold text-muted mb-2">Templates affected · {u.impact.templates.length}</div>
               {u.impact.templates.map((t) => <div key={t.name} className="flex items-center justify-between gap-2 text-[13px] py-1"><span>{t.name} <span className="text-muted">· {t.specialty}</span></span><span className="text-[12px] text-muted text-right">{t.action}</span></div>)}
             </div>
             <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12.5px] text-amber-900">{u.impact.openEncounters} open encounters will keep the code set in force on their date of service.</div>

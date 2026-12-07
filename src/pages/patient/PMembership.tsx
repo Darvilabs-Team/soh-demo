@@ -105,7 +105,7 @@ export default function PMembership() {
                 <Card key={b.id} className="overflow-hidden flex flex-col hover:shadow-pop transition">
                   <div className="p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(b.color)}, color-mix(in oklab, ${deepTone(b.color)} 55%, #0b1d26))` }}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
+                      <span className="text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
                       {b.popular && <span className="text-[11px] font-semibold bg-amber-400 text-ink px-2 py-0.5 rounded-md">Popular package</span>}
                     </div>
                     <h3 className="font-display text-[22px] font-semibold leading-snug mt-3">{b.name}</h3>
@@ -333,7 +333,7 @@ function CancelModal({ open, plan, renews, saved, onClose, onDone }: { open: boo
       {step === 'offer' ? (
         <div className="space-y-4">
           <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
-            <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider font-semibold text-emerald-800"><PiggyBank className="size-3.5" />What you would give up</div>
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-emerald-800"><PiggyBank className="size-3.5" />What you would give up</div>
             <div className="font-display text-[30px] tabular-nums text-emerald-900 mt-1">{money(saved)}</div>
             <p className="text-[13px] text-emerald-800">saved so far on consultations, lab tests and medicines.</p>
           </div>
@@ -375,19 +375,18 @@ function AddMemberModal({ open, plan, onClose, onAdd }: { open: boolean; plan: s
 function MemberCard({ plan, color, number, since, renews, paused }: { plan: string; color: string; number: string; since: string; renews: string; paused?: boolean }) {
   return (
     <div className="relative rounded-3xl p-6 md:p-7 text-white overflow-hidden shadow-pop animate-fade-up min-h-[230px] md:min-h-[270px] w-full flex flex-col" style={{ background: `linear-gradient(135deg, #0b1d26 0%, ${deepTone(color)} 140%)` }}>
-      <div className="absolute -right-16 -top-20 size-72 rounded-full opacity-30 blur-2xl" style={{ background: color }} />
       <div className="absolute right-6 bottom-6 opacity-10"><HeartPulse className="size-40" /></div>
       <div className="absolute inset-0 bg-[linear-gradient(115deg,transparent_40%,rgba(255,255,255,0.12)_50%,transparent_60%)]" />
       <div className="relative flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[12px] uppercase tracking-[0.18em] text-white/70 font-semibold"><Crown className="size-4 text-amber-300" /> Meridian Member{paused && <span className="normal-case tracking-normal rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">Paused</span>}</span>
+        <span className="flex items-center gap-2 text-[12px] text-white/70 font-semibold"><Crown className="size-4 text-amber-300" /> Meridian Member{paused && <span className="normal-case tracking-normal rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">Paused</span>}</span>
         <span className="text-[12px] text-white/70">Since {fmtDate(since, { month: 'short', year: 'numeric' })}</span>
       </div>
       <div className="relative mt-auto">
         <div className="font-display text-[32px] md:text-[38px] leading-none">{plan}</div>
         <div className="mt-4 text-[17px] md:text-[19px] tabular-nums tracking-[0.18em] text-white/90">{number}</div>
         <div className="mt-3 flex items-end justify-between text-[12px] text-white/70">
-          <div><div className="uppercase tracking-wider text-[10px] text-white/50">Member</div><div className="text-white font-medium text-[13px]">RAJESH K SHRESTHA</div></div>
-          <div className="text-right"><div className="uppercase tracking-wider text-[10px] text-white/50">{paused ? 'Resumes' : 'Renews'}</div><div className="text-white font-medium text-[13px]">{fmtDate(renews, { day: '2-digit', month: '2-digit', year: '2-digit' })}</div></div>
+          <div><div className="text-[10px] text-white/50">Member</div><div className="text-white font-medium text-[13px]">RAJESH K SHRESTHA</div></div>
+          <div className="text-right"><div className="text-[10px] text-white/50">{paused ? 'Resumes' : 'Renews'}</div><div className="text-white font-medium text-[13px]">{fmtDate(renews, { day: '2-digit', month: '2-digit', year: '2-digit' })}</div></div>
         </div>
       </div>
     </div>
@@ -414,7 +413,7 @@ function Checkout({ open, plan, from, onClose, onDone }: { open: boolean; plan: 
       {stage === 'review' && (
         <div className="space-y-4">
           <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg,#0b1d26, ${deepTone(plan.color)})` }}>
-            <div className="text-[12px] uppercase tracking-wider text-white/60">New plan</div>
+            <div className="text-[12px] text-white/60">New plan</div>
             <div className="font-display text-2xl">{plan.name}</div>
             <div className="text-[13px] text-white/75">{money(plan.price)} / {plan.period}{plan.period !== 'month' ? ` · ≈ ${money(monthly)}/month` : ''}</div>
           </div>

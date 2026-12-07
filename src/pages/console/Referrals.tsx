@@ -214,7 +214,7 @@ function JourneyStrip() {
               <div className="mt-4 flex items-center">
                 {j.steps.map((s, i) => (
                   <div key={i} className="flex items-center flex-1 last:flex-none">
-                    <span title={s.label} className={cn('size-5 rounded-full grid place-items-center shrink-0 text-[10px] font-semibold', i < j.current ? 'bg-brand text-white' : i === j.current ? 'bg-surface text-brand ring-2 ring-brand animate-pulse' : 'bg-stone-100 text-stone-400')}>
+                    <span title={s.label} className={cn('size-5 rounded-full grid place-items-center shrink-0 text-[10px] font-semibold', i < j.current ? 'bg-brand text-white' : i === j.current ? 'bg-surface text-brand ring-2 ring-brand' : 'bg-stone-100 text-stone-400')}>
                       {i < j.current ? <Check className="size-3" /> : i + 1}
                     </span>
                     {i < j.steps.length - 1 && <span className={cn('h-0.5 flex-1 mx-0.5 rounded-full', i < j.current ? 'bg-brand' : 'bg-stone-200')} />}
@@ -281,7 +281,7 @@ function ReferralDrawer({ r, focusOutcome, onClose, onPatch, onMove }: { r: Refe
         </div>
 
         <section>
-          <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-3">Journey</h4>
+          <h4 className="text-[12px] font-semibold text-muted mb-3">Journey</h4>
           <ol className="space-y-0">
             {r.steps.map((s, i) => {
               const curr = !s.done && (i === 0 || r.steps[i - 1].done)
@@ -334,7 +334,7 @@ function ReferralDrawer({ r, focusOutcome, onClose, onPatch, onMove }: { r: Refe
         )}
 
         <section>
-          <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-3">Documents shared via Health ID</h4>
+          <h4 className="text-[12px] font-semibold text-muted mb-3">Documents shared via Health ID</h4>
           <ul className="rounded-2xl border border-line divide-y divide-line">
             {docs.map((d) => (
               <li key={d.name} className="flex items-center gap-3 px-4 py-3">
@@ -360,7 +360,7 @@ function ReferralDrawer({ r, focusOutcome, onClose, onPatch, onMove }: { r: Refe
 
         <section>
           <div className="flex items-center justify-between mb-2">
-            <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted">Message patient</h4>
+            <h4 className="text-[12px] font-semibold text-muted">Message patient</h4>
             <Segmented value={channel} onChange={setChannel} options={[{ id: 'whatsapp', label: 'WhatsApp' }, { id: 'sms', label: 'SMS' }, { id: 'app', label: 'In-app' }]} />
           </div>
           <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`Namaste ${p.name.split(' ')[0]} ji, your ${r.specialty.toLowerCase()} appointment…`} />
@@ -375,7 +375,7 @@ function ReferralDrawer({ r, focusOutcome, onClose, onPatch, onMove }: { r: Refe
         </section>
 
         <section>
-          <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-3">Activity</h4>
+          <h4 className="text-[12px] font-semibold text-muted mb-3">Activity</h4>
           <ul className="space-y-3">
             {timeline.map((t, i) => (
               <li key={i} className="flex gap-3 text-[13px]">

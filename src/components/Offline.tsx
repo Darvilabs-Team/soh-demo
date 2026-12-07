@@ -93,8 +93,8 @@ function SyncPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
       {conflict?.conflict && (
         <Modal open onClose={() => setConflict(null)} title="Resolve sync conflict" subtitle={`${conflict.conflict.field}${pname(conflict.patientId) ? ` · ${pname(conflict.patientId)}` : ''}`}>
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-brand-200 bg-brand-50/50 p-4"><div className="text-[12px] font-semibold text-brand-700 uppercase tracking-wide">Your offline edit</div><div className="mt-2 text-[13.5px]">{conflict.conflict.mine}</div><div className="mt-2 text-[12px] text-muted">This device · {fmtTime(conflict.at)}</div></div>
-            <div className="rounded-xl border border-line p-4"><div className="text-[12px] font-semibold text-muted uppercase tracking-wide">Changed on the server</div><div className="mt-2 text-[13.5px]">{conflict.conflict.theirs}</div><div className="mt-2 text-[12px] text-muted">{conflict.conflict.theirsBy} · {fmtTime(conflict.conflict.theirsAt)}</div></div>
+            <div className="rounded-xl border border-brand-200 bg-brand-50/50 p-4"><div className="text-[12px] font-semibold text-brand-700">Your offline edit</div><div className="mt-2 text-[13.5px]">{conflict.conflict.mine}</div><div className="mt-2 text-[12px] text-muted">This device · {fmtTime(conflict.at)}</div></div>
+            <div className="rounded-xl border border-line p-4"><div className="text-[12px] font-semibold text-muted">Changed on the server</div><div className="mt-2 text-[13.5px]">{conflict.conflict.theirs}</div><div className="mt-2 text-[12px] text-muted">{conflict.conflict.theirsBy} · {fmtTime(conflict.conflict.theirsAt)}</div></div>
           </div>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             {(['theirs', 'both', 'mine'] as const).map((r) => (

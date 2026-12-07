@@ -130,7 +130,7 @@ export function MeridianLogoMark({
             y="25.5"
             textAnchor="middle"
             fill="#ffffff"
-            fontFamily="Fraunces, Georgia, serif"
+            fontFamily="Georgia, serif"
             fontWeight="700"
             fontSize="16"
           >

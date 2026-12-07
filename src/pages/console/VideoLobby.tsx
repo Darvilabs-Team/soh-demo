@@ -132,12 +132,10 @@ export default function VideoLobby() {
       <div className="mt-6 grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-4 animate-fade-up min-w-0">
           <div className="relative overflow-hidden rounded-2xl bg-panel text-white p-5 sm:p-6">
-            <div className="absolute inset-0 grain opacity-90 pointer-events-none" />
             <div className="relative flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white/60">
-                  <span className="relative flex size-2"><span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-70" /><span className="relative size-2 rounded-full bg-emerald-400" /></span>
-                  Live waiting room
+                <div className="flex items-center gap-2 text-[12px] font-semibold text-white/60">
+                  Waiting room
                 </div>
                 <div className="mt-2 font-display text-[28px] leading-none">{waiting.length} {waiting.length === 1 ? 'patient' : 'patients'} waiting</div>
               </div>
@@ -173,7 +171,7 @@ export default function VideoLobby() {
                 onRemind={nurse ? undefined : (r) => toast.info(`Reminder sent to ${NURSE.name} about ${r.name}`)} />
               {recent.length > 0 && (
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Decided</div>
+                  <div className="text-[11px] font-semibold text-muted mb-2">Decided</div>
                   <RequestList requests={recent} canDecide={false} showVisit />
                 </div>
               )}
@@ -284,7 +282,7 @@ function WaitingCard({ v, now, nurse, appt, requests, onOpen, onInvite }: { v: V
       <div className="grid sm:grid-cols-2 gap-px bg-line border-t border-line">
         <div className="bg-surface p-4">
           <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">Device check</span>
+            <span className="text-[12px] font-semibold text-muted">Device check</span>
             <button className="text-[12px] text-brand font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50" disabled={checking}
               onClick={async () => { setChecking(true); await V.rerunDeviceCheck(v.appointmentId); setChecking(false); toast.success(`Device check re-run for ${first}`) }}>
               <RefreshCw className={cn('size-3.5', checking && 'animate-spin')} /> Re-run
@@ -301,7 +299,7 @@ function WaitingCard({ v, now, nurse, appt, requests, onOpen, onInvite }: { v: V
           {sent && v.intake ? (
             <>
               <div className="flex items-center justify-between mb-2.5 gap-2">
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">Nurse intake</span>
+                <span className="text-[12px] font-semibold text-muted">Nurse intake</span>
                 <span className="text-[11.5px] text-muted">{v.intake.sentBy?.split(' ')[0] ?? NURSE.first} · {v.intake.sentAt ? fmtTime(v.intake.sentAt) : ''}</span>
               </div>
               <IntakeSummary intake={v.intake} compact />
@@ -309,7 +307,7 @@ function WaitingCard({ v, now, nurse, appt, requests, onOpen, onInvite }: { v: V
           ) : (
             <>
               <div className="flex items-center justify-between mb-2.5">
-                <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">Before the call</span>
+                <span className="text-[12px] font-semibold text-muted">Before the call</span>
                 <AIBadge>Summary</AIBadge>
               </div>
               <p className="text-[13px] font-medium leading-snug">{v.previsit.complaint}</p>
@@ -475,7 +473,7 @@ function InstantConsultModal({ open, onClose, onStart }: { open: boolean; onClos
             ]} />
           </Field>
           <div className="rounded-2xl border border-line bg-stone-50 p-4">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Message preview</div>
+            <div className="text-[12px] font-semibold text-muted">Message preview</div>
             <p className="mt-2 text-[13px] leading-relaxed">
               {pick ? <>Namaste {pick.name.split(' ')[0]}, Dr. Ananya Sharma from {brand.short} is ready to see you on a secure video call. Tap to join: <span className="text-brand font-medium">{link}</span></> : <span className="text-muted">Select a patient to preview the invite.</span>}
             </p>

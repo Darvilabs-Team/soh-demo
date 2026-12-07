@@ -94,10 +94,10 @@ export function ReviewsTab({ canAct }: { canAct: boolean }) {
   }
   return (
     <div className="px-5 pb-5">
-      <div className="rounded-2xl bg-panel text-white p-5 grain relative overflow-hidden mb-4">
+      <div className="rounded-2xl bg-panel text-white p-5 relative overflow-hidden mb-4">
         <div className="flex flex-col md:flex-row md:items-end gap-4 justify-between relative">
           <div>
-            <div className="text-[12px] uppercase tracking-wider text-white/60 font-semibold">Active campaign</div>
+            <div className="text-[12px] text-white/60 font-semibold">Active campaign</div>
             <div className="font-display text-2xl mt-1">{camp.name}</div>
             <div className="text-[13px] text-white/70 mt-1">Started {fmtDate(camp.started, { day: 'numeric', month: 'short' })} · due {fmtDate(camp.due, { day: 'numeric', month: 'short' })} ({Math.ceil((Date.parse(camp.due) - Date.now()) / 86400e3)} days left) · managers attest each user’s role</div>
           </div>
@@ -359,7 +359,7 @@ export function IntegrityTab({ canEdit }: { canEdit: boolean }) {
         <CardHeader icon={<Archive />} title="Retention schedule" subtitle="Enforced by nightly lifecycle jobs; legal holds override deletion" />
         <div className="overflow-x-auto scroll-thin">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-y border-line"><th className="font-medium px-5 py-2.5">Data class</th><th className="font-medium px-5 py-2.5">Retention</th><th className="font-medium px-5 py-2.5">Basis</th><th className="font-medium px-5 py-2.5">At end</th></tr></thead>
+            <thead><tr className="text-left text-[12px] text-muted border-y border-line"><th className="font-medium px-5 py-2.5">Data class</th><th className="font-medium px-5 py-2.5">Retention</th><th className="font-medium px-5 py-2.5">Basis</th><th className="font-medium px-5 py-2.5">At end</th></tr></thead>
             <tbody className="divide-y divide-line">
               {[...RETENTION, { data: 'Integration logs', period: '90 days hot · 7 years archived', basis: 'Contract & incident forensics', action: 'WORM storage' }].map((r) => (
                 <tr key={r.data}><td className="px-5 py-3 font-medium whitespace-nowrap">{r.data}</td><td className="px-5 py-3 whitespace-nowrap">{r.period}</td><td className="px-5 py-3 text-muted min-w-[180px]">{r.basis}</td><td className="px-5 py-3"><Badge tone={r.action === 'Hard delete' ? 'danger' : r.action === 'WORM storage' ? 'dark' : 'neutral'}>{r.action}</Badge></td></tr>

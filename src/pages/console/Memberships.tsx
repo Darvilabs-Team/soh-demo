@@ -204,7 +204,7 @@ function BundleConsoleCard({ b }: { b: HealthcareBundle }) {
     <Card className="overflow-hidden flex flex-col hover:shadow-pop transition">
       <div className="p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(b.color)}, color-mix(in oklab, ${deepTone(b.color)} 55%, #0b1d26))` }}>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
+          <span className="text-[11px] font-semibold bg-white/15 px-2.5 py-0.5 rounded-md">{b.department}</span>
           {b.popular && <span className="text-[11px] font-semibold bg-amber-400 text-ink px-2 py-0.5 rounded-md">Most booked</span>}
         </div>
         <h3 className="font-display text-[21px] font-semibold leading-snug mt-3">{b.name}</h3>
@@ -309,7 +309,7 @@ function PlanCard({ p, onEdit }: { p: Plan; onEdit: () => void }) {
       <div className="relative p-5 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(p.color)}, color-mix(in oklab, ${deepTone(p.color)} 60%, #0b1d26))` }}>
         <div className="flex items-start justify-between">
           <Crown className="size-5 opacity-80" />
-          {p.family && <span className="text-[10.5px] font-bold uppercase tracking-wider bg-white/20 rounded-md px-2 py-0.5">Family · up to {b.maxMembers}</span>}
+          {p.family && <span className="text-[10.5px] font-bold bg-white/20 rounded-md px-2 py-0.5">Family · up to {b.maxMembers}</span>}
         </div>
         <div className="mt-6 font-semibold text-[17px] leading-tight">{p.name}</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5"><span className="font-display text-[24px] 2xl:text-[28px] leading-none tabular-nums whitespace-nowrap">{money(p.price)}</span><span className="text-[12px] text-white/70">{periodLabel(p.period)}</span></div>
@@ -408,7 +408,7 @@ function PlanBuilder({ open, plan, onClose, onSaved }: { open: boolean; plan: Pl
           </section>
 
           <section>
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-1">Benefits builder</div>
+            <div className="text-[12px] text-muted font-semibold mb-1">Benefits builder</div>
             <div className="divide-y divide-line">
               <BenefitRow icon={<Video />} title="Video consult credits" desc="Per billing cycle, per member"><Stepper value={b.videoCredits} onChange={(v) => set('videoCredits', v)} /></BenefitRow>
               <BenefitRow icon={<Sparkles />} title="Unlimited text consults" desc="Async messaging with care team"><Toggle checked={b.textUnlimited} onChange={(v) => set('textUnlimited', v)} /></BenefitRow>
@@ -422,7 +422,7 @@ function PlanBuilder({ open, plan, onClose, onSaved }: { open: boolean; plan: Pl
           </section>
 
           <section>
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Additional perks</div>
+            <div className="text-[12px] text-muted font-semibold mb-2">Additional perks</div>
             <div className="space-y-1.5">
               {extra.map((x) => (
                 <div key={x} className="flex items-center gap-2 rounded-xl bg-stone-50 border border-line pl-3 pr-1 h-9 text-[13px]">
@@ -439,7 +439,7 @@ function PlanBuilder({ open, plan, onClose, onSaved }: { open: boolean; plan: Pl
         </div>
 
         <div className="md:sticky md:top-0 self-start">
-          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Patient preview</div>
+          <div className="text-[12px] text-muted font-semibold mb-2">Patient preview</div>
           <div className="rounded-2xl overflow-hidden border border-line shadow-card">
             <div className="p-4 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(color)}, color-mix(in oklab, ${deepTone(color)} 60%, #0b1d26))` }}>
               <Crown className="size-4 opacity-80" />
@@ -565,11 +565,11 @@ function MemberDrawer({ open, m, plan, plans, onClose, onChanged }: { open: bool
         <div className="rounded-2xl p-4 text-white" style={{ background: `linear-gradient(135deg, ${deepTone(plan?.color ?? '#0e7c86')}, color-mix(in oklab, ${deepTone(plan?.color ?? '#0e7c86')} 55%, #0b1d26))` }}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-white/70 font-semibold"><Crown className="size-3.5 text-amber-300" />{plan?.name}</div>
+              <div className="flex items-center gap-1.5 text-[11px] text-white/70 font-semibold"><Crown className="size-3.5 text-amber-300" />{plan?.name}</div>
               <div className="font-display text-[26px] tabular-nums mt-1">{money(plan?.price ?? 0)}<span className="text-[12px] font-sans text-white/70 ml-1">{periodLabel(plan?.period ?? 'month')}</span></div>
             </div>
             <div className="text-right text-[12px] text-white/75">
-              <div className="uppercase tracking-wider text-[10px] text-white/50">{paused ? 'Paused until' : m.autoRenew ? 'Auto-renews' : 'Ends'}</div>
+              <div className="text-[10px] text-white/50">{paused ? 'Paused until' : m.autoRenew ? 'Auto-renews' : 'Ends'}</div>
               <div className="text-white font-medium text-[13px]">{fmtDate(paused ?? m.renews)}</div>
               <div className="mt-1.5">Lifetime value {money(m.ltv)}</div>
             </div>
@@ -600,7 +600,7 @@ function MemberDrawer({ open, m, plan, plans, onClose, onChanged }: { open: bool
                   ))}
                 </div>
                 <div className="rounded-2xl border border-line p-4">
-                  <div className="flex items-center justify-between"><span className="text-[12px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5"><PiggyBank className="size-3.5" />Value delivered</span><span className="font-display text-[22px] tabular-nums">{money(d.data.savedTotal)}</span></div>
+                  <div className="flex items-center justify-between"><span className="text-[12px] text-muted font-semibold flex items-center gap-1.5"><PiggyBank className="size-3.5" />Value delivered</span><span className="font-display text-[22px] tabular-nums">{money(d.data.savedTotal)}</span></div>
                   <div className="mt-3 flex h-2.5 rounded-full overflow-hidden">
                     {d.data.savedBreakdown.map((x, i) => <div key={x.label} style={{ width: `${(x.value / Math.max(1, d.data!.savedTotal)) * 100}%`, background: COLORS[i % COLORS.length] }} />)}
                   </div>
@@ -648,7 +648,7 @@ function MemberDrawer({ open, m, plan, plans, onClose, onChanged }: { open: bool
             {tab === 'billing' && (
               <div className="rounded-2xl border border-line overflow-hidden">
                 <div className="px-4 py-3 bg-stone-50 border-b border-line flex items-center justify-between">
-                  <span className="text-[12px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5"><Receipt className="size-3.5" />Membership invoices</span>
+                  <span className="text-[12px] text-muted font-semibold flex items-center gap-1.5"><Receipt className="size-3.5" />Membership invoices</span>
                   <span className="text-[12.5px] text-muted tabular-nums">{money(m.ltv)} lifetime</span>
                 </div>
                 <div className="divide-y divide-line">

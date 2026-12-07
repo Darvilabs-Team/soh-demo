@@ -73,13 +73,12 @@ export default function Interop() {
 
       <div className="grid gap-6 lg:grid-cols-3 mb-6">
         {/* Gateway */}
-        <div className="rounded-2xl bg-panel text-white p-6 relative overflow-hidden grain animate-fade-up shadow-card">
-          <div className="absolute -right-20 -top-20 size-64 rounded-full bg-brand/30 blur-3xl pointer-events-none" />
+        <div className="rounded-2xl bg-panel text-white p-6 relative overflow-hidden animate-fade-up shadow-card">
           <div className="relative">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50">Gateway</span>
+              <span className="text-[12px] font-semibold text-white/50">Gateway</span>
               <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-emerald-300">
-                <span className="relative flex size-2"><span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" /><span className="relative inline-flex size-2 rounded-full bg-emerald-400" /></span>
+                <span className="size-2 rounded-full bg-emerald-400" />
                 Connected
               </span>
             </div>
@@ -197,19 +196,18 @@ export default function Interop() {
         {/* Compliance */}
         <Card className="animate-fade-up self-start">
           <CardHeader icon={<BadgeCheck />} title="Compliance" subtitle="Certifications & standards in force" />
-          <ul className="px-5 pb-5 space-y-2.5">
+          <ul className="px-5 pb-2 divide-y divide-line">
             {([
               ['NHID / ABDM M1–M3 certified', 'Milestones: Health ID, HIP, HIU', <Network />],
               ['HL7 FHIR R4', 'NRCeS profiles · bundles signed', <FileText />],
               ['Consent manager', 'Purpose-bound, time-limited, revocable', <FileLock2 />],
-              ['End-to-end encryption', 'ECDH Curve25519 · AES-256-GCM', <Lock />],
+              ['End-to-end encryption', 'Records are encrypted in transit and at rest', <Lock />],
               ['ISO 27001 · SOC 2 Type II', 'Audited annually', <ShieldCheck />],
               ['Data localisation', 'Records stored in-region (NP / IN)', <Globe2 />],
             ] as [string, string, ReactNode][]).map(([t, s, i]) => (
-              <li key={t} className="flex items-start gap-3 rounded-xl border border-line p-3">
-                <span className="size-8 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center shrink-0 [&>svg]:size-4">{i}</span>
+              <li key={t} className="flex items-start gap-3 py-3">
+                <span className="text-muted shrink-0 mt-0.5 [&>svg]:size-4">{i}</span>
                 <div className="min-w-0 flex-1"><div className="text-[13.5px] font-medium">{t}</div><div className="text-[12px] text-muted">{s}</div></div>
-                <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
               </li>
             ))}
           </ul>

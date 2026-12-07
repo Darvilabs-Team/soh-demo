@@ -54,12 +54,12 @@ export function IntakeSummary({ intake, compact }: { intake: V.NurseIntake; comp
   return (
     <div className="space-y-4">
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Reason for visit</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-1.5">Reason for visit</div>
         <p className="text-[13.5px] font-medium leading-snug">{intake.complaint}</p>
         {intake.symptoms.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{intake.symptoms.map((s) => <span key={s} className="text-[12px] px-2 py-0.5 rounded-md bg-stone-100 text-stone-700">{s}</span>)}</div>}
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Vitals</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-1.5">Vitals</div>
         <div className={cn('grid gap-1.5', compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3')}>
           {VITAL_FIELDS.filter((f) => intake.vitals[f.k].trim()).map((f) => {
             const flag = vitalFlag(f.k, intake.vitals[f.k])
@@ -74,7 +74,7 @@ export function IntakeSummary({ intake, compact }: { intake: V.NurseIntake; comp
       </section>
       {intake.shared.length > 0 && (
         <section>
-          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Shared by the patient</div>
+          <div className="text-[11.5px] font-semibold text-muted mb-1.5">Shared by the patient</div>
           <ul className="space-y-1">{intake.shared.map((s) => <li key={s} className="flex items-center gap-2 text-[12.5px]"><Paperclip className="size-3.5 text-brand shrink-0" />{s}</li>)}</ul>
         </section>
       )}
@@ -84,7 +84,7 @@ export function IntakeSummary({ intake, compact }: { intake: V.NurseIntake; comp
       </section>
       {intake.notes.trim() && (
         <section>
-          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Nurse's notes</div>
+          <div className="text-[11.5px] font-semibold text-muted mb-1.5">Nurse's notes</div>
           <p className="text-[13px] leading-relaxed whitespace-pre-line">{intake.notes}</p>
         </section>
       )}

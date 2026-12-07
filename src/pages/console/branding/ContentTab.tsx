@@ -367,7 +367,7 @@ function Editor({ article, onClose, onSaved }: { article: Article; onClose: () =
         {tab === 'seo' && (
           <div className="space-y-5">
             <Card className="p-4">
-              <div className="text-[12px] font-medium text-muted uppercase tracking-wider mb-2.5">Search result preview</div>
+              <div className="text-[12px] font-medium text-muted mb-2.5">Search result preview</div>
               <div className="rounded-xl bg-stone-50 border border-line p-3.5">
                 <div className="text-[12px] text-muted">{brand.domain} › blog › {a.slug || slugify(a.title) || '…'}</div>
                 <div className="text-[16px] text-brand-700 font-medium mt-0.5 line-clamp-1">{a.seo.title || a.title || 'Untitled post'}</div>
@@ -732,7 +732,7 @@ function BlockEditor({ blocks, onChange }: { blocks: Block[]; onChange: (b: Bloc
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h4 className="text-[13px] font-semibold uppercase tracking-wider text-muted">Body</h4>
+        <h4 className="text-[13px] font-semibold text-muted">Body</h4>
         <div className="flex flex-wrap items-center gap-1.5">
           {(['para', 'h2', 'list', 'callout', 'quote'] as const).map((k) => (
             <Button key={k} size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => add(k)}>{BLOCK_LABEL[k]}</Button>
@@ -839,13 +839,13 @@ function OutlineModal({ category, onClose, onAccept }: {
               <Confidence value={res.confidence} />
             </div>
             <Card className="p-4">
-              <div className="text-[12px] font-medium text-muted uppercase tracking-wider mb-2">Suggested headlines</div>
+              <div className="text-[12px] font-medium text-muted mb-2">Suggested headlines</div>
               <ul className="space-y-1.5">
                 {res.titles.map((t) => <li key={t} className="text-[13px] flex items-start gap-2"><span className="mt-1.5 size-1.5 rounded-full bg-ai shrink-0" />{t}</li>)}
               </ul>
             </Card>
             <Card className="p-4">
-              <div className="text-[12px] font-medium text-muted uppercase tracking-wider mb-2.5">Structure</div>
+              <div className="text-[12px] font-medium text-muted mb-2.5">Structure</div>
               <div className="space-y-2.5">
                 {res.blocks.map((b, i) => (
                   <div key={i} className="flex items-start gap-2.5">

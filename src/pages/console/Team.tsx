@@ -39,7 +39,7 @@ export default function Team() {
       <PageHeader
         eyebrow="Administration"
         title="Team & providers"
-        subtitle="Manage clinicians, public SaaS directory visibility, staff accounts, access control and signing."
+        subtitle="Manage clinicians, public directory listing, staff accounts, access control and signing."
         actions={<>
           <Button variant="secondary" icon={<Globe className="size-4" />} onClick={() => nav('/doctors')}>Open guest directory</Button>
           <Button icon={<UserPlus className="size-4" />} onClick={() => setInviteOpen(true)}>Invite member</Button>
@@ -48,7 +48,7 @@ export default function Team() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 animate-fade-up">
         <Stat label="Public profiles" value={totalProviders ? `${publicCount} / ${totalProviders}` : '—'} icon={<Globe />} hint={`${totalProviders - publicCount} internal-only`} />
-        <Stat label="Online now" value={online} icon={<span className="size-2.5 rounded-full bg-emerald-500 animate-pulse" />} tone="success" hint="available for instant video" />
+        <Stat label="Online now" value={online} icon={<span className="size-2.5 rounded-full bg-emerald-500" />} tone="success" hint="available for instant video" />
         <Stat label="Staff accounts" value={team.data?.length ?? '—'} icon={<Users />} hint={`${team.data?.filter((t) => t.status === 'invited').length ?? 0} pending invite`} />
         <Stat label="2FA coverage" value={`${twofa}%`} icon={<ShieldCheck />} tone={twofa === 100 ? 'success' : 'warning'} hint="policy: required" />
       </div>
@@ -546,7 +546,7 @@ function ProviderDrawer({ provider, onClose }: { provider: Provider; onClose: ()
       {data && (
         <Modal open={preview} onClose={() => setPreview(false)} size="lg" title="Public profile preview" subtitle={`As patients see it on ${ORG.domain}/doctors`}>
           <div className="rounded-2xl border border-line overflow-hidden">
-            <div className="grain bg-panel text-white p-6 flex flex-col sm:flex-row gap-5 items-start">
+            <div className="bg-panel text-white p-6 flex flex-col sm:flex-row gap-5 items-start">
               <ProviderPhoto name={provider.name} size={88} />
               <div className="flex-1">
                 <div className="flex items-center gap-2"><h3 className="font-display text-2xl font-semibold">{provider.name}</h3><BadgeCheck className="size-5 text-sky-300" /></div>
@@ -698,7 +698,7 @@ function RolesTab() {
           <table className="w-full text-sm min-w-[880px]">
             <thead>
               <tr className="border-y border-line bg-stone-50/60">
-                <th className="text-left px-5 py-3 text-[12px] uppercase tracking-wide text-muted font-medium sticky left-0 bg-stone-50">Role</th>
+                <th className="text-left px-5 py-3 text-[12px] text-muted font-medium sticky left-0 bg-stone-50">Role</th>
                 {PERMISSIONS.map((p) => <th key={p.id} className="px-3 py-3 text-center" title={p.hint}><div className="text-[12px] font-semibold text-ink/80 whitespace-nowrap">{p.label}</div><div className="text-[11px] text-muted font-normal whitespace-nowrap">{p.hint.split(',')[0]}</div></th>)}
               </tr>
             </thead>
@@ -803,7 +803,7 @@ function SignatureTab() {
               </div>
             )}
             <div className="absolute left-6 right-6 bottom-10 border-b border-dashed border-stone-300 pointer-events-none" />
-            <span className="absolute left-6 bottom-4 text-[11px] text-stone-400 uppercase tracking-wider pointer-events-none">Signed electronically</span>
+            <span className="absolute left-6 bottom-4 text-[11px] text-stone-400 pointer-events-none">Signed electronically</span>
           </div>
           <div className="mt-4 flex items-center justify-between text-[12.5px] text-muted">
             <span className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-emerald-600" /> Certificate: Meridian CA · valid to Mar 2027</span>

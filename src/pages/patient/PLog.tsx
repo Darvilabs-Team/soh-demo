@@ -125,7 +125,6 @@ export default function PLog() {
               <h3 className="font-semibold text-[15.5px]">Recorded timeline ({filteredLogs.length})</h3>
               <p className="text-[12px] text-muted">Shared with your care team and 3D physiological model</p>
             </div>
-            <Badge tone="neutral">Synced</Badge>
           </div>
 
           {/* Domain Filter Chips */}

@@ -144,7 +144,7 @@ function ConfigureBody({ conn, onSave }: { conn: Connector; onSave: (mut: (c: Co
         <div>
           <div className="rounded-2xl border border-line overflow-x-auto scroll-thin">
             <table className="w-full text-[13px] min-w-[520px]">
-              <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-b border-line"><th className="font-medium px-3 py-2.5">Source</th><th className="font-medium px-3 py-2.5">Target</th><th className="font-medium px-3 py-2.5">Transform</th><th /></tr></thead>
+              <thead><tr className="text-left text-[12px] text-muted border-b border-line"><th className="font-medium px-3 py-2.5">Source</th><th className="font-medium px-3 py-2.5">Target</th><th className="font-medium px-3 py-2.5">Transform</th><th /></tr></thead>
               <tbody className="divide-y divide-line">
                 {v.mapping.map((m) => (
                   <tr key={m.id}>

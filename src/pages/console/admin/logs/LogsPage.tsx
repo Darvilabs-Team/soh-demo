@@ -163,9 +163,9 @@ export default function LogsPage() {
         actions={<>
           <Popover width={300} trigger={(o, t) => <Button variant="secondary" icon={<Bookmark className="size-4" />} onClick={t} aria-expanded={o}>Saved views <ChevronDown className="size-3.5 -mr-1" /></Button>}>
             {(close) => <>
-              <div className="px-3 pt-1.5 pb-1 text-[11px] uppercase tracking-wider text-muted font-semibold">Team views</div>
+              <div className="px-3 pt-1.5 pb-1 text-[11px] text-muted font-semibold">Team views</div>
               {SAVED_VIEWS_DEFAULT.map((v) => <MenuItem key={v.id} icon={SOURCE_ICON[v.q.source as LogSource]} hint={`${sourceLabel(v.q.source as LogSource)} · ${v.q.status} · ${v.q.range}`} onClick={() => { applyView(v); close() }}>{v.name}</MenuItem>)}
-              {views.length > 0 && <div className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wider text-muted font-semibold border-t border-line mt-1">My views</div>}
+              {views.length > 0 && <div className="px-3 pt-2 pb-1 text-[11px] text-muted font-semibold border-t border-line mt-1">My views</div>}
               {views.map((v) => <MenuItem key={v.id} icon={<Bookmark />} hint={`${v.q.source === 'all' ? 'All sources' : sourceLabel(v.q.source as LogSource)} · ${v.q.status} · ${v.q.range}${v.q.q ? ` · “${v.q.q}”` : ''}`} onClick={() => { applyView(v); close() }}>{v.name}</MenuItem>)}
               <div className="border-t border-line mt-1 pt-1"><MenuItem icon={<BookmarkPlus />} onClick={() => { setSaveOpen(true); close() }}>Save current view…</MenuItem></div>
             </>}
@@ -307,7 +307,7 @@ export default function LogsPage() {
           <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
             <div className="overflow-x-auto scroll-thin">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-y border-line bg-stone-50/50">{cols.map((c, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap">{c.h}</th>)}</tr></thead>
+                <thead><tr className="text-left text-[12px] text-muted border-y border-line bg-stone-50/50">{cols.map((c, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap">{c.h}</th>)}</tr></thead>
                 <tbody className="divide-y divide-line">
                   {shown.map((e) => (
                     <tr key={e.id} onClick={() => setOpen(e)} tabIndex={0} onKeyDown={(k) => k.key === 'Enter' && setOpen(e)}

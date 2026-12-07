@@ -186,19 +186,18 @@ function AmbientTab({ outage }: { outage: boolean }) {
         <Card className="p-5">
           <div className="flex items-center gap-3"><Avatar name={patient.name} size={40} /><div className="min-w-0"><div className="font-semibold truncate">{patient.name}</div><div className="text-[12px] text-muted">{patient.age}{patient.sex} · {patient.mrn}</div></div></div>
           <div className="mt-4 space-y-3 text-[13px]">
-            <div><div className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Reason</div>{appt.reason}</div>
-            <div><div className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Problems</div><div className="flex flex-wrap gap-1.5">{patient.conditions.map((c) => <Badge key={c}>{c}</Badge>)}</div></div>
-            <div><div className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Allergies</div><div className="flex flex-wrap gap-1.5">{patient.allergies.length ? patient.allergies.map((c) => <Badge key={c} tone="danger"><AlertTriangle className="size-3" />{c}</Badge>) : <span className="text-muted">None recorded</span>}</div></div>
+            <div><div className="text-[11.5px] text-muted font-semibold mb-1">Reason</div>{appt.reason}</div>
+            <div><div className="text-[11.5px] text-muted font-semibold mb-1">Problems</div><div className="flex flex-wrap gap-1.5">{patient.conditions.map((c) => <Badge key={c}>{c}</Badge>)}</div></div>
+            <div><div className="text-[11.5px] text-muted font-semibold mb-1">Allergies</div><div className="flex flex-wrap gap-1.5">{patient.allergies.length ? patient.allergies.map((c) => <Badge key={c} tone="danger"><AlertTriangle className="size-3" />{c}</Badge>) : <span className="text-muted">None recorded</span>}</div></div>
           </div>
         </Card>
       </div>
 
       <div className="space-y-4 min-w-0">
         <div className="rounded-2xl bg-panel text-white relative overflow-hidden">
-          <div className="absolute inset-0 grain" />
           <div className="relative p-5 md:p-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-white/60"><Radio className="size-3.5" /> Ambient scribe</span>
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/60"><Radio className="size-3.5" /> Ambient scribe</span>
               <span className="text-white/30">·</span>
               <span className="text-[12px] text-white/60">Exam room 3 · Meridian Heart Institute</span>
               <span className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-white/60">
@@ -278,7 +277,7 @@ function AmbientTab({ outage }: { outage: boolean }) {
           </div>
           {ents.length > 0 && (
             <div className="px-5 py-3.5 border-t border-line bg-stone-50/70">
-              <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Clinical facts detected</span><AIBadge>Live</AIBadge></div>
+              <div className="flex items-center justify-between mb-2"><span className="text-[11.5px] font-semibold text-muted">Clinical facts detected</span><AIBadge>Live</AIBadge></div>
               <div className="flex flex-wrap gap-1.5">{ents.map((e) => <span key={e.text} className={cn('text-[12px] px-2 py-0.5 rounded-md font-medium animate-fade-up', entityTone[e.kind])}>{e.text}</span>)}</div>
             </div>
           )}
@@ -308,7 +307,7 @@ function Generating({ lines, onDone }: { lines: number; onDone: (r: Awaited<Retu
   return (
     <div className="py-8 grid place-items-center animate-fade-up">
       <div className="w-full max-w-lg">
-        <div className="relative mx-auto size-16 rounded-2xl ai-gradient grid place-items-center shadow-lg shadow-ai/30"><Sparkles className="size-7 text-white" /><span className="absolute inset-0 rounded-2xl animate-ping ai-gradient opacity-20" /></div>
+        <div className="relative mx-auto size-16 rounded-2xl ai-fill grid place-items-center"><Sparkles className="size-7 text-white" /><span className="absolute inset-0 rounded-2xl animate-ping ai-fill opacity-20" /></div>
         <h2 className="mt-6 text-center font-display text-[28px] leading-tight">Drafting the encounter note</h2>
         <p className="mt-2 text-center text-[14px] text-muted">The conversation is being structured into a coded SOAP note. Nothing reaches the chart or the patient until you sign.</p>
         <Card className="mt-8 p-2">
@@ -361,7 +360,7 @@ function NoteReview({ patientId, draft, onDiscard, onSigned }: { patientId: stri
     <div className="animate-fade-up">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-brand mb-2">{patient.name} · {draft.template} {draft.manual ? <Badge tone="warning">Manual documentation</Badge> : <AIBadge>Drafted by Scribe v3.2</AIBadge>}</div>
+          <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-brand mb-2">{patient.name} · {draft.template} {draft.manual ? <Badge tone="warning">Manual documentation</Badge> : <AIBadge>Drafted by Scribe v3.2</AIBadge>}</div>
           <h2 className="font-display text-[26px] leading-tight font-semibold">{draft.manual ? 'Document manually' : 'Review, code & sign'}</h2>
           <p className="text-[14px] text-muted mt-1 max-w-2xl">{draft.manual ? 'AI is unavailable. Type or use macros (e.g. .vitals, .safety then space). Codes are searched manually.' : 'Edit any section. Select a code to see the transcript-derived text it came from.'}</p>
         </div>
@@ -607,7 +606,7 @@ function TemplateEditor({ open, tpl, onClose, onSaved }: { open: boolean; tpl: N
           </>
         ) : (
           <div className="rounded-2xl border border-line p-6 bg-surface">
-            <div className="text-[11.5px] uppercase tracking-wider font-semibold text-muted">{t.specialty} · {t.scope === 'org' ? 'Meridian template' : 'Personal template'}</div>
+            <div className="text-[11.5px] font-semibold text-muted">{t.specialty} · {t.scope === 'org' ? 'Meridian template' : 'Personal template'}</div>
             <h3 className="font-display text-[22px] mt-1">{t.name || 'Untitled template'}</h3>
             <div className="text-[12.5px] text-muted mt-1">Patient: Bikash Gurung · 45M · MRN-204402 · {fmtDate(new Date().toISOString())}</div>
             <div className="mt-5 space-y-5">
@@ -740,7 +739,7 @@ function TryDictation({ settings, macros }: { settings: DictationSettings; macro
           <div className="mt-2 flex items-center justify-between text-[12px] text-muted"><span>{text.split(/\s+/).filter(Boolean).length} words</span><button className="hover:text-ink cursor-pointer" onClick={() => { setText(''); setTranslated(null) }}>Clear</button></div>
         </div>
         <div className="rounded-xl bg-stone-50 border border-line p-4">
-          <div className="text-[11.5px] uppercase tracking-wider font-semibold text-muted mb-2">What the engine does</div>
+          <div className="text-[11.5px] font-semibold text-muted mb-2">What the engine does</div>
           <ul className="space-y-1.5 text-[13px] text-ink/80">
             <li className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0" /> Spoken numbers to clinical notation — "one fifty two over ninety four" → 152/94</li>
             <li className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0" /> Drug & dose normalisation — "seventy five milligrams" → 75 mg</li>
@@ -782,7 +781,7 @@ function MacroModal({ open, macro, onClose, onSaved }: { open: boolean; macro: M
       <Field label="Expansion" className="mt-3"><Textarea value={m.expansion} onChange={(e) => setM({ ...m, expansion: e.target.value })} className="min-h-[110px]" /></Field>
       <div className="mt-2 flex flex-wrap gap-1.5">{PLACEHOLDERS.map((p) => <button key={p} onClick={() => setM({ ...m, expansion: m.expansion + `{${p}}` })} className="font-mono text-[11.5px] h-6 px-2 rounded-md border border-line hover:bg-stone-50 cursor-pointer">{`{${p}}`}</button>)}</div>
       <div className="mt-4 rounded-xl bg-stone-50 border border-line p-4">
-        <div className="flex items-center justify-between mb-1.5"><span className="text-[11.5px] uppercase tracking-wider font-semibold text-muted">Live preview</span><span className="text-[11.5px] text-muted">for {MACRO_CONTEXT.patient}</span></div>
+        <div className="flex items-center justify-between mb-1.5"><span className="text-[11.5px] font-semibold text-muted">Live preview</span><span className="text-[11.5px] text-muted">for {MACRO_CONTEXT.patient}</span></div>
         <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap">{m.expansion ? expandMacro(m.expansion) : <span className="text-muted italic">Type an expansion to preview it.</span>}</p>
       </div>
     </Modal>
@@ -829,7 +828,7 @@ function ReliabilityTab({ outage, setOutage, onManual }: { outage: boolean; setO
               return (
                 <div key={s.id} className="px-5 py-4 grid md:grid-cols-[1.3fr_0.8fr_1.2fr] gap-3 md:items-center">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className={cn('size-2.5 rounded-full shrink-0', st.dot, s.status !== 'operational' && 'animate-pulse')} />
+                    <span className={cn('size-2.5 rounded-full shrink-0', st.dot)} />
                     <div className="min-w-0"><div className="text-[14px] font-medium">{s.name}</div><div className="text-[12px] text-muted truncate">{s.model} · {s.calls24h.toLocaleString()} calls / 24h</div></div>
                     <Badge tone={st.tone} className="ml-auto md:hidden">{st.label}</Badge>
                   </div>

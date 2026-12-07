@@ -95,7 +95,7 @@ export default function ConfigTemplates() {
           {!tpl ? <Skeleton className="h-[520px] rounded-2xl" /> : <>
             <Card className="p-5 mb-5 animate-fade-up">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0"><div className="text-[12px] font-semibold uppercase tracking-wider text-brand">{TPL_TYPES.find((x) => x.id === tpl.type)!.name}</div><div className="text-lg font-semibold mt-1">{tpl.name} · v{latestPublished(tpl).version}</div><p className="text-[13.5px] text-muted mt-1 max-w-2xl">{TPL_TYPES.find((x) => x.id === tpl.type)!.desc}</p></div>
+                <div className="min-w-0"><div className="text-[12px] font-semibold text-brand">{TPL_TYPES.find((x) => x.id === tpl.type)!.name}</div><div className="text-lg font-semibold mt-1">{tpl.name} · v{latestPublished(tpl).version}</div><p className="text-[13.5px] text-muted mt-1 max-w-2xl">{TPL_TYPES.find((x) => x.id === tpl.type)!.desc}</p></div>
                 <div className="text-[12.5px] text-muted sm:text-right"><div>Released {fmtDY(latestPublished(tpl).released)}</div><div>by {latestPublished(tpl).author}</div></div>
               </div>
             </Card>
@@ -186,7 +186,7 @@ function Versions({ tpl }: { tpl: Template }) {
             <div className="rounded-xl border border-line overflow-hidden">
               {SECTIONS.filter((s) => detailed.some((c) => c.section === s)).map((s) => (
                 <div key={s} className="border-b border-line last:border-0">
-                  <div className="px-4 py-2 bg-stone-50 text-[12px] font-semibold uppercase tracking-wide text-muted">{s}</div>
+                  <div className="px-4 py-2 bg-stone-50 text-[12px] font-semibold text-muted">{s}</div>
                   {detailed.filter((c) => c.section === s).map((c, i) => (
                     <div key={i} className="flex gap-3 px-4 py-2.5 text-[13px] border-t border-line/60 first:border-0">
                       <span className={cn('size-5 rounded grid place-items-center shrink-0 mt-0.5', c.kind === 'added' ? 'bg-emerald-100 text-emerald-700' : c.kind === 'removed' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700')}>{c.kind === 'added' ? <Plus className="size-3" /> : c.kind === 'removed' ? <Minus className="size-3" /> : <RefreshCw className="size-3" />}</span>

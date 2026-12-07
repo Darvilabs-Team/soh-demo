@@ -157,7 +157,7 @@ export function ConsoleShell() {
           </button>
           <MenuCatcher open={campusOpen} onClose={() => setCampusOpen(false)} />
           <MenuPanel open={campusOpen} origin="top" role="listbox" label="Location" className="absolute left-0 right-0 top-full mt-3 z-50 rounded-xl bg-surface text-ink shadow-pop border border-line p-1.5">
-              <div className="px-2.5 pt-1.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">Switch location</div>
+              <div className="px-2.5 pt-1.5 pb-1 text-[10.5px] font-semibold text-muted">Switch location</div>
               {[{ id: 'all', name: 'All locations' }, ...ORG.locations].map((l) => (
                 <button key={l.id} role="option" aria-selected={campus === l.id} onClick={() => {
                   setCampus(l.id); setCampusOpen(false)
@@ -173,7 +173,7 @@ export function ConsoleShell() {
       <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 pb-4">
         {sections.map((s) => (
           <div key={s.section} className="mt-4 first:mt-0">
-            <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/60">{s.section}</div>
+            <div className="px-3 mb-1.5 text-[10.5px] font-semibold text-white/60">{s.section}</div>
             {s.items.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.to === '/app'}
                 className={({ isActive }) => cn('group flex items-center gap-3 h-9 px-3 rounded-lg text-[13.5px] transition relative [&>svg]:size-[18px]',
@@ -197,12 +197,8 @@ export function ConsoleShell() {
       {(role === 'provider' || role === 'admin') && <div className="m-3 p-3.5 rounded-2xl bg-gradient-to-br from-white/[0.08] to-white/[0.02] ring-1 ring-white/10">
         <div className="flex items-center gap-2 text-[12.5px] font-semibold"><Sparkles className="size-4 text-violet-300" /> {role === 'admin' ? 'AI Scribe · all providers' : 'AI Scribe this week'}</div>
         <div className="mt-2 flex items-baseline gap-1.5"><span className="text-2xl font-semibold tabular-nums">{role === 'admin' ? '1.4k h' : '11.8 h'}</span><span className="text-[12px] text-white/50">documentation saved</span></div>
-        <div className="mt-2.5 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full w-[78%] ai-gradient rounded-full" /></div>
+        <div className="mt-2.5 h-1.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full w-[78%] ai-fill rounded-full" /></div>
       </div>}
-      <div className="px-4 py-3 border-t border-white/10 flex items-center gap-2.5">
-        <ShieldCheck className="size-4 text-emerald-400" />
-        <span className="text-[11.5px] text-white/50 leading-tight">HIPAA · GDPR · NHID compliant<br />Data region: ap-south-1</span>
-      </div>
     </div>
   )
 
@@ -225,8 +221,8 @@ export function ConsoleShell() {
           </button>
           <div className="flex-1" />
           {aiDown
-            ? <button onClick={() => nav('/app/scribe')} title="Simulated AI outage. Click to manage" className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-amber-50 border border-amber-200 text-[12.5px] font-medium text-amber-900 mr-1 cursor-pointer"><span className="size-2 rounded-full bg-amber-500 animate-pulse" /><span className="hidden sm:inline">AI degraded · manual mode</span><span className="sm:hidden">AI down</span></button>
-            : online && <span className="hidden xl:inline-flex items-center gap-2 text-[12.5px] text-muted mr-1"><span className="size-2 rounded-full bg-emerald-500 animate-pulse" /> All systems operational</span>}
+            ? <button onClick={() => nav('/app/scribe')} title="Simulated AI outage. Click to manage" className="inline-flex items-center gap-2 h-8 px-3 rounded-full bg-amber-50 border border-amber-200 text-[12.5px] font-medium text-amber-900 mr-1 cursor-pointer"><span className="size-2 rounded-full bg-amber-500" /><span className="hidden sm:inline">AI degraded · manual mode</span><span className="sm:hidden">AI down</span></button>
+            : null}
           <ConnectivityPill />
           <ThemeToggle />
           {role === 'team' && <CallAccessTray />}
@@ -299,7 +295,7 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
       </button>
       <MenuCatcher open={open} onClose={() => setOpen(false)} />
       <MenuPanel open={open} origin="top-right" className="absolute right-0 mt-2 w-64 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5 max-h-[calc(100vh-5rem)] overflow-y-auto scroll-thin">
-            <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: view as</div>
+            <div className="px-3 py-2 text-[11px] font-semibold text-muted">Demo: view as</div>
             {(['operator', 'superadmin', 'management', 'admin', 'provider', 'team', 'concierge', 'lab', 'pharmacy', 'patient', 'family', 'guest'] as Role[]).map((r) => (
               <button key={r} onClick={() => { setOpen(false); onSwitch(r) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-sm hover:bg-stone-50 cursor-pointer', r === role && 'bg-brand-50')}>
                 <Avatar name={ROLE_USER[r].name} size={28} />
@@ -308,7 +304,7 @@ function UserMenu({ name, title, role, onSwitch, onSignOut }: { name: string; ti
               </button>
             ))}
             <div className="h-px bg-line my-1.5" />
-            <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Appearance</div>
+            <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold text-muted">Appearance</div>
             <div className="px-2.5 pb-1.5"><ThemeSegment /></div>
             <div className="h-px bg-line my-1.5" />
             <OfflineToggle />

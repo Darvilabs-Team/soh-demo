@@ -108,12 +108,12 @@ function CarePlan({ loading, enrolled }: { loading: boolean; enrolled?: string }
     <PortalHero className="p-6 md:p-7 animate-fade-up">
       <div className="relative grid md:grid-cols-[1.3fr_1fr_auto] gap-6 items-center">
         <div>
-          <div className="flex items-center gap-2"><span className="inline-flex items-center h-6 px-2 rounded-md text-[12px] font-medium bg-white/10 ring-1 ring-inset ring-white/15">Enrolled care plan</span><span className="inline-flex items-center gap-1.5 text-[12px] text-emerald-300"><span className="size-2 rounded-full bg-emerald-400 animate-pulse" /> Monitoring active</span></div>
+          <div className="flex items-center gap-2"><span className="inline-flex items-center h-6 px-2 rounded-md text-[12px] font-medium bg-white/10 ring-1 ring-inset ring-white/15">Enrolled care plan</span></div>
           <h2 className="font-display text-[28px] md:text-[32px] mt-3 leading-tight">Heart Failure Monitoring</h2>
           <p className="text-white/65 text-[14px] mt-1">{loading || !enrolled ? 'Loading…' : `Since ${fmtDate(enrolled)} · daily weight, BP, heart rate & oxygen`}</p>
         </div>
         <div>
-          <div className="text-[12px] uppercase tracking-wider text-white/50 font-semibold mb-2">Your care team</div>
+          <div className="text-[12px] text-white/50 font-semibold mb-2">Your care team</div>
           <div className="space-y-2">
             {M.CARE_TEAM.map((c) => (
               <div key={c.name} className="flex items-center gap-2.5"><Avatar name={c.name} size={28} ring /><div className="leading-tight"><div className="text-[13.5px] font-medium">{c.name}</div><div className="text-[11.5px] text-white/55">{c.role}</div></div></div>
@@ -336,7 +336,7 @@ function CoachCard() {
   return (
     <Card className="ai-border p-5 md:p-6 animate-fade-up">
       <div className="flex items-start gap-4">
-        <div className="size-11 rounded-2xl ai-gradient text-white grid place-items-center shrink-0"><Sparkles className="size-5" /></div>
+        <div className="size-11 rounded-2xl ai-fill text-white grid place-items-center shrink-0"><Sparkles className="size-5" /></div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold">Your weekly coaching insight</h3><AIBadge>AI coach</AIBadge><AiLangSwitch className="ml-auto" value={lang} onChange={(l) => L.setAi(fromAiLang(l))} /></div>
           {shown ? <p key={lang} className="text-[15px] leading-relaxed mt-2 animate-fade-up">{shown}</p> : <div className="space-y-2 mt-3"><Skeleton className="h-3" /><Skeleton className="h-3 w-4/5" /></div>}

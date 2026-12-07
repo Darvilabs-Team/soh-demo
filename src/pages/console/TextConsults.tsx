@@ -300,7 +300,7 @@ function Conversation({ c, onUpdate, onBack, onContext }: { c: TextConsult; onUp
                 <div className="relative">
                   <button onClick={() => setMenu(menu === 'attach' ? null : 'attach')} className="size-8 grid place-items-center rounded-lg text-muted hover:text-ink hover:bg-stone-100 cursor-pointer" aria-label="Attach"><Paperclip className="size-4" /></button>
                     <Menu open={menu === 'attach'} onClose={() => setMenu(null)} up left>
-                      <div className="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Patient education library</div>
+                      <div className="px-3 pt-1.5 pb-1 text-[11px] font-semibold text-muted">Patient education library</div>
                       {M.ATTACHABLE.map((a) => (
                         <MenuItem key={a.name} icon={<FileText />} onClick={async () => { setMenu(null); await M.attachFile(a.name); setFiles((x) => (x.includes(a.name) ? x : [...x, a.name])) }}>
                           <span className="flex-1">{a.name}</span><span className="text-[11px] text-muted">{a.size}</span>
@@ -620,4 +620,4 @@ function ContextPane({ patientId, consultId, consults }: { patientId: string; co
     </div>
   )
 }
-const H = ({ children }: { children: ReactNode }) => <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">{children}</div>
+const H = ({ children }: { children: ReactNode }) => <div className="text-[11.5px] font-semibold text-muted mb-2">{children}</div>

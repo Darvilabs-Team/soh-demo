@@ -82,7 +82,7 @@ export default function Organization() {
           <div className="hidden lg:block space-y-5">
             {groups.map((g) => (
               <div key={g}>
-                <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{g}</div>
+                <div className="px-3 mb-1.5 text-[11px] font-semibold text-muted">{g}</div>
                 {SECTIONS.filter((s) => s.group === g).map((s) => (
                   <button key={s.id} onClick={() => setSection(s.id)} className={cn('w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13.5px] text-left transition cursor-pointer [&>svg]:size-4', section === s.id ? 'bg-surface text-ink font-medium shadow-card ring-1 ring-line [&>svg]:text-brand' : 'text-ink/65 hover:text-ink hover:bg-surface/60')}>
                     {s.icon}{s.label}
@@ -236,7 +236,7 @@ function Services() {
       </div>
       <div className="rounded-2xl border border-line overflow-x-auto scroll-thin">
         <table className="w-full text-sm min-w-[640px]">
-          <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-b border-line bg-stone-50/60"><th className="px-4 py-3 font-medium">Service</th><th className="px-4 py-3 font-medium">Type</th><th className="px-4 py-3 font-medium">Duration</th><th className="px-4 py-3 font-medium">Price</th><th className="px-4 py-3 font-medium text-right">Enabled</th></tr></thead>
+          <thead><tr className="text-left text-[12px] text-muted border-b border-line bg-stone-50/60"><th className="px-4 py-3 font-medium">Service</th><th className="px-4 py-3 font-medium">Type</th><th className="px-4 py-3 font-medium">Duration</th><th className="px-4 py-3 font-medium">Price</th><th className="px-4 py-3 font-medium text-right">Enabled</th></tr></thead>
           <tbody className="divide-y divide-line">
             {rows.map((r, i) => (kind === 'all' || r.kind === kind) && (
               <tr key={r.name} className={cn(!r.enabled && 'opacity-60')}>
@@ -323,7 +323,7 @@ function Discounts() {
         <div className="space-y-2">
           {rules.map((x) => (
             <button key={x.id} onClick={() => setSel(x.id)} className={cn('w-full text-left p-3.5 rounded-xl border transition cursor-pointer', sel === x.id ? 'border-brand bg-brand-50/50 ring-1 ring-brand-200' : 'border-line hover:border-stone-300')}>
-              <div className="flex items-center justify-between gap-2"><span className="font-medium text-sm truncate">{x.name}</span>{x.active ? <Badge tone="success" dot>Active</Badge> : <Badge dot>Paused</Badge>}</div>
+              <div className="flex items-center justify-between gap-2"><span className="font-medium text-sm truncate">{x.name}</span>{!x.active && <Badge dot>Paused</Badge>}</div>
               <div className="text-[12px] text-muted mt-1">{RULE_TYPES[x.type]} · {x.unit === '%' ? `${x.value}% off` : `${money(x.value)} off`}</div>
             </button>
           ))}
@@ -341,7 +341,7 @@ function Discounts() {
             <div className="space-y-2">
               {r.conditions.map((c, i) => (
                 <div key={i} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted w-10">{i === 0 ? 'If' : 'And'}</span>
+                  <span className="text-[11px] font-bold text-muted w-10">{i === 0 ? 'If' : 'And'}</span>
                   <Select value={c.field} onChange={(e) => upd({ conditions: r.conditions.map((x, j) => (j === i ? { ...x, field: e.target.value } : x)) })} className="sm:!w-44">{['Patient age', 'Membership plan', 'Employer', 'Email domain', 'Promo code', 'Service type', 'Department', 'Mode', 'Booking date', 'Patient category'].map((o) => <option key={o}>{o}</option>)}</Select>
                   <Select value={c.op} onChange={(e) => upd({ conditions: r.conditions.map((x, j) => (j === i ? { ...x, op: e.target.value } : x)) })} className="!w-28">{['is', 'equals', '≥', '≤', 'between', 'ends with'].map((o) => <option key={o}>{o}</option>)}</Select>
                   <Input value={c.value} onChange={(e) => upd({ conditions: r.conditions.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} className="flex-1" />
@@ -387,7 +387,7 @@ function Billable() {
       <div className="flex gap-3 mb-3"><Input placeholder="Search code or service" value={q} onChange={(e) => setQ(e.target.value)} className="sm:w-72" /><div className="flex-1" /><Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setRows([{ code: 'NEW-' + (rows.length + 1), name: 'New billable item', cat: 'Administrative', price: 0, cpt: '—', tax: 'Exempt', on: true }, ...rows])}>Add item</Button></div>
       <div className="rounded-2xl border border-line overflow-x-auto scroll-thin">
         <table className="w-full text-sm min-w-[720px]">
-          <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-b border-line bg-stone-50/60">{['Code', 'Service', 'Category', 'CPT', 'Tax', 'Price', ''].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+          <thead><tr className="text-left text-[12px] text-muted border-b border-line bg-stone-50/60">{['Code', 'Service', 'Category', 'CPT', 'Tax', 'Price', ''].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {rows.filter((r) => !q || (r.code + r.name).toLowerCase().includes(q.toLowerCase())).map((r) => (
               <tr key={r.code} className={cn(!r.on && 'opacity-55')}>
@@ -494,7 +494,7 @@ function Notifications() {
 
       <div className="rounded-2xl border border-line overflow-x-auto scroll-thin mb-8">
         <table className="w-full text-sm min-w-[680px]">
-          <thead><tr className="border-b border-line bg-stone-50/60"><th className="text-left px-4 py-3 text-[12px] uppercase tracking-wide text-muted font-medium">Event</th>{CHANNELS.map((c) => <th key={c.id} className="px-3 py-3"><span className="flex flex-col items-center gap-1 text-[12px] font-medium text-ink/75"><span className="text-brand">{c.icon}</span>{c.label}</span></th>)}</tr></thead>
+          <thead><tr className="border-b border-line bg-stone-50/60"><th className="text-left px-4 py-3 text-[12px] text-muted font-medium">Event</th>{CHANNELS.map((c) => <th key={c.id} className="px-3 py-3"><span className="flex flex-col items-center gap-1 text-[12px] font-medium text-ink/75"><span className="text-brand">{c.icon}</span>{c.label}</span></th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {m.map((r, i) => (
               <tr key={r.event} className="hover:bg-stone-50/50">
@@ -526,8 +526,8 @@ function Notifications() {
             <Field label="Title" className="sm:col-span-2"><Input value={msg.title} onChange={(e) => setMsg({ ...msg, title: e.target.value })} /></Field>
             <Field label="Message" className="sm:col-span-2" hint={`${msg.body.length} characters${msg.channel === 'sms' ? ` · ${Math.ceil(msg.body.length / 160)} SMS segment(s)` : ''}`}><Textarea value={msg.body} onChange={(e) => setMsg({ ...msg, body: e.target.value })} /></Field>
           </div>
-          <div className="mt-4 rounded-2xl bg-panel p-4 grain">
-            <div className="text-[10.5px] uppercase tracking-wider text-white/60 mb-2">Preview · {CHANNELS.find((c) => c.id === msg.channel)?.label}</div>
+          <div className="mt-4 rounded-2xl bg-panel p-4">
+            <div className="text-[10.5px] text-white/60 mb-2">Preview · {CHANNELS.find((c) => c.id === msg.channel)?.label}</div>
             <div className="rounded-xl bg-surface/95 backdrop-blur p-3 flex gap-3 shadow-pop">
               <span className="size-9 rounded-lg bg-brand text-white grid place-items-center font-display font-bold shrink-0">{brand.logoText}</span>
               <div className="min-w-0"><div className="flex items-center justify-between gap-2"><span className="text-[12.5px] font-semibold">{brand.short}</span><span className="text-[11px] text-muted">now</span></div><div className="text-[13px] font-medium">{msg.title}</div><div className="text-[12.5px] text-ink/70 line-clamp-2">{msg.body}</div></div>
@@ -781,10 +781,10 @@ function Plan() {
   return (
     <>
       <SectionHead title="Plan & limits" subtitle="Your subscription, usage against limits, and overage behaviour." s={s} values={{ over }} />
-      <div className="rounded-2xl bg-panel text-white p-6 grain relative overflow-hidden mb-6">
+      <div className="rounded-2xl bg-panel text-white p-6 relative overflow-hidden mb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <div className="text-[12px] uppercase tracking-[0.14em] text-white/50 font-semibold">Current plan</div>
+            <div className="text-[12px] text-white/50 font-semibold">Current plan</div>
             <div className="font-display text-3xl font-semibold mt-1">Enterprise</div>
             <div className="text-white/60 text-sm mt-1">Annual contract · renews 1 Apr 2027 · 3 locations · dedicated success manager</div>
           </div>

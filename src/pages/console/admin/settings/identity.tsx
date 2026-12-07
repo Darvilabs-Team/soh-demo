@@ -106,7 +106,7 @@ export default function IdentitySection() {
                   </div>
                 </div>
                 <div className="rounded-2xl bg-stone-50 border border-line p-4">
-                  <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-3">Give these to your identity provider</div>
+                  <div className="text-[12px] font-semibold text-muted mb-3">Give these to your identity provider</div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {d.sso.protocol === 'saml' ? (
                       <>

@@ -73,7 +73,7 @@ export default function ReportLibrary() {
             <div className="space-y-6">
               {grouped.map((g) => (
                 <section key={g.c} className="animate-fade-up">
-                  <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted mb-2 flex items-center gap-2">{g.c}<span className="text-stone-400 normal-case tracking-normal font-normal">{g.items.length}</span>{g.c === 'Pharmacy & lab' && <PhaseBadge />}</h2>
+                  <h2 className="text-[13px] font-semibold text-muted mb-2 flex items-center gap-2">{g.c}<span className="text-stone-400 normal-case tracking-normal font-normal">{g.items.length}</span>{g.c === 'Pharmacy & lab' && <PhaseBadge />}</h2>
                   <div className="grid md:grid-cols-2 2xl:grid-cols-3 gap-3">
                     {g.items.map((r) => (
                       <Card key={r.id} className="p-4 flex flex-col min-w-0">

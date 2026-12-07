@@ -171,7 +171,7 @@ export function PatientShell() {
               <MenuCatcher open={switcher} onClose={() => setSwitcher(false)} />
               <MenuPanel open={switcher} origin="top-right" className="absolute right-0 mt-2 w-72 z-50 bg-surface rounded-2xl shadow-pop border border-line p-1.5">
 
-                    <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5"><Users className="size-3.5" /> {isFamilyManager ? 'Family you manage' : 'Switch profile'}</div>
+                    <div className="px-3 py-2 text-[11px] font-semibold text-muted flex items-center gap-1.5"><Users className="size-3.5" /> {isFamilyManager ? 'Family you manage' : 'Switch profile'}</div>
                     {members.map((m) => (
                       <button key={m.id} onClick={() => { setMember(m); setSwitcher(false) }} className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-stone-50 cursor-pointer', m.id === member.id && 'bg-brand-50')}>
                         <Avatar name={m.name} size={30} />
@@ -180,10 +180,10 @@ export function PatientShell() {
                       </button>
                     ))}
                     <div className="h-px bg-line my-1.5" />
-                    <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Appearance</div>
+                    <div className="px-3 py-1.5 text-[11px] font-semibold text-muted">Appearance</div>
                     <div className="px-2.5 pb-1.5"><ThemeSegment /></div>
                     <div className="h-px bg-line my-1.5" />
-                    <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">Demo: signed in as {user.name}</div>
+                    <div className="px-3 py-1.5 text-[11px] font-semibold text-muted">Demo: signed in as {user.name}</div>
                     {(['patient', 'family', 'provider', 'admin', 'management', 'operator', 'superadmin', 'team', 'concierge', 'guest'] as Role[]).filter((r) => r !== role).map((r) => (
                       <button key={r} onClick={() => { setRole(r); nav(ROLE_USER[r].home) }} className="w-full flex items-center gap-2.5 px-3 h-9 rounded-xl text-[13px] hover:bg-stone-50 cursor-pointer text-ink/80">Switch to {ROLE_USER[r].title.split(' · ')[0]}</button>
                     ))}
@@ -283,7 +283,7 @@ function ConciergeFab() {
 }
 
 export function PortalHero({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('relative overflow-hidden rounded-2xl bg-panel text-white grain', className)}>{children}</div>
+  return <div className={cn('relative overflow-hidden rounded-2xl bg-panel text-white', className)}>{children}</div>
 }
 
 // ---------- Dependent view ----------
@@ -336,16 +336,16 @@ function MemberSummary({ member, area }: { member: Member; area: string }) {
           </div>
           <div className="grid sm:grid-cols-2 gap-4 mt-6">
             <div className="rounded-2xl bg-stone-50 border border-line p-4">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Conditions</div>
+              <div className="text-[12px] font-semibold text-muted">Conditions</div>
               <ul className="mt-2 space-y-1.5 text-sm">{d.conditions.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
             <div className="rounded-2xl bg-stone-50 border border-line p-4">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Medicines</div>
+              <div className="text-[12px] font-semibold text-muted">Medicines</div>
               <ul className="mt-2 space-y-1.5 text-sm">{d.meds.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
           </div>
           <div className="mt-6">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Recent visits</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Recent visits</div>
             <div className="divide-y divide-line">
               {d.visits.map((v) => (
                 <div key={v.what} className="flex items-center gap-3 py-3">

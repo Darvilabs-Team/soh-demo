@@ -85,7 +85,7 @@ function HealthIdCard({ name, onShare, family }: { name: string; onShare: () => 
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <div className="size-14 rounded-2xl bg-white/10 ring-1 ring-white/15 grid place-items-center shrink-0"><ShieldCheck className="size-7 text-brand-200" /></div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[12px] uppercase tracking-[0.14em] text-white/60 font-semibold">National Health ID <BadgeCheck className="size-4 text-emerald-300" /></div>
+            <div className="flex items-center gap-2 text-[12px] text-white/60 font-semibold">National Health ID <BadgeCheck className="size-4 text-emerald-300" /></div>
             <div className="font-display text-[26px] md:text-[30px] tabular-nums tracking-wide mt-0.5">91-4421-7782-0193</div>
             <div className="text-[13px] text-white/65 mt-0.5 truncate">{name} · Linked {fmtDate(new Date(Date.now() - 212 * 864e5).toISOString())} · 3 facilities · 11 records synced</div>
           </div>
@@ -200,7 +200,7 @@ function NoteBody({ note }: { note: Note }) {
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-brand-50 border border-brand-100 p-5">
-        <div className="text-[12px] uppercase tracking-wider font-semibold text-brand-700 mb-1.5">In short</div>
+        <div className="text-[12px] font-semibold text-brand-700 mb-1.5">In short</div>
         <p className="text-[15.5px] leading-relaxed text-ink">{d.summary}</p>
       </div>
       {d.vitals && (
@@ -260,7 +260,7 @@ function RxTab({ rx }: { rx: Rx[] }) {
                 <Button size="sm" icon={<ArrowRight className="size-4" />} onClick={() => nav('/portal/orders')}>Order refill</Button>
               </div>
             </div>
-            <div className="hidden md:grid grid-cols-[1.6fr_1fr_1.3fr_auto] gap-4 px-5 py-2 text-[12px] uppercase tracking-wide text-muted border-y border-line bg-stone-50/60">
+            <div className="hidden md:grid grid-cols-[1.6fr_1fr_1.3fr_auto] gap-4 px-5 py-2 text-[12px] text-muted border-y border-line bg-stone-50/60">
               <span>Medicine</span><span>Dose</span><span>When to take</span><span className="w-40 text-center">Morning · Noon · Eve · Night</span>
             </div>
             <div className="divide-y divide-line">
@@ -318,7 +318,7 @@ function LabsTab({ labs }: { labs: Lab[] }) {
   return (
     <>
       <Card className="ai-border p-5 mb-5 flex flex-col md:flex-row md:items-center gap-4 animate-fade-up">
-        <div className="size-11 rounded-2xl ai-gradient text-white grid place-items-center shrink-0"><Sparkles className="size-5" /></div>
+        <div className="size-11 rounded-2xl ai-fill text-white grid place-items-center shrink-0"><Sparkles className="size-5" /></div>
         <div className="flex-1">
           <div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold">Cardiac & metabolic panel · {fmtDate(labs[0].date)}</h3><AIBadge>Smart Report</AIBadge></div>
           <p className="text-[13.5px] text-muted mt-0.5">{labs.length} results · {flagged} outside the reference range. Get a plain-language explanation in English, नेपाली or हिन्दी.</p>
@@ -337,7 +337,7 @@ function LabsTab({ labs }: { labs: Lab[] }) {
       <Modal open={open} onClose={() => setOpen(false)} size="lg" title={<span className="inline-flex items-center gap-2">Your report, explained <AIBadge>Smart Report</AIBadge></span>} subtitle="Plain-language summary of your latest lab results">
         {loading || !res ? (
           <div className="py-10 text-center">
-            <div className="mx-auto size-14 rounded-2xl ai-gradient text-white grid place-items-center animate-pulse"><Sparkles className="size-6" /></div>
+            <div className="mx-auto size-14 rounded-2xl ai-fill text-white grid place-items-center animate-pulse"><Sparkles className="size-6" /></div>
             <p className="mt-4 font-medium">Reading your report…</p>
             <p className="text-sm text-muted">Comparing values to your personal targets</p>
             <div className="max-w-xs mx-auto mt-5 space-y-2"><Skeleton className="h-3" /><Skeleton className="h-3 w-4/5 mx-auto" /><Skeleton className="h-3 w-3/5 mx-auto" /></div>
@@ -470,7 +470,7 @@ function DocsTab({ docs }: { docs: Doc[] }) {
         <div className="divide-y divide-line">
           {list.map((d) => (
             <div key={d.id} className="px-5 py-3.5 flex items-center gap-3">
-              <div className="size-9 rounded-lg bg-brand-50 text-brand grid place-items-center text-[10px] font-bold uppercase">{d.name.split('.').pop()}</div>
+              <div className="size-9 rounded-lg bg-brand-50 text-brand grid place-items-center text-[10px] font-bold">{d.name.split('.').pop()}</div>
               <div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{d.name}</div><div className="text-[12px] text-muted">{fmtDate(d.date)} · {d.size} · {d.source}</div></div>
               {d.extracted && <Badge tone="ai" className="hidden sm:inline-flex">Values read</Badge>}
               <button className="p-2 rounded-lg hover:bg-ink/5 text-ink/70 cursor-pointer" aria-label="Download" onClick={() => toast.success(`Downloading ${d.name}`)}><Download className="size-4" /></button>
@@ -500,7 +500,7 @@ function CareTeamLists() {
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-px bg-line border-t border-line">
         {cols.map((c) => (
           <div key={c.title} className="bg-surface p-4">
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted [&>svg]:size-3.5">{c.icon}{c.title}</div>
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-muted [&>svg]:size-3.5">{c.icon}{c.title}</div>
             <ul className="mt-2 space-y-2">
               {c.rows.slice(0, 5).map((r) => <li key={r.main}><div className={cn('text-[13.5px] font-medium leading-snug', r.warn && 'text-rose-700')}>{r.main}</div><div className="text-[12px] text-muted">{r.sub}</div></li>)}
               {c.rows.length > 5 && <li className="text-[12px] text-muted">+{c.rows.length - 5} more</li>}

@@ -72,7 +72,7 @@ function SectionLayout({ section, go }: { section: SectionId; go: (p: Record<str
           <div className="hidden lg:block space-y-5">
             {GROUPS.map((g) => (
               <div key={g}>
-                <div className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{g}</div>
+                <div className="px-3 mb-1.5 text-[11px] font-semibold text-muted">{g}</div>
                 {SECTIONS.filter((s) => s.group === g).map((s) => (
                   <button key={s.id} type="button" aria-current={section === s.id ? 'page' : undefined} onClick={() => go({ section: s.id })}
                     className={cn('w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13.5px] text-left transition cursor-pointer [&>svg]:size-4 [&>svg]:shrink-0', section === s.id ? 'bg-surface text-ink font-medium shadow-card ring-1 ring-line [&>svg]:text-brand' : 'text-ink/65 hover:text-ink hover:bg-surface/60')}>
@@ -192,7 +192,7 @@ function Home({ go }: { go: (p: Record<string, string>) => void }) {
 
       {GROUPS.map((g) => (
         <section key={g} className="mb-6 animate-fade-up">
-          <h2 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted mb-3">{g}</h2>
+          <h2 className="text-[12px] font-semibold text-muted mb-3">{g}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
             {SECTIONS.filter((s) => s.group === g).map((s) => (
               <button key={s.id} type="button" onClick={() => go({ section: s.id })} className="group text-left bg-surface rounded-2xl border border-line shadow-card p-5 hover:border-brand-200 hover:shadow-pop transition cursor-pointer flex flex-col min-w-0">
@@ -212,7 +212,7 @@ function Home({ go }: { go: (p: Record<string, string>) => void }) {
       ))}
 
       <section className="animate-fade-up">
-        <h2 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-muted mb-3">Managed elsewhere</h2>
+        <h2 className="text-[12px] font-semibold text-muted mb-3">Managed elsewhere</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {[
             { to: '/app/organization', icon: <Building2 />, title: 'Organisation & services', detail: 'Locations, departments, services, patient categories, registration, discounts, billable services, plan & limits' },

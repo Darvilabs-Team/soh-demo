@@ -65,8 +65,8 @@ export default function BillingSection() {
                 <Row label="Restart each fiscal year"><Toggle checked={d.invoice.resetEachFy} onChange={(v) => set((x) => { x.invoice.resetEachFy = v })} /></Row>
                 <Row label="Separate series per location"><Toggle checked={d.invoice.perLocation} onChange={(v) => set((x) => { x.invoice.perLocation = v })} /></Row>
               </div>
-              <div className="rounded-2xl bg-panel text-white p-5 md:w-[260px] grain relative overflow-hidden">
-                <div className="text-[11px] uppercase tracking-[0.12em] text-white/50">Next invoice</div>
+              <div className="rounded-2xl bg-panel text-white p-5 md:w-[260px] relative overflow-hidden">
+                <div className="text-[11px] text-white/50">Next invoice</div>
                 <div className="font-mono text-[17px] mt-2 break-all">{preview(d)}</div>
                 {d.invoice.perLocation && <div className="mt-3 space-y-1 text-[12px] font-mono text-white/60"><div>{preview(d, 'LS')}</div><div>{preview(d, 'HI')}</div></div>}
                 <div className="text-[11.5px] text-white/50 mt-3">{preview(d).length}/30 characters</div>

@@ -72,7 +72,7 @@ export default function LocalisationSection() {
                   <Row label="Week starts on"><Segmented value={d.weekStart} onChange={(v) => set((x) => { x.weekStart = v })} options={[{ id: 'sunday', label: 'Sunday' }, { id: 'monday', label: 'Monday' }]} /></Row>
                 </div>
                 <div className="rounded-2xl bg-stone-50 border border-line p-4 self-start lg:sticky lg:top-4">
-                  <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-3">Preview</div>
+                  <div className="text-[12px] font-semibold text-muted mb-3">Preview</div>
                   <dl className="space-y-3 text-[13.5px]">
                     <div><dt className="text-[12px] text-muted">Appointment</dt><dd className="font-medium tabular-nums">
                       {d.calendar !== 'bs' && <span>{fmtDate(d.dateFormat)}</span>}

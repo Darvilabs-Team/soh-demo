@@ -21,7 +21,7 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 `useSession().role` is one of: `provider` (Dr. Ananya Sharma, cardiologist — default clinical user), `admin` (Anil Basnet, practice admin), `team` (Grace Thomas, nurse/front desk), `concierge` (Sunita Maharjan, care coordinator), `patient` (Rajesh K. Shrestha, u1, heart failure + RPM), `family` (Kamala Shrestha, manages husband Rajesh, daughter, father-in-law), `guest` (external specialist joining a call by link). Where a page is shared by several staff roles, adapt emphasis/actions to the role (e.g. admin sees financial columns, nurse sees intake actions).
 
 ## Visual language
-- Tokens: `bg-canvas` page, `bg-surface` cards with `border-line` + `shadow-card`, `text-ink` / `text-muted`, `brand` (`bg-brand`, `text-brand`, `bg-brand-50/100/200`, `text-brand-700`) — brand is white-label and changes at runtime, so **always use brand tokens, never hard-coded teal**. AI = `ai` colour (`text-ai`, `bg-ai-50`, `.ai-gradient`, `.ai-border`). Deliberately dark chrome (sidebar, toasts, dark chips/buttons, hero panels): `bg-panel`, `bg-panel-2`, `.grain` overlay. Overlay veils: `bg-scrim/40`.
+- Tokens: `bg-canvas` page, `bg-surface` cards with `border-line` + `shadow-card`, `text-ink` / `text-muted`, `brand` (`bg-brand`, `text-brand`, `bg-brand-50/100/200`, `text-brand-700`) — brand is white-label and changes at runtime, so **always use brand tokens, never hard-coded teal**. AI = `ai` colour (`text-ai`, `bg-ai-50`, `.ai-fill` (flat), `.ai-border`). Deliberately dark chrome (sidebar, toasts, dark chips/buttons, hero panels): `bg-panel`, `bg-panel-2`, flat, no glow overlay. Overlay veils: `bg-scrim/40`.
 
 ### Light & dark (both themes must work)
 `ThemeProvider` (`src/lib/theme.tsx`) paints `data-theme="light" | "dark"` on `<html>`; `useTheme()` → `{theme, resolved, setTheme, toggle}`, `useIsDark()` for canvas/3D code. Choice (`light` / `dark` / `system`) persists in `localStorage['soh.theme']`, with a pre-paint script in `index.html` so a dark session never flashes white. UI: `ThemeToggle` (header), `ThemeSegment` (dropdown menus), `ThemeChoice` (settings pages) — all from `components/ui.tsx`.
@@ -40,9 +40,9 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 - Tailwind's `-500`/`-600` accent steps are tuned for headings; at 11-14px `text-amber-600` is 3.2:1 on a white card. `index.css` darkens the *text* use of amber/emerald/rose/sky/orange in light, and remaps them lighter in dark — `bg-*` keeps the brighter step either way.
 - Disabled slot buttons and struck-through chips still need to be readable: `bg-stone-50 text-stone-500` or `bg-stone-100 text-stone-600`, not `text-stone-300/400` and not `disabled:opacity-35`.
 - Check both themes before calling a page done. To sweep programmatically, walk the DOM computing WCAG contrast — resolve colours through a 1px canvas (computed `color-mix()` reads back as `oklab()`), and remember a load-time pass misses tab, modal and drawer states.
-- Typography: Inter for UI; `font-display` (Fraunces) only for page titles (PageHeader does it) and big hero numbers/headlines. 13–15px body; `tabular-nums` for numbers.
+- Typography: Inter throughout. `font-display` is Inter with tighter tracking, for big hero numbers/headlines only. 13–15px body; `tabular-nums` for numbers. Section labels are sentence case at 12px `text-muted`, never `uppercase tracking-*`.
 - Radius: cards `rounded-2xl`, inputs/buttons `rounded-xl`, modals `rounded-3xl`. Generous whitespace (p-5/p-6, gap-4/6).
-- Every page: `<PageHeader eyebrow title subtitle actions />`, then content in a responsive grid. Add `animate-fade-up` to major blocks.
+- Every page: `<PageHeader title subtitle actions />`, then content in a responsive grid. Pass `eyebrow` only when it adds context the title lacks (a date, the patient being viewed), never to repeat the nav section.
 - Loading: skeletons (`Skeleton`, `SkeletonRows`) while `useAsync` loads — never a blank screen. Mutations: Button `loading` + toast on success.
 - Empty states via `EmptyState`. Status via `StatusBadge`.
 - Charts: recharts `ResponsiveContainer`, thin strokes, no heavy gridlines (`stroke="#eef0ee"` dashed horizontal only), axis text 12px `#8a949a`, custom white rounded tooltip, brand colour via `var(--brand)`, secondary series `#6d5dfc`, `#f5a524`, `#94a3b8`.
@@ -51,6 +51,16 @@ If you need more mock data or fake calls, create **your own** file `src/lib/mock
 - **AI rules (from client spec, Appendix A):** every AI output carries `AIBadge`, shows `Confidence` where relevant, and requires explicit clinician accept/modify/reject before reaching a patient (`HumanReviewNote`). Patient-facing AI tools show a clear medical disclaimer.
 - There are no phases in the demo: every module is presented as available. `PhaseBadge` renders nothing and is kept only so old call sites compile; do not add new uses. The pharmacy/lab ordering and membership mock layer is `src/lib/mock/commerce.ts`: `labReports` (result sets, filing, sharing), `orderExtras` (cancellation, refunds, repeat payloads), `partners` (contract, SLA, webhooks, suspension) and `memberships2` (usage, invoices, covered members, plan lifecycle). `Order['status']` in `data.ts` has no `cancelled` member, so a cancellation is held beside the order — read it with `orderExtras.cancellation(id)`, never by widening the union.
 - Currency via `money()` (Rs.). Region: Nepal/India hospital context; names in data.ts.
+
+## Restraint (no unmotivated decoration)
+Every flourish must communicate state, hierarchy or the next action. Otherwise cut it.
+- **Motion:** `animate-pulse` / `animate-ping` / `animate-pulse-ring` only for something happening right now: recording, a call timer, someone typing or speaking, a patient waiting to be admitted, AI work in progress, a live log tail. Never on a steady state ("online", "connected", "active", "monitoring"), a legend, or the current step of a tracker.
+- **Badges:** show the exception, not the default. No "Active", "Synced" or "Verified" pills on things that are always so; show "Paused", "Setting up", "Disconnected" instead.
+- **No glow:** no blurred colour blobs, radial glows or gradient fills. Use flat `bg-panel`, `bg-brand` and `.ai-fill`. `backdrop-blur` is only for sticky headers and labels laid over video, maps or 3D.
+- **Copy talks about the user's task, not our stack.** No cipher suites, protocols, cloud regions, "webhooks", "embedded/chunked" or US-law badges on patient screens. Standards belong on admin screens where a buyer needs them (Interop, Settings).
+- **No emoji** in UI chrome or system-generated text. Use Phosphor icons.
+- **Containers:** inside a Card, separate rows with `divide-y divide-line`, not another bordered rounded box.
+- **Login:** one headline, one sentence, partner hospitals. No stats strip or certification row.
 
 ## Interactions
 Everything clickable must do something believable: open a modal/drawer, run a fake call with a spinner and a toast, navigate, or update local state. Forms validate lightly and submit through a fake promise. Use `useNavigate` to link between screens (routes are in `src/App.tsx`).

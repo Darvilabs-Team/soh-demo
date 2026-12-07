@@ -65,14 +65,14 @@ export default function EscalationSection() {
                       <div className="border-t border-line p-4 space-y-4">
                         <label className="block"><span className="block text-[12px] font-medium text-muted mb-1">Rule name</span><Input value={r.name} onChange={(ev) => upd(r.id, (x) => { x.name = ev.target.value })} />{e[`r.${r.id}.name`] && <FieldError>{e[`r.${r.id}.name`]}</FieldError>}</label>
                         <div className="rounded-xl bg-stone-50 border border-line p-3">
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted mb-2">When</div>
+                          <div className="text-[11px] font-semibold text-muted mb-2">When</div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                             <Select className="h-9" value={r.event} onChange={(ev) => upd(r.id, (x) => { x.event = ev.target.value as EscalationRule['event'] })}>{Object.entries(EVENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
                             <Select className="h-9" value={r.severity} onChange={(ev) => upd(r.id, (x) => { x.severity = ev.target.value as EscalationRule['severity'] })}><option value="critical">severity is Critical</option><option value="high">severity is High or above</option><option value="any">any severity</option></Select>
                             <Select className="h-9" value={r.condition} onChange={(ev) => upd(r.id, (x) => { x.condition = ev.target.value as EscalationRule['condition'] })}>{Object.entries(CONDS).map(([k, v]) => <option key={k} value={k}>AND {v}</option>)}</Select>
                             <div><NumberInput value={r.minutes} onChange={(n) => upd(r.id, (x) => { x.minutes = n })} suffix="min" invalid={!!e[`r.${r.id}.min`]} />{e[`r.${r.id}.min`] && <FieldError>{e[`r.${r.id}.min`]}</FieldError>}</div>
                           </div>
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted mt-3 mb-2">Only for</div>
+                          <div className="text-[11px] font-semibold text-muted mt-3 mb-2">Only for</div>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <Select className="h-9" value={r.department} onChange={(ev) => upd(r.id, (x) => { x.department = ev.target.value })}>{['All departments', ...DEPARTMENTS, 'IT'].map((o) => <option key={o}>{o}</option>)}</Select>
                             <Select className="h-9" value={r.location} onChange={(ev) => upd(r.id, (x) => { x.location = ev.target.value })}>{LOCATIONS.map((o) => <option key={o}>{o}</option>)}</Select>
@@ -80,7 +80,7 @@ export default function EscalationSection() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted mb-2">Then</div>
+                          <div className="text-[11px] font-semibold text-muted mb-2">Then</div>
                           <ol className="space-y-2">
                             {r.steps.map((s, i) => (
                               <li key={s.id}>

@@ -131,7 +131,7 @@ export default function PublicArticle() {
 
               {(rel.data ?? []).length > 0 && (
                 <section className="mt-10">
-                  <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted mb-4">Read next</h2>
+                  <h2 className="text-[13px] font-semibold text-muted mb-4">Read next</h2>
                   <div className="grid sm:grid-cols-3 gap-4">
                     {(rel.data ?? []).map((r) => (
                       <Card key={r.id}>

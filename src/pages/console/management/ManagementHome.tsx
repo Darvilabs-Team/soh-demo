@@ -201,9 +201,9 @@ function BoardMeeting({ name }: { name: string }) {
   const close = () => { setOpen(false); setTimeout(() => { setStage('pick'); setRes(null) }, 200) }
   return (
     <Card className="animate-fade-up overflow-hidden">
-      <div className="relative bg-panel text-white p-5 grain">
+      <div className="relative bg-panel text-white p-5">
         <div className="relative">
-          <div className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-brand-200">Next board meeting · in 14 days</div>
+          <div className="text-[11.5px] font-semibold text-brand-200">Next board meeting · in 14 days</div>
           <div className="mt-1.5 text-lg font-semibold">{BOARD_MEETING.title}</div>
           <div className="mt-1 text-[13px] text-white/70">{BOARD_MEETING.date} · {BOARD_MEETING.time}</div>
           <div className="text-[12.5px] text-white/50">{BOARD_MEETING.bs} · {BOARD_MEETING.attendees} directors</div>
@@ -211,7 +211,7 @@ function BoardMeeting({ name }: { name: string }) {
         </div>
       </div>
       <div className="p-5">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Agenda</div>
+        <div className="text-[12px] font-semibold text-muted">Agenda</div>
         <ol className="mt-2 space-y-1.5 text-[13px]">{BOARD_MEETING.agenda.map((a, i) => <li key={a} className="flex gap-2"><span className="text-muted tabular-nums w-4">{i + 1}.</span>{a}</li>)}</ol>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button icon={<Presentation className="size-4" />} onClick={() => setOpen(true)}>Prepare board pack</Button>

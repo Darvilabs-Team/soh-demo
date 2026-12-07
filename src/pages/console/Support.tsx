@@ -391,7 +391,7 @@ function PatientContext({ t, threads, onOpen }: { t: SupportThread; threads: Sup
       </dl>
 
       <div>
-        <h4 className="text-[11.5px] font-semibold uppercase tracking-wide text-muted mb-2">Open journeys</h4>
+        <h4 className="text-[11.5px] font-semibold text-muted mb-2">Open journeys</h4>
         {refs.loading ? <Skeleton className="h-16 rounded-xl" /> : journeys.length + openRefs.length === 0 ? <p className="text-[12.5px] text-muted">No open journeys.</p> : (
           <div className="space-y-2">
             {journeys.map((j) => (
@@ -412,7 +412,7 @@ function PatientContext({ t, threads, onOpen }: { t: SupportThread; threads: Sup
       </div>
 
       <div>
-        <h4 className="text-[11.5px] font-semibold uppercase tracking-wide text-muted mb-2">Upcoming</h4>
+        <h4 className="text-[11.5px] font-semibold text-muted mb-2">Upcoming</h4>
         {appts.loading ? <Skeleton className="h-12 rounded-xl" /> : upcoming.length === 0 ? <p className="text-[12.5px] text-muted">No upcoming appointments.</p> : upcoming.map((a) => (
           <div key={a.id} className="rounded-xl bg-surface border border-line p-3 mb-2">
             <div className="text-[13px] font-medium">{a.reason}</div>
@@ -423,7 +423,7 @@ function PatientContext({ t, threads, onOpen }: { t: SupportThread; threads: Sup
 
       {others.length > 0 && (
         <div>
-          <h4 className="text-[11.5px] font-semibold uppercase tracking-wide text-muted mb-2">Other conversations</h4>
+          <h4 className="text-[11.5px] font-semibold text-muted mb-2">Other conversations</h4>
           {others.map((o) => (
             <button key={o.id} onClick={() => onOpen(o.id)} className="w-full flex items-center gap-2 text-left rounded-xl px-2 py-2 hover:bg-surface cursor-pointer">
               <ChannelIcon c={o.channel} size={22} /><span className="text-[12.5px] truncate flex-1">{o.subject}</span><span className="text-[11px] text-muted">{ago(o.opened)}</span>
@@ -554,7 +554,7 @@ function DialerModal({ open, name, phone, onEnd, onClose }: { open: boolean; nam
   ], [muted, held])
   return (
     <Modal open={open} onClose={onClose} size="sm" title="Outbound call" subtitle="Recorded for quality · routed via Meridian SIP trunk">
-      <div className="rounded-3xl bg-panel text-white p-6 text-center relative overflow-hidden grain">
+      <div className="rounded-3xl bg-panel text-white p-6 text-center relative overflow-hidden">
         <div className="relative mx-auto w-fit">
           {phase !== 'connected' && <span className="absolute inset-0 rounded-full bg-white/20 animate-ping" />}
           <Avatar name={name} size={76} className="relative ring-4 ring-white/10" />

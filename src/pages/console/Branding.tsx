@@ -109,7 +109,7 @@ function WhiteLabel() {
                 <label className="relative size-10 rounded-xl overflow-hidden cursor-pointer ring-1 ring-line" title="Custom colour" style={{ background: 'conic-gradient(from 0deg, #f43f5e, #f59e0b, #84cc16, #06b6d4, #6366f1, #d946ef, #f43f5e)' }}>
                   <input type="color" value={isHex ? brand.color : '#0e7c86'} onChange={(e) => { setBrand({ color: e.target.value }); setHexDraft(e.target.value) }} className="absolute inset-0 opacity-0 cursor-pointer" />
                 </label>
-                <Input value={hexDraft} onChange={(e) => { setHexDraft(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setBrand({ color: e.target.value }) }} className="!w-28 font-mono uppercase" />
+                <Input value={hexDraft} onChange={(e) => { setHexDraft(e.target.value); if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setBrand({ color: e.target.value }) }} className="!w-28 font-mono" />
               </div>
               <div className="mt-4 grid grid-cols-6 gap-1.5 max-w-md">
                 {['bg-brand-50', 'bg-brand-100', 'bg-brand-200', 'bg-brand-400', 'bg-brand', 'bg-brand-700'].map((c) => <div key={c} className={cn('h-8 rounded-lg', c)} />)}
@@ -142,7 +142,7 @@ function WhiteLabel() {
             </div>
             <div className="mt-4 rounded-xl border border-line overflow-x-auto scroll-thin">
               <table className="w-full text-[13px] min-w-[520px]">
-                <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted bg-stone-50/60 border-b border-line"><th className="px-3 py-2 font-medium">Type</th><th className="px-3 py-2 font-medium">Host</th><th className="px-3 py-2 font-medium">Value</th><th className="px-3 py-2 font-medium text-right">Status</th></tr></thead>
+                <thead><tr className="text-left text-[11.5px] text-muted bg-stone-50/60 border-b border-line"><th className="px-3 py-2 font-medium">Type</th><th className="px-3 py-2 font-medium">Host</th><th className="px-3 py-2 font-medium">Value</th><th className="px-3 py-2 font-medium text-right">Status</th></tr></thead>
                 <tbody className="divide-y divide-line font-mono">
                   {[['CNAME', domain.split('.')[0] || '@', 'edge.secondoption.health'], ['TXT', '_soh-verify', 'soh-site-verification=8f3a91c2e7'], ['CAA', '@', '0 issue "letsencrypt.org"']].map(([t, h, v]) => (
                     <tr key={t}>
@@ -196,7 +196,7 @@ function PhonePreview() {
         </div>
         <div className="flex-1 p-4 space-y-3 overflow-hidden">
           <div className="rounded-2xl bg-surface p-3.5 shadow-card border border-line">
-            <div className="flex items-center justify-between"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-brand">Next visit · Today</span><Badge tone="brand" className="!h-5 !text-[10px]">Video</Badge></div>
+            <div className="flex items-center justify-between"><span className="text-[10.5px] font-semibold text-brand">Next visit · Today</span><Badge tone="brand" className="!h-5 !text-[10px]">Video</Badge></div>
             <div className="mt-2 text-[13px] font-semibold">Dr. Ananya Sharma</div>
             <div className="text-[11.5px] text-muted">Cardiology · 10:30 AM</div>
             <div className="mt-3 h-8 rounded-lg bg-brand text-white text-[12px] font-semibold grid place-items-center">Join waiting room</div>
@@ -345,10 +345,10 @@ function Website() {
       <Card>
         <CardHeader icon={<Image />} title="Homepage banners" subtitle="Rotating hero banners with scheduling" action={<Button size="sm" variant="secondary" icon={<Plus className="size-4" />} onClick={() => { setBanners([...banners, { id: 'bn' + Date.now(), title: 'New banner headline', cta: 'Learn more', active: false, from: 'Today', to: '', tone: 'brand' }]); setBannerIdx(banners.length) }}>New</Button>} />
         <div className="px-5 pb-5">
-          <div className={cn('relative rounded-2xl p-6 h-40 overflow-hidden text-white flex flex-col justify-end transition-colors', b.tone === 'brand' ? 'bg-brand' : b.tone === 'ai' ? 'ai-gradient' : 'bg-amber-600')}>
+          <div className={cn('relative rounded-2xl p-6 h-40 overflow-hidden text-white flex flex-col justify-end transition-colors', b.tone === 'brand' ? 'bg-brand' : b.tone === 'ai' ? 'ai-fill' : 'bg-amber-600')}>
             <div className="absolute -right-8 -top-8 size-40 rounded-full bg-white/10" />
             <div className="absolute right-16 -bottom-10 size-32 rounded-full bg-white/10" />
-            <div className="relative text-[10.5px] uppercase tracking-wider text-white/70 font-semibold">{brand.short}</div>
+            <div className="relative text-[10.5px] text-white/70 font-semibold">{brand.short}</div>
             <div className="relative font-display text-xl font-semibold leading-tight max-w-md">{b.title}</div>
             <span className="relative mt-3 self-start h-8 px-3 rounded-lg bg-surface text-ink text-[12.5px] font-semibold grid place-items-center">{b.cta}</span>
           </div>
@@ -376,7 +376,7 @@ function Website() {
           <Field label="Meta title" hint={<span className={cn(seo.title.length > 60 && 'text-amber-700')}>{seo.title.length}/60 characters</span>}><Input value={seo.title} onChange={(e) => setSeo({ ...seo, title: e.target.value })} /></Field>
           <Field label="Meta description" hint={<span className={cn(seo.description.length > 160 && 'text-amber-700')}>{seo.description.length}/160 characters</span>}><Textarea value={seo.description} onChange={(e) => setSeo({ ...seo, description: e.target.value })} className="min-h-[72px]" /></Field>
           <div className="rounded-xl border border-line p-4">
-            <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-2">Google preview</div>
+            <div className="text-[11px] text-muted font-semibold mb-2">Google preview</div>
             <div className="text-[12px] text-ink/70">https://{brand.domain}</div>
             <div className="text-[17px] text-[var(--serp-link)] leading-snug truncate">{seo.title}</div>
             <div className="text-[13px] text-ink/70 line-clamp-2">{seo.description}</div>
@@ -387,7 +387,7 @@ function Website() {
               <div className="flex items-center gap-3 text-white relative"><span className="size-12 rounded-xl bg-white/20 grid place-items-center font-display text-2xl font-bold">{brand.logoText}</span><span className="font-display text-2xl font-semibold">{brand.short}</span></div>
             </div>
             <div className="p-3 bg-stone-50">
-              <div className="text-[11px] uppercase text-muted">{brand.domain}</div>
+              <div className="text-[11px] text-muted">{brand.domain}</div>
               <div className="text-[14px] font-semibold truncate">{seo.title}</div>
               <div className="text-[12.5px] text-muted line-clamp-1">{seo.description}</div>
             </div>
@@ -445,7 +445,7 @@ function LanguagesTab() {
         {langs.map((l, i) => (
           <div key={l.code} className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 px-5 py-4">
             <div className="flex items-center gap-3 sm:w-64">
-              <span className="size-10 rounded-xl bg-stone-100 grid place-items-center text-[12px] font-bold uppercase text-ink/70">{l.code}</span>
+              <span className="size-10 rounded-xl bg-stone-100 grid place-items-center text-[12px] font-bold text-ink/70">{l.code}</span>
               <div><div className="font-medium text-sm flex items-center gap-2">{l.name}{l.default && <Badge tone="dark" className="!h-5 !text-[10.5px]">Default</Badge>}</div><div className="text-[13px] text-muted">{l.native}</div></div>
             </div>
             <div className="flex-1 flex items-center gap-3">

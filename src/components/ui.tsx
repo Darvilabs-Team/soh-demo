@@ -17,7 +17,7 @@ const btnStyles: Record<BtnVariant, string> = {
   outline: 'bg-transparent text-brand-700 border border-brand-200 hover:bg-brand-50',
   ghost: 'text-ink/70 hover:text-ink hover:bg-ink/5',
   danger: 'bg-rose-600 text-white hover:bg-rose-700',
-  ai: 'ai-gradient text-white hover:brightness-105',
+  ai: 'ai-fill text-white hover:brightness-105',
   dark: 'bg-panel text-white hover:bg-panel-2',
 }
 export function Button({ variant = 'primary', size = 'md', loading, icon, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: 'sm' | 'md' | 'lg'; loading?: boolean; icon?: ReactNode }) {
@@ -491,14 +491,14 @@ export function EmptyState({ icon, title, body, action }: { icon: ReactNode; tit
   )
 }
 export function Progress({ value, className, tone = 'brand' }: { value: number; className?: string; tone?: 'brand' | 'ai' | 'success' | 'warning' | 'danger' }) {
-  const c = { brand: 'bg-brand', ai: 'ai-gradient', success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-rose-500' }[tone]
+  const c = { brand: 'bg-brand', ai: 'ai-fill', success: 'bg-emerald-500', warning: 'bg-amber-500', danger: 'bg-rose-500' }[tone]
   return <div className={cn('h-2 rounded-full bg-stone-100 overflow-hidden', className)}><div className={cn('h-full rounded-full transition-all duration-700', c)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>
 }
 /** Phases no longer shown — the demo presents every module as available. Kept so older call sites compile. */
 export function PhaseBadge(_: { phase?: number }) { return null
 }
 function _LegacyPhaseBadge({ phase = 2 }: { phase?: number }) {
-  return <Badge tone="ai" className="uppercase tracking-wide text-[10.5px]">Phase {phase}</Badge>
+  return <Badge tone="ai" className="text-[10.5px]">Phase {phase}</Badge>
 }
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="inline-flex items-center h-5 px-1.5 rounded border border-white/15 bg-white/5 text-[11px] font-medium text-white/60">{children}</kbd>
@@ -508,7 +508,7 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
     <div className={cn('overflow-x-auto scroll-thin', className)}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-[12px] uppercase tracking-wide text-muted border-b border-line">
+          <tr className="text-left text-[12px] text-muted border-b border-line">
             {head.map((h, i) => <th key={i} className="font-medium px-5 py-3 whitespace-nowrap">{h}</th>)}
           </tr>
         </thead>

@@ -63,12 +63,12 @@ function ProviderHome() {
 
       {/* Next up hero */}
       {loading ? <Skeleton className="h-40 rounded-3xl mb-6" /> : waiting && (
-        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 grain animate-fade-up">
+        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 animate-fade-up">
           <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
             <div className="flex items-center gap-4 flex-1 min-w-0">
               <div className="relative"><Avatar name={patient(waiting.patientId).name} size={64} className="animate-pulse-ring" /></div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-brand-200">
+                <div className="flex items-center gap-2 text-[12px] font-semibold text-brand-200">
                   <span className={cn('size-2 rounded-full animate-pulse', withNurse ? 'bg-amber-400' : 'bg-emerald-400')} />
                   {!vv ? `Video visit · ${fmtTime(waiting.start)}` : vv.stage === 'waiting-nurse' ? `Waiting for ${V.ASSIGNED_NURSE.name} · intake video` : withNurse ? `With ${V.ASSIGNED_NURSE.name} · intake video` : vv.stage === 'with-doctor' ? 'In your call' : `Ready for you · intake sent by ${V.ASSIGNED_NURSE.first}`}
                 </div>
@@ -614,7 +614,7 @@ function VideoIntakeCard() {
         }) : <p className="text-[13px] text-muted">No one is waiting for an intake video.</p>}
         {pending.length > 0 && (
           <div className="pt-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Asking to join a call · your decision</div>
+            <div className="text-[11px] font-semibold text-muted mb-2">Asking to join a call · your decision</div>
             <RequestList requests={pending} canDecide showVisit />
           </div>
         )}
@@ -701,7 +701,7 @@ function TeamHome() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[11px] text-muted uppercase tracking-wider">Active OPD token</div>
+                <div className="text-[11px] text-muted">Active OPD token</div>
                 <div className="font-display text-[22px] font-semibold tabular-nums text-brand">
                   #{String(activeRule.clinic.activeToken).padStart(2, '0')} <span className="text-[13px] font-sans text-muted">/ {activeRule.clinic.tokenCap}</span>
                 </div>
@@ -961,7 +961,7 @@ function ConciergeHome() {
               <div className="flex-1 grid grid-cols-6 gap-1.5">
                 {['Symptom check', 'Consult', 'e-Rx', 'Lab', 'Referral', 'Follow-up'].map((s, i) => (
                   <div key={s} className="text-center">
-                    <div className={cn('h-2 rounded-full', i < j.done ? 'bg-brand' : i === j.done ? 'bg-brand-200 animate-pulse' : 'bg-stone-100')} />
+                    <div className={cn('h-2 rounded-full', i < j.done ? 'bg-brand' : i === j.done ? 'bg-brand-200' : 'bg-stone-100')} />
                     <div className="text-[10.5px] text-muted mt-1 truncate">{s}</div>
                   </div>
                 ))}

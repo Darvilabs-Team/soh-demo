@@ -183,7 +183,7 @@ export default function PFindCare() {
       <section className="mt-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand mb-2">Organisation & services</div>
+            <div className="text-[12px] font-semibold text-brand mb-2">Organisation & services</div>
             <h2 className="font-display text-[26px] font-semibold leading-tight">{org.data?.name ?? 'Meridian Multispeciality Hospital'}</h2>
             <p className="text-[14px] text-muted mt-1 max-w-2xl">NABH accredited multispeciality group with 620 beds, 29 departments and 340+ specialists. Your records follow you across every campus.</p>
           </div>
@@ -245,7 +245,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
-  return <div><div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">{label}</div>{children}</div>
+  return <div><div className="text-[12px] font-semibold text-muted mb-2">{label}</div>{children}</div>
 }
 
 const isOrderDoctor = (p: Provider) => getDoctorOpsRule(p.id).slotMode === 'order'

@@ -220,7 +220,7 @@ export default function Register() {
               <p className="text-muted mt-1">Please review and sign. Terms v3.2 · privacy notice v2.8</p>
               <div className="mt-6 space-y-3">
                 <Checkbox checked={consents.terms} onChange={(v) => setConsents((c) => ({ ...c, terms: v }))} label={<span>I agree to the <a className="text-brand font-medium">Terms of Service</a></span>} />
-                <Checkbox checked={consents.privacy} onChange={(v) => setConsents((c) => ({ ...c, privacy: v }))} label={<span>I have read the <a className="text-brand font-medium">Privacy Notice</a> (HIPAA & GDPR)</span>} />
+                <Checkbox checked={consents.privacy} onChange={(v) => setConsents((c) => ({ ...c, privacy: v }))} label={<span>I have read the <a className="text-brand font-medium">Privacy Notice</a></span>} />
                 <Checkbox checked={consents.tele} onChange={(v) => setConsents((c) => ({ ...c, tele: v }))} label="I consent to receive care via video and text consultation" />
                 <Checkbox checked={consents.ai} onChange={(v) => setConsents((c) => ({ ...c, ai: v }))} label={<span className="flex items-center gap-2">AI-assisted documentation during my visits <Badge tone="ai">Optional</Badge></span>} />
                 <Checkbox checked={consents.marketing} onChange={(v) => setConsents((c) => ({ ...c, marketing: v }))} label="Health tips and offers via WhatsApp (optional)" />

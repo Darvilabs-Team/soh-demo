@@ -104,7 +104,7 @@ export default function AISection() {
                 <p className="text-[12px] text-muted mt-1">Use <span className="font-mono">{'{{hospital.name}}'}</span> — it follows your white-label name.</p>
               </div>
               <div className="rounded-2xl bg-canvas border border-line p-4">
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Preview</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Preview</div>
                 <div className="rounded-2xl bg-surface shadow-card p-4">
                   <AIBadge>AI guidance</AIBadge>
                   <p lang={lang} className="text-[13px] leading-relaxed mt-2 text-ink/80">{brandText(d.disclaimers[lang] || d.disclaimers.en)}</p>

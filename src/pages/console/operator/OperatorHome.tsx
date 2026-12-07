@@ -56,10 +56,10 @@ export default function OperatorHome() {
 
       {/* Revenue hero */}
       {loading || !totals ? <Skeleton className="h-[230px] rounded-3xl mb-6" /> : (
-        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 grain animate-fade-up">
+        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 animate-fade-up">
           <div className="relative grid lg:grid-cols-[1.1fr_1.4fr] gap-6 items-center">
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-brand-200">SOH revenue · {new Date().toLocaleDateString('en-GB', { month: 'long' })} forecast (NPR)</div>
+              <div className="text-[12px] font-semibold text-brand-200">SOH revenue · {new Date().toLocaleDateString('en-GB', { month: 'long' })} forecast (NPR)</div>
               <div className="font-display text-[40px] md:text-[46px] leading-none mt-2 tabular-nums">{nprShort(gross)}</div>
               <div className="mt-2 text-white/60 text-[13.5px]">INR, BDT and AED tenants converted at month-end treasury rates · ₹1 = Rs. {FX.INR.toFixed(2)} · ৳1 = Rs. {FX.BDT.toFixed(2)} · AED 1 = Rs. {FX.AED.toFixed(2)}</div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -259,11 +259,11 @@ export default function OperatorHome() {
                 ))}
               </div>
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Signals</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Signals</div>
                 <ul className="space-y-2">{risk.signals.map((sg, i) => <li key={i} className="flex gap-2.5 text-sm"><span className="mt-0.5 text-stone-500">{SIGNAL_ICON[sg.kind]}</span>{sg.text}</li>)}</ul>
               </div>
               <div className="rounded-xl bg-brand-50 ring-1 ring-brand-100 p-4">
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-brand-700">Next action</div>
+                <div className="text-[12px] font-semibold text-brand-700">Next action</div>
                 <div className="text-sm mt-1">{risk.action}</div>
                 <div className="text-[12px] text-muted mt-1">Owner: {risk.owner}</div>
               </div>

@@ -284,10 +284,10 @@ function ProviderEarnings() {
   const colors = ['#6d5dfc', 'var(--brand)', '#94a3b8', '#f5a524']
   return (
     <div className="grid lg:grid-cols-3 gap-4 animate-fade-up">
-      <div className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-panel text-white p-6 grain">
+      <div className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-panel text-white p-6">
         <div className="relative flex flex-col sm:flex-row sm:items-start justify-between gap-6">
           <div>
-            <div className="text-[12px] uppercase tracking-[0.14em] text-white/50 font-semibold">Your earnings · this month</div>
+            <div className="text-[12px] text-white/50 font-semibold">Your earnings · this month</div>
             <div className="font-display text-[44px] leading-none mt-3 tabular-nums">{money(d.mtd)}</div>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px]">
               <span className="text-emerald-300 font-semibold">▲ {growth.toFixed(1)}%</span><span className="text-white/50">vs {money(d.lastMonth)} last month</span>
@@ -398,7 +398,7 @@ function StatusDrawer({ open, inv, onClose }: { open: boolean; inv: Invoice; onC
           </div>
         </div>
         <div>
-          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Visit</div>
+          <div className="text-[12px] text-muted font-semibold mb-2">Visit</div>
           <ul className="rounded-2xl border border-line divide-y divide-line">
             {inv.items.map((x, k) => <li key={k} className="px-4 py-3 text-[13.5px]">{x.label}</li>)}
           </ul>
@@ -466,26 +466,26 @@ function InvoiceDoc({ inv, refundedAmount }: { inv: Invoice; refundedAmount?: nu
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-6 text-[13px]">
           <div className="col-span-2 sm:col-span-1">
-            <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">Billed to</div>
+            <div className="text-[11px] text-muted font-semibold mb-1">Billed to</div>
             <div className="font-medium text-ink">{patientName(inv.patientId)}</div>
             <div className="text-muted">{p?.mrn} · {p?.city}</div>
             <div className="text-muted">{p?.phone}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">Issued</div>
+            <div className="text-[11px] text-muted font-semibold mb-1">Issued</div>
             <div className="text-ink">{fmtDate(inv.date)}</div>
-            <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mt-2 mb-1">Due</div>
+            <div className="text-[11px] text-muted font-semibold mt-2 mb-1">Due</div>
             <div className={cn(inv.status === 'overdue' ? 'text-rose-600 font-medium' : 'text-ink')}>{fmtDate(due)}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-muted font-semibold mb-1">Status</div>
+            <div className="text-[11px] text-muted font-semibold mb-1">Status</div>
             <StatusBadge status={inv.status} />
-            {p?.membership && <><div className="text-[11px] uppercase tracking-wider text-muted font-semibold mt-2 mb-1">Membership</div><div className="text-brand-700 font-medium">{p.membership}</div></>}
+            {p?.membership && <><div className="text-[11px] text-muted font-semibold mt-2 mb-1">Membership</div><div className="text-brand-700 font-medium">{p.membership}</div></>}
           </div>
         </div>
 
         <table className="w-full mt-6 text-[13.5px]">
-          <thead><tr className="text-[11px] uppercase tracking-wider text-muted border-b border-line"><th className="text-left font-semibold py-2">Description</th><th className="text-right font-semibold py-2 w-12">Qty</th><th className="text-right font-semibold py-2 w-28">Amount</th></tr></thead>
+          <thead><tr className="text-[11px] text-muted border-b border-line"><th className="text-left font-semibold py-2">Description</th><th className="text-right font-semibold py-2 w-12">Qty</th><th className="text-right font-semibold py-2 w-28">Amount</th></tr></thead>
           <tbody>
             {inv.items.map((it, i) => (
               <tr key={i} className="border-b border-line/70"><td className="py-2.5 text-ink">{it.label}</td><td className="py-2.5 text-right text-muted">1</td><td className="py-2.5 text-right tabular-nums">{money(it.amount)}</td></tr>
@@ -557,7 +557,7 @@ function InvoiceDrawer({ open, inv, onClose, onUpdate, onRefunded, refundedAmoun
       )}
       <InvoiceDoc inv={inv} refundedAmount={refundedAmount} />
       <div className="mt-5">
-        <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Activity</div>
+        <div className="text-[12px] text-muted font-semibold mb-2">Activity</div>
         <ol className="space-y-3 text-[13px]">
           {[
             { t: 'Invoice issued', s: `by ${inv.items[0]?.label.includes('Dr.') ? 'consultation workflow' : 'Front desk'} · ${fmtDate(inv.date)}`, on: true },
@@ -704,7 +704,7 @@ function CreditModal({ open, inv, onClose, onDone }: { open: boolean; inv: Invoi
       {available ? (
         <div className="space-y-4">
           <div className="rounded-2xl p-4 bg-brand-50 border border-brand-100">
-            <div className="text-[12px] text-brand-700 font-semibold uppercase tracking-wider">{p?.membership}</div>
+            <div className="text-[12px] text-brand-700 font-semibold">{p?.membership}</div>
             <div className="flex items-end justify-between mt-1"><div className="font-display text-3xl tabular-nums">{money(available)}</div><div className="text-[12px] text-muted">credit balance</div></div>
             <div className="text-[12px] text-muted mt-1">+ 1 video consult credit remaining this cycle</div>
           </div>

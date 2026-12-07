@@ -150,7 +150,7 @@ function PreJoin({ apptId, doctor, specialty, when, mic, cam, setMic, setCam, on
       <button onClick={onBack} className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted hover:text-ink cursor-pointer"><ArrowLeft className="size-4" />Appointments</button>
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6 items-start">
         <div className="space-y-4 animate-fade-up">
-          <div className="relative aspect-video rounded-3xl overflow-hidden bg-panel grain">
+          <div className="relative aspect-video rounded-3xl overflow-hidden bg-panel">
             {cam ? (() => {
               const selfPerson = member.relation === 'Self' || !isFamilyManager ? member.name : 'Kamala Shrestha'
               const camFeed = webcamFeedFor(selfPerson)
@@ -160,7 +160,7 @@ function PreJoin({ apptId, doctor, specialty, when, mic, cam, setMic, setCam, on
                   <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
                   <div className="absolute bottom-16 inset-x-0 flex justify-center">
                     <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur text-white/90 text-[12px] flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />Camera preview · FaceTime HD Camera
+                      <span className="size-1.5 rounded-full bg-emerald-400" />Camera preview · FaceTime HD Camera
                     </span>
                   </div>
                 </div>
@@ -169,7 +169,7 @@ function PreJoin({ apptId, doctor, specialty, when, mic, cam, setMic, setCam, on
                   <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.10),transparent_60%)]" />
                   <div className="relative flex flex-col items-center">
                     <Avatar name={selfPerson} size={120} className="ring-4 ring-white/10" />
-                    <div className="mt-4 text-white/70 text-[13px] flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />Camera preview · FaceTime HD Camera</div>
+                    <div className="mt-4 text-white/70 text-[13px] flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-emerald-400" />Camera preview · FaceTime HD Camera</div>
                   </div>
                   <div className="absolute inset-[12%] border-2 border-white/10 rounded-[40%] pointer-events-none" />
                 </div>
@@ -206,7 +206,7 @@ function PreJoin({ apptId, doctor, specialty, when, mic, cam, setMic, setCam, on
         </div>
 
         <Card className="p-6 animate-fade-up lg:sticky lg:top-32">
-          <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand">Video visit</div>
+          <div className="text-[12px] font-semibold text-brand">Video visit</div>
           <h1 className="font-display text-[28px] font-semibold leading-tight mt-2">Ready to join?</h1>
           <div className="mt-4 flex items-center gap-3 p-3 rounded-2xl bg-stone-50 border border-line/70">
             <Avatar name={doctor} size={44} online />
@@ -243,7 +243,7 @@ function PreJoin({ apptId, doctor, specialty, when, mic, cam, setMic, setCam, on
           <Button size="lg" className="w-full mt-4" disabled={!ready} loading={joining} onClick={async () => { setJoining(true); try { await onJoin() } finally { setJoining(false) } }}>
             {ready ? 'Join waiting room' : 'Checking your connection…'}
           </Button>
-          <p className="text-[11.5px] text-muted text-center mt-3 flex items-center justify-center gap-1"><ShieldCheck className="size-3.5" />Not recorded · HIPAA-grade encryption · TURN relay ap-south-1</p>
+          <p className="text-[11.5px] text-muted text-center mt-3 flex items-center justify-center gap-1"><ShieldCheck className="size-3.5" />This visit is not recorded.</p>
         </Card>
       </div>
     </div>
@@ -298,13 +298,13 @@ function Waiting({ apptId, doctor, kind, onLeave }: { apptId: string; doctor: st
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-6 items-start">
-      <div className="relative overflow-hidden rounded-3xl bg-panel text-white grain min-h-[460px] flex flex-col items-center justify-center p-6 sm:p-8 text-center animate-fade-up">
+      <div className="relative overflow-hidden rounded-3xl bg-panel text-white min-h-[460px] flex flex-col items-center justify-center p-6 sm:p-8 text-center animate-fade-up">
         <style>{`@keyframes soh-breathe{0%,100%{transform:scale(.86);opacity:.35}50%{transform:scale(1.12);opacity:.08}}`}</style>
         <div className="relative size-48 grid place-items-center">
           {[0, 1, 2].map((i) => <span key={i} className="absolute inset-0 rounded-full bg-brand" style={{ animation: `soh-breathe 4.5s ${i * 1.5}s ease-in-out infinite` }} />)}
           <Avatar name={kind === 'nurse' ? NURSE.name : doctor} size={112} className="ring-4 ring-white/15 relative" />
         </div>
-        <div className="mt-8 text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-200">{kind === 'nurse' ? 'Waiting room' : "Doctor's queue"}</div>
+        <div className="mt-8 text-[12px] font-semibold text-brand-200">{kind === 'nurse' ? 'Waiting room' : "Doctor's queue"}</div>
         <h1 className="font-display text-[26px] md:text-[32px] font-semibold leading-tight mt-2">
           {kind === 'nurse' ? `${NURSE.name}, your nurse, will start the video shortly` : `Your details are with ${drShort}`}
         </h1>
@@ -564,7 +564,7 @@ function InCall({ apptId, mode, doctor, specialty, mic, cam, setMic, setCam, onL
           {/* live captions */}
           <div className="absolute inset-x-0 bottom-20 md:bottom-24 flex justify-center px-4">
             <div key={caption} className="max-w-2xl rounded-2xl bg-black/60 backdrop-blur px-4 py-2.5 text-[14px] md:text-[15px] leading-snug text-center animate-fade-up">
-              <span className="text-[10.5px] uppercase tracking-wider text-white/55 mr-2">Live captions</span>{caption}
+              <span className="text-[10.5px] text-white/55 mr-2">Live captions</span>{caption}
             </div>
           </div>
 
@@ -607,7 +607,7 @@ function InCall({ apptId, mode, doctor, specialty, mic, cam, setMic, setCam, onL
         <input ref={fileRef} type="file" className="hidden" onChange={(e) => {
           const f = e.target.files?.[0]
           if (f) {
-            setMsgs((m) => [...m, { from: 'me', text: `📎 Shared ${f.name}` }])
+            setMsgs((m) => [...m, { from: 'me', text: `Shared ${f.name}` }])
             if (nurseMode) V.shareWithNurse(apptId, `File: ${f.name}`)
             toast.success(`${f.name} shared with ${nurseMode ? NURSE.name : doctor}`)
           }

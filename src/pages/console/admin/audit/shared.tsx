@@ -30,7 +30,7 @@ export function Actor({ e }: { e: AuditX }) {
   const sys = e.actor === 'System'
   return (
     <div className="flex items-center gap-2.5 min-w-[180px]">
-      {sys ? <span className="size-7 shrink-0 rounded-full ai-gradient grid place-items-center text-white"><Bot className="size-3.5" /></span>
+      {sys ? <span className="size-7 shrink-0 rounded-full ai-fill grid place-items-center text-white"><Bot className="size-3.5" /></span>
         : e.org ? <span className={cn('size-7 shrink-0 rounded-full grid place-items-center', e.org === 'vendor' ? 'bg-violet-50 text-violet-700' : 'bg-sky-50 text-sky-700')}><Building2 className="size-3.5" /></span>
           : <span className="size-7 shrink-0 rounded-full bg-stone-100 grid place-items-center text-ink/70"><UserRound className="size-3.5" /></span>}
       <div className="min-w-0">
@@ -44,7 +44,7 @@ export function When({ at }: { at: string }) {
   return <div className="whitespace-nowrap"><div className="text-[13px] font-medium tabular-nums">{fmtDate(at, { day: 'numeric', month: 'short' })} · {fmtTime(at)}</div><div className="text-[11.5px] text-muted">{ago(at)}</div></div>
 }
 export function LiveTag({ e }: { e: AuditX }) {
-  return e.live ? <Badge tone="brand" className="text-[10.5px] h-5 uppercase tracking-wide">This session</Badge> : null
+  return e.live ? <Badge tone="brand" className="text-[10.5px] h-5">This session</Badge> : null
 }
 
 /** Paginated table — 25 rows per page, keyboard-openable rows. */
@@ -60,7 +60,7 @@ export function PagedTable<T extends { id: string }>({ rows, head, cells, onOpen
     <div>
       <div className="overflow-x-auto scroll-thin">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted border-y border-line bg-stone-50/50">{head.map((h, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap">{h}</th>)}</tr></thead>
+          <thead><tr className="text-left text-[12px] text-muted border-y border-line bg-stone-50/50">{head.map((h, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {slice.map((r) => (
               <tr key={r.id} onClick={onOpen ? () => onOpen(r) : undefined} tabIndex={onOpen ? 0 : undefined} onKeyDown={(e) => onOpen && e.key === 'Enter' && onOpen(r)} className={cn(onOpen && 'cursor-pointer hover:bg-stone-50/80', rowClass?.(r))}>
@@ -109,7 +109,7 @@ export function AuditDrawer({ open, e, chain, onClose, redact }: { open: boolean
             ['Resource', json.resource], e.patient && ['Patient', `${redact ? maskName(e.patient.name) : e.patient.name} · ${e.patient.mrn}${e.patient.vip ? ' · VIP-protected' : ''}`],
             e.reason && ['Purpose / justification', e.reason], ['Source IP', e.ip], e.geo && ['Location', e.geo], e.device && ['Device', e.device], e.mfa && ['MFA', e.mfa], e.session && ['Session', e.session],
             e.records && ['Records', `${e.records.toLocaleString()}${e.destination ? ` → ${e.destination}` : ''}`], e.detail && !e.flags?.length && ['Detail', e.detail],
-          ].filter(Boolean) as [string, string][]).map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11px] uppercase tracking-wider text-muted font-semibold">{k}</dt><dd className="mt-0.5 break-words">{v}</dd></div>)}
+          ].filter(Boolean) as [string, string][]).map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11px] text-muted font-semibold">{k}</dt><dd className="mt-0.5 break-words">{v}</dd></div>)}
         </dl>
         {e.diff && (
           <section>
@@ -121,8 +121,8 @@ export function AuditDrawer({ open, e, chain, onClose, redact }: { open: boolean
           <section>
             <h4 className="text-[13px] font-semibold mb-2 flex items-center gap-1.5"><Hash className="size-4 text-brand" /> Hash chain · block #{Math.ceil(h.seq / 1000).toLocaleString()}, event #{h.seq.toLocaleString()}</h4>
             <div className="rounded-xl border border-line overflow-hidden text-[12px]">
-              <div className="flex items-center gap-3 px-4 py-2.5 bg-stone-50/60"><span className="text-[11px] uppercase tracking-wider text-muted w-10">prev</span><code className="font-mono text-muted truncate">{h.prev.slice(0, 24)}…{h.prev.slice(-8)}</code></div>
-              <div className="flex items-center gap-3 px-4 py-2.5 border-t border-line"><span className="text-[11px] uppercase tracking-wider text-muted w-10">this</span><code className="font-mono truncate">{h.hash.slice(0, 24)}…{h.hash.slice(-8)}</code><span className="ml-auto inline-flex items-center gap-1 text-emerald-700 font-medium whitespace-nowrap"><CheckCircle2 className="size-3.5" /> Valid</span></div>
+              <div className="flex items-center gap-3 px-4 py-2.5 bg-stone-50/60"><span className="text-[11px] text-muted w-10">Prev</span><code className="font-mono text-muted truncate">{h.prev.slice(0, 24)}…{h.prev.slice(-8)}</code></div>
+              <div className="flex items-center gap-3 px-4 py-2.5 border-t border-line"><span className="text-[11px] text-muted w-10">This</span><code className="font-mono truncate">{h.hash.slice(0, 24)}…{h.hash.slice(-8)}</code><span className="ml-auto inline-flex items-center gap-1 text-emerald-700 font-medium whitespace-nowrap"><CheckCircle2 className="size-3.5" /> Valid</span></div>
             </div>
           </section>
         )}
@@ -130,11 +130,11 @@ export function AuditDrawer({ open, e, chain, onClose, redact }: { open: boolean
           <section className="rounded-2xl ai-border p-5">
             <div className="flex items-center justify-between mb-4"><h4 className="text-[14px] font-semibold flex items-center gap-1.5"><Sparkles className="size-4 text-ai" /> Explainability</h4><Confidence value={x.confidence} /></div>
             <dl className="space-y-3 text-[13px]">
-              <div><dt className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Model version</dt><dd className="font-mono text-[12px]">{x.version}</dd></div>
-              <div><dt className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Input context</dt><dd className="text-ink/80">{redact ? 'Withheld — clinical content is visible to the privacy office only.' : x.input}</dd></div>
-              {!redact && <div><dt className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Model output</dt><dd className="whitespace-pre-line bg-ai-50/60 rounded-xl p-3 text-ink/85">{x.output}</dd></div>}
-              <div><dt className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Clinician decision</dt><dd className="flex items-center gap-2"><OutcomeBadge o={e.outcome} /><span className="text-ink/80">{e.actor}</span></dd></div>
-              {!redact && x.diff.length > 0 && <div><dt className="text-[11.5px] uppercase tracking-wider text-muted font-semibold mb-1">Clinician edits</dt><dd className="rounded-xl border border-line overflow-hidden font-mono text-[12px]">{x.diff.map((dd, i) => <div key={i} className={cn('flex gap-2 px-3 py-1.5', dd.type === 'add' ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900 line-through decoration-rose-300')}><span className="w-3">{dd.type === 'add' ? '+' : '−'}</span><span className="whitespace-pre-wrap">{dd.text}</span></div>)}</dd></div>}
+              <div><dt className="text-[11.5px] text-muted font-semibold mb-1">Model version</dt><dd className="font-mono text-[12px]">{x.version}</dd></div>
+              <div><dt className="text-[11.5px] text-muted font-semibold mb-1">Input context</dt><dd className="text-ink/80">{redact ? 'Withheld — clinical content is visible to the privacy office only.' : x.input}</dd></div>
+              {!redact && <div><dt className="text-[11.5px] text-muted font-semibold mb-1">Model output</dt><dd className="whitespace-pre-line bg-ai-50/60 rounded-xl p-3 text-ink/85">{x.output}</dd></div>}
+              <div><dt className="text-[11.5px] text-muted font-semibold mb-1">Clinician decision</dt><dd className="flex items-center gap-2"><OutcomeBadge o={e.outcome} /><span className="text-ink/80">{e.actor}</span></dd></div>
+              {!redact && x.diff.length > 0 && <div><dt className="text-[11.5px] text-muted font-semibold mb-1">Clinician edits</dt><dd className="rounded-xl border border-line overflow-hidden font-mono text-[12px]">{x.diff.map((dd, i) => <div key={i} className={cn('flex gap-2 px-3 py-1.5', dd.type === 'add' ? 'bg-emerald-50 text-emerald-900' : 'bg-rose-50 text-rose-900 line-through decoration-rose-300')}><span className="w-3">{dd.type === 'add' ? '+' : '−'}</span><span className="whitespace-pre-wrap">{dd.text}</span></div>)}</dd></div>}
             </dl>
           </section>
         )}

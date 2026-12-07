@@ -272,7 +272,7 @@ function DeviceCard({ integrations }: { integrations?: Integration[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[13.5px] font-medium truncate">{i.name}</span>
-                  <span className={cn('size-1.5 rounded-full shrink-0', i.status === 'connected' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse')} />
+                  <span className={cn('size-1.5 rounded-full shrink-0', i.status === 'connected' ? 'bg-emerald-500' : 'bg-amber-500')} />
                 </div>
                 <div className="text-[12px] text-muted truncate">{i.kind} · {i.devices} devices · {i.latency} lag</div>
               </div>
@@ -436,7 +436,7 @@ function PlanLibrary({ plans, onAssign }: { plans?: CarePlan[]; onAssign: (planI
           <div className="space-y-6">
             <p className="text-sm text-ink/80 leading-relaxed">{view.description}</p>
             <div>
-              <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Trackers & default thresholds</h4>
+              <h4 className="text-[12px] font-semibold text-muted mb-2">Trackers & default thresholds</h4>
               <ul className="rounded-2xl border border-line divide-y divide-line">
                 {view.trackers.map((t) => (
                   <li key={t.name} className="flex items-center justify-between gap-4 px-4 py-3">
@@ -448,7 +448,7 @@ function PlanLibrary({ plans, onAssign }: { plans?: CarePlan[]; onAssign: (planI
               <p className="text-[12px] text-muted mt-2">Thresholds can be personalised per patient from their monitoring view.</p>
             </div>
             <div>
-              <h4 className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Escalation pathway</h4>
+              <h4 className="text-[12px] font-semibold text-muted mb-2">Escalation pathway</h4>
               <div className="rounded-2xl bg-rose-50/60 border border-rose-100 p-4 text-sm text-ink/80 flex gap-3"><Siren className="size-4 text-rose-500 shrink-0 mt-0.5" />{view.escalation}</div>
             </div>
             <div className="rounded-2xl ai-border bg-ai-50/50 p-4">

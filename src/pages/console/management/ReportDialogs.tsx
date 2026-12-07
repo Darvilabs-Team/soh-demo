@@ -36,7 +36,7 @@ export function PreviewTable({ p }: { p: Preview }) {
   return (
     <div className="overflow-x-auto scroll-thin rounded-xl border border-line">
       <table className="w-full text-[13px]">
-        <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted bg-stone-50 border-b border-line">{p.columns.map((c, i) => <th key={c.key} className={cn('font-medium px-4 py-2.5 whitespace-nowrap', i > 0 && 'text-right')}>{c.label}</th>)}</tr></thead>
+        <thead><tr className="text-left text-[11.5px] text-muted bg-stone-50 border-b border-line">{p.columns.map((c, i) => <th key={c.key} className={cn('font-medium px-4 py-2.5 whitespace-nowrap', i > 0 && 'text-right')}>{c.label}</th>)}</tr></thead>
         <tbody className="divide-y divide-line">
           {p.rows.map((r, j) => <tr key={j}>{p.columns.map((c, i) => <td key={c.key} className={cn('px-4 py-2.5 whitespace-nowrap', i > 0 ? 'text-right tabular-nums' : 'font-medium')}>{fmtMeasure(r[c.key], c.kind)}</td>)}</tr>)}
         </tbody>

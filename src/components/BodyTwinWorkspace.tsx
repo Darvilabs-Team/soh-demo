@@ -268,7 +268,7 @@ export function BodyTwinWorkspace({
                     : 'border-line bg-stone-50/70 text-muted hover:text-ink hover:border-stone-300',
                 )}
               >
-                <span className={cn('size-2 rounded-full shrink-0', d.connected ? 'bg-emerald-500 animate-pulse' : 'bg-stone-300')} />
+                <span className={cn('size-2 rounded-full shrink-0', d.connected ? 'bg-emerald-500' : 'bg-stone-300')} />
                 <span className="truncate max-w-[130px]">{d.name}</span>
                 {d.connected && primaryMetric && (
                   <span className="text-[11px] font-semibold text-brand-700 tabular-nums hidden xl:inline">· {primaryMetric}</span>
@@ -433,7 +433,7 @@ export function BodyTwinWorkspace({
             ) : (
               <>
                 <div className="flex items-center gap-2">
-                  <span className="text-white/50 uppercase tracking-wider text-[10.5px] font-semibold">Systemic stress</span>
+                  <span className="text-white/50 text-[10.5px] font-semibold">Systemic stress</span>
                   <span className="font-display text-[20px] leading-none font-semibold tabular-nums">{computed.overallStress}</span>
                   <span className="text-white/60">/100</span>
                   <span className={cn(
@@ -446,7 +446,7 @@ export function BodyTwinWorkspace({
                 </div>
                 <div className="h-4 w-px bg-white/10 hidden sm:block" />
                 <div className="flex items-center gap-1.5 text-white/80">
-                  <HeartPulse className="size-3.5 text-rose-400 animate-pulse" />
+                  <HeartPulse className="size-3.5 text-rose-400" />
                   <span className="font-semibold tabular-nums">{computed.liveHr} bpm</span>
                   <span className="text-white/60 hidden md:inline">· live pulse</span>
                 </div>
@@ -624,7 +624,7 @@ export function BodyTwinWorkspace({
                     {/* Causal Evidence Chain */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Why {selectedOrgan.meta.name.split(' & ')[0]} is affected</span>
+                        <span className="text-[11.5px] font-semibold text-muted">Why {selectedOrgan.meta.name.split(' & ')[0]} is affected</span>
                         <AIBadge>Causal link</AIBadge>
                       </div>
                       {selectedOrgan.factors.length === 0 ? (
@@ -654,7 +654,7 @@ export function BodyTwinWorkspace({
                     {/* Connected organs for THIS organ */}
                     {computed.pathways.filter((pw) => pw.from === selectedOrgan.id || pw.to === selectedOrgan.id || pw.via === selectedOrgan.id).length > 0 && (
                       <div>
-                        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2 flex items-center gap-1.5">
+                        <div className="text-[11.5px] font-semibold text-muted mb-2 flex items-center gap-1.5">
                           <Link2 className="size-3.5 text-brand" /> Linked upstream / downstream organs
                         </div>
                         <div className="space-y-2">
@@ -733,7 +733,7 @@ export function BodyTwinWorkspace({
 
                     {/* Chronological Organ History Timeline */}
                     <div>
-                      <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-3">
+                      <div className="text-[11.5px] font-semibold text-muted mb-3">
                         Chronological organ history (EHR, labs, Rx & wearables)
                       </div>
                       <div className="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-px before:bg-line">
@@ -819,7 +819,7 @@ export function BodyTwinWorkspace({
               <div className="space-y-5 animate-fade-up">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Select an organ to isolate in 3D & view history</span>
+                    <span className="text-[11.5px] font-semibold text-muted">Select an organ to isolate in 3D & view history</span>
                     <span className="text-[11.5px] text-muted">{computed.activeSignals.length} active inputs</span>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-2.5">
@@ -849,7 +849,7 @@ export function BodyTwinWorkspace({
 
                 {computed.pathways.length > 0 && (
                   <div>
-                    <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2.5 flex items-center gap-1.5">
+                    <div className="text-[12px] font-semibold text-muted mb-2.5 flex items-center gap-1.5">
                       <Link2 className="size-3.5 text-brand" /> Active cross-organ pathways
                     </div>
                     <div className="space-y-2.5">
@@ -908,7 +908,7 @@ export function BodyTwinWorkspace({
                 />
 
                 <div className="pt-3 border-t border-line">
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2.5">Logged entries ({store.logs.length})</div>
+                  <div className="text-[12px] font-semibold text-muted mb-2.5">Logged entries ({store.logs.length})</div>
                   <div className="space-y-2">
                     {store.logs.map((l) => {
                       const dMeta = DOMAIN_META[l.logDomain ?? 'symptom']
@@ -998,7 +998,7 @@ export function BodyTwinWorkspace({
                 </div>
 
                 <div>
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Sample structured panels</div>
+                  <div className="text-[11.5px] font-semibold text-muted mb-2">Sample structured panels</div>
                   <div className="grid gap-2">
                     {SAMPLE_LAB_TEMPLATES.slice(1).map((tpl, idx) => (
                       <Button
@@ -1017,7 +1017,7 @@ export function BodyTwinWorkspace({
                 </div>
 
                 <div className="pt-3 border-t border-line space-y-3">
-                  <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Mapped lab reports ({store.labs.length})</div>
+                  <div className="text-[12px] font-semibold text-muted">Mapped lab reports ({store.labs.length})</div>
                   {store.labs.map((rep) => (
                     <div key={rep.id} className="rounded-2xl border border-line p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -1037,7 +1037,7 @@ export function BodyTwinWorkspace({
                               {b.flag !== 'normal' ? (
                                 <button
                                   onClick={() => handleSelectOrgan(b.organ)}
-                                  className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10.5px] font-semibold uppercase hover:bg-rose-100 cursor-pointer"
+                                  className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10.5px] font-semibold hover:bg-rose-100 cursor-pointer"
                                 >
                                   {b.flag} → {ORGANS[b.organ].name.split(' & ')[0]}
                                 </button>

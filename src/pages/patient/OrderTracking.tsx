@@ -76,7 +76,7 @@ function LabCard({ o, open, onToggle }: { o: LabOrder; open: boolean; onToggle: 
       {released && open && (
         <div className="px-5 pb-5 space-y-4 animate-fade-up">
           <div className="rounded-2xl border border-line p-4 bg-stone-50/50">
-            <div className="flex flex-wrap items-center gap-2"><span className="text-[12px] uppercase tracking-wider font-semibold text-ink/70">What this means</span><AIBadge>Plain-language summary</AIBadge><Badge tone="success" className="ml-auto"><Check className="size-3" /> Reviewed by {o.review?.by ?? o.orderedBy}</Badge></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="text-[12px] font-semibold text-ink/70">What this means</span><AIBadge>Plain-language summary</AIBadge><Badge tone="success" className="ml-auto"><Check className="size-3" /> Reviewed by {o.review?.by ?? o.orderedBy}</Badge></div>
             <p className="text-[14px] leading-relaxed mt-2">{o.report!.patientSummary}</p>
           </div>
           <div className="rounded-2xl border border-line divide-y divide-line">

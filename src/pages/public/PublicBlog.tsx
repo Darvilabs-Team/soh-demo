@@ -45,7 +45,7 @@ export default function PublicBlog() {
     <div className="min-h-full bg-canvas flex flex-col">
       <PublicHeader scope="tenant" />
 
-      <section className="bg-panel text-white grain border-b border-white/10">
+      <section className="bg-panel text-white border-b border-white/10">
         <div className="max-w-[1280px] mx-auto px-4 md:px-6 py-8 md:py-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">

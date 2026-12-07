@@ -65,10 +65,10 @@ export default function PlatformHome() {
 
       {/* Reliability hero */}
       {!f || !ag ? <Skeleton className="h-[232px] rounded-3xl mb-6" /> : (
-        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 grain animate-fade-up">
+        <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-6 md:p-7 mb-6 animate-fade-up">
           <div className="relative grid lg:grid-cols-[1.25fr_1fr] gap-6">
             <div className="min-w-0">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-white/50">Platform availability · 30 days</div>
+              <div className="text-[12px] font-semibold text-white/50">Platform availability · 30 days</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-display text-5xl font-semibold tabular-nums">{f.uptime30.toFixed(3)}%</span>
                 <span className="text-white/60 text-sm tabular-nums">90 d {f.uptime90.toFixed(3)}% · SLO {f.sloTarget}%</span>

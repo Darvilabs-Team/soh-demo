@@ -367,7 +367,7 @@ export default function PublicDoctors() {
       <PublicHeader scope={scope} onScopeChange={setScope} />
 
       {/* Hero banner */}
-      <section className="bg-panel text-white grain border-b border-white/10">
+      <section className="bg-panel text-white border-b border-white/10">
         <div className="max-w-[1280px] mx-auto px-4 md:px-6 py-8 md:py-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
@@ -584,8 +584,7 @@ export default function PublicDoctors() {
       <footer className="border-t border-line bg-surface mt-12">
         <div className="max-w-[1280px] mx-auto px-4 md:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-muted">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-600" />
-            <span>Powered by <b className="text-ink">Second Option Health</b> · Verified medical council credentials · HIPAA & NHID compliant</span>
+            <span>Powered by <b className="text-ink">Second Option Health</b></span>
           </div>
           <div className="flex items-center gap-4">
             <Link to="/blog" className="hover:text-ink">Health library</Link>
@@ -837,7 +836,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">{label}</div>
+      <div className="text-[12px] font-semibold text-muted mb-2">{label}</div>
       {children}
     </div>
   )

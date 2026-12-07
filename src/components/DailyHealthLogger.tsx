@@ -465,7 +465,7 @@ export function HealthLogComposer({
           </div>
 
           <div>
-            <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Quick meals (with sodium & metabolic tags)</div>
+            <div className="text-[11.5px] font-semibold text-muted mb-1.5">Quick meals (with sodium & metabolic tags)</div>
             <div className="grid sm:grid-cols-2 gap-2">
               {FOOD_PRESETS.slice(0, compact ? 4 : 6).map((f) => {
                 const on = selectedFoodId === f.id && !customFood
@@ -572,7 +572,7 @@ export function HealthLogComposer({
           </div>
 
           <div>
-            <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Triggers or recovery habits</div>
+            <div className="text-[11.5px] font-semibold text-muted mb-1.5">Triggers or recovery habits</div>
             <div className="flex flex-wrap gap-1.5">
               {STRESS_TRIGGERS.map((tr) => {
                 const on = triggers.includes(tr)

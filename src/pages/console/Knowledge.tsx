@@ -148,7 +148,7 @@ export default function Knowledge() {
           <div ref={scroller} className="flex-1 overflow-y-auto scroll-thin">
             {!msgs.length ? (
               <div className="h-full flex flex-col items-center justify-center px-6 py-10 text-center">
-                <span className="size-14 rounded-2xl ai-gradient grid place-items-center text-white shadow-lg shadow-ai/30"><Sparkles className="size-7" /></span>
+                <span className="size-14 rounded-2xl ai-fill grid place-items-center text-white"><Sparkles className="size-7" /></span>
                 <h2 className="font-display text-[28px] font-semibold mt-5">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, {user.name.replace(/^Dr\.\s*/, '').split(' ')[0]}</h2>
                 <p className="text-muted text-[15px] mt-1.5 max-w-md">Searching {sources.data?.length ?? 9} approved documents{collection ? ` in ${collection}` : ''}. Answers cite the exact section and page.</p>
                 <div className="grid sm:grid-cols-2 gap-3 mt-8 w-full max-w-2xl">
@@ -196,7 +196,7 @@ export default function Knowledge() {
                     <Layers className="size-3.5" />{collection ?? 'All collections'}
                   </span>
                 </div>
-                <button type="submit" disabled={!input.trim() || busy} aria-label="Send" className="absolute right-2.5 bottom-2.5 size-8 rounded-xl ai-gradient text-white grid place-items-center disabled:opacity-35 transition cursor-pointer disabled:cursor-default">
+                <button type="submit" disabled={!input.trim() || busy} aria-label="Send" className="absolute right-2.5 bottom-2.5 size-8 rounded-xl ai-fill text-white grid place-items-center disabled:opacity-35 transition cursor-pointer disabled:cursor-default">
                   {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
                 </button>
               </form>
@@ -241,7 +241,7 @@ function SourceRow({ s, progress, onOpen }: { s: KnowledgeSource; progress?: num
 function AssistantMessage({ m, onCite, onCopy, onInsert, onFeedback, onRetry }: { m: Msg; onCite: (s: Source) => void; onCopy: () => void; onInsert: () => void; onFeedback: (f: 'up' | 'down') => void; onRetry: () => void }) {
   return (
     <div className="flex gap-3.5 animate-fade-up">
-      <span className="size-8 rounded-xl ai-gradient grid place-items-center text-white shrink-0"><Sparkles className="size-4" /></span>
+      <span className="size-8 rounded-xl ai-fill grid place-items-center text-white shrink-0"><Sparkles className="size-4" /></span>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-2"><span className="text-[13px] font-semibold">Knowledge assistant</span><AIBadge /></div>
         {m.pending ? (
@@ -258,7 +258,7 @@ function AssistantMessage({ m, onCite, onCopy, onInsert, onFeedback, onRetry }: 
             </p>
             {!m.streaming && m.sources && (
               <div className="mt-4 animate-fade-up">
-                <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Sources</div>
+                <div className="text-[11.5px] font-semibold text-muted mb-2">Sources</div>
                 <div className="flex flex-wrap gap-2">
                   {m.sources.map((s, i) => (
                     <button key={i} onClick={() => onCite(s)} className="group inline-flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-xl border border-line bg-surface hover:border-ai-100 hover:bg-ai-50/50 transition cursor-pointer text-left max-w-full">
@@ -308,7 +308,7 @@ function CitationDrawer({ src: live, onClose, onInsert }: { src: Source | null; 
         <Badge><BookOpenText className="size-3" /> Page {src.page}</Badge>
       </div>
       <div className="rounded-2xl border border-line bg-surface shadow-card p-6 sm:p-8">
-        <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted mb-5 pb-3 border-b border-line">
+        <div className="flex items-center justify-between text-[11px] text-muted mb-5 pb-3 border-b border-line">
           <span>{src.title}</span><span className="tabular-nums">p. {src.page}</span>
         </div>
         <p className="font-display text-[16px] leading-[1.85] text-ink/75" style={{ fontVariationSettings: '"SOFT" 0, "opsz" 14' }}>
@@ -350,7 +350,7 @@ function UploadModal({ open, onClose, onUpload, defaultCollection }: { open: boo
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => { if (open) { setFile(null); setColl(defaultCollection) } }, [open, defaultCollection])
   return (
-    <Modal open={open} onClose={onClose} title="Add to knowledge base" subtitle="PDF, DOCX or HTML. Documents are chunked, embedded and searchable within a minute."
+    <Modal open={open} onClose={onClose} title="Add to knowledge base" subtitle="PDF, DOCX or HTML. Documents become searchable within a minute."
       footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button disabled={!file} icon={<Upload className="size-4" />} onClick={() => file && onUpload(file.name, coll)}>Upload & index</Button></>}>
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true) }}

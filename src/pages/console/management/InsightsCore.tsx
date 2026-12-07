@@ -117,7 +117,7 @@ export function FinanceTab({ f }: { f: Filters }) {
                 </button>
               ))}
             </div>
-            <div className="hidden sm:grid grid-cols-[1fr_90px_70px_70px] gap-x-3 text-[11px] uppercase tracking-wide text-muted pt-1 border-t border-line"><span /><span className="text-right">Net</span><span className="text-right">NCR</span><span className="text-right">AR days</span></div>
+            <div className="hidden sm:grid grid-cols-[1fr_90px_70px_70px] gap-x-3 text-[11px] text-muted pt-1 border-t border-line"><span /><span className="text-right">Net</span><span className="text-right">NCR</span><span className="text-right">AR days</span></div>
           </div>
         </SectionCard>
         <SectionCard title="Budget vs actual" subtitle={`FY 2083/84 to date · ${crore(ytdA)} vs ${crore(ytdB)} (${ytdA >= ytdB ? '+' : '−'}${Math.abs(((ytdA - ytdB) / ytdB) * 100).toFixed(1)}%)`} icon={<Receipt />}>

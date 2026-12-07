@@ -51,7 +51,7 @@ function FamilyOverview({ members, active, onView, provMap }: { members: Member[
       <PortalHero className="p-6 md:p-8 animate-fade-up">
         <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-200 flex items-center gap-2"><Users className="size-4" /> Family care hub</div>
+            <div className="text-[12px] font-semibold text-brand-200 flex items-center gap-2"><Users className="size-4" /> Family care hub</div>
             <h1 className="font-display text-[30px] sm:text-[34px] md:text-[44px] leading-[1.06] font-semibold mt-3 text-balance break-words">{greeting()}, Kamala</h1>
             <p className="text-white/70 mt-3 max-w-xl text-[15px]">
               You're caring for {members.length - 1} family members. {loading ? 'Gathering today’s updates…' : alerts > 0 ? `${alerts} item${alerts > 1 ? 's' : ''} need${alerts > 1 ? '' : 's'} your attention today.` : 'Everyone is on track today.'}
@@ -81,7 +81,7 @@ function FamilyOverview({ members, active, onView, provMap }: { members: Member[
                   </div>
 
                   <div className="mt-4 rounded-xl bg-stone-50 border border-line/70 p-3">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Next appointment</div>
+                    <div className="text-[11px] font-semibold text-muted">Next appointment</div>
                     {r.next ? (
                       <div className="mt-1.5 text-[13px]">
                         <div className="font-medium flex items-center gap-1.5">{r.next.mode === 'video' ? <Video className="size-3.5 text-brand" /> : <MapPin className="size-3.5 text-brand" />}{fmtDay(r.next.start)} · {fmtTime(r.next.start)}</div>
@@ -338,7 +338,7 @@ function HeroAppt({ next, provider, loading, onJoin, onBook, onAll }: { next?: A
   const joinable = canJoin(next)
   return (
     <div>
-      <div className="flex items-center justify-between text-[12px] font-semibold uppercase tracking-wider text-white/55">
+      <div className="flex items-center justify-between text-[12px] font-semibold text-white/55">
         <span>Next appointment</span>
         <div className="flex items-center gap-3 normal-case tracking-normal font-medium">
           <button onClick={onBook} className="text-white/75 hover:text-white inline-flex items-center gap-1 cursor-pointer">+ Book visit</button>
@@ -383,7 +383,7 @@ function NextVisitCard({ next, provider, loading, member }: { next?: Appointment
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <div className="size-12 rounded-2xl bg-brand-50 text-brand grid place-items-center shrink-0">{next.mode === 'video' ? <Video className="size-5" /> : <MapPin className="size-5" />}</div>
             <div className="min-w-0">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">{possessive(member)} next appointment</div>
+              <div className="text-[12px] font-semibold text-muted">{possessive(member)} next appointment</div>
               <div className="font-semibold mt-0.5">{provider?.name} · {fmtDay(next.start)}, {fmtTime(next.start)}</div>
               <div className="text-[13px] text-muted truncate">{next.reason} · {next.mode === 'video' ? 'Video visit' : provider?.location}</div>
             </div>
@@ -620,7 +620,7 @@ function VitalCard({ v }: { v: VitalTile }) {
     <div className={cn('rounded-xl border p-3.5 relative overflow-hidden', v.status === 'alert' ? 'border-rose-200 bg-rose-50/40' : 'border-line bg-surface')}>
       <div className="flex items-center justify-between">
         <span className="text-[12px] text-muted font-medium truncate">{v.label}</span>
-        {v.status === 'alert' && <span className="size-2 rounded-full bg-rose-500 animate-pulse" />}
+        {v.status === 'alert' && <span className="size-2 rounded-full bg-rose-500" />}
       </div>
       <div className="mt-1 flex items-baseline gap-1">
         <span className="text-[22px] font-semibold tabular-nums tracking-tight">{v.value.toLocaleString('en-IN')}</span>
@@ -753,7 +753,7 @@ function MembershipCard({ member }: { member: Member }) {
     <div className="animate-fade-up">
       <button onClick={() => nav('/portal/membership')} className="w-full text-left relative overflow-hidden rounded-xl p-5 text-white border border-white/10 shadow-card flex flex-col gap-5 cursor-pointer hover:brightness-105 transition" style={{ background: colors[meta.plan] ?? colors['Family Care'] }}>
         <div className="relative flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-white/60">Care membership</span>
+          <span className="text-[11px] font-medium text-white/60">Care membership</span>
           <PhaseBadge />
         </div>
         <div>

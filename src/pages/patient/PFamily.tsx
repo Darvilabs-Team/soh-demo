@@ -87,7 +87,7 @@ function ManagerHero({ rows, current, onSwitch }: { rows: Row[]; current: Member
     <PortalHero className="p-6 md:p-8 animate-fade-up">
       <div className="relative grid lg:grid-cols-[1fr_auto] gap-6 items-center">
         <div>
-          <div className="text-[12px] uppercase tracking-[0.14em] text-white/55 font-semibold">Today for your family</div>
+          <div className="text-[12px] text-white/55 font-semibold">Today for your family</div>
           <h2 className="font-display text-[28px] md:text-[34px] leading-tight mt-2">Namaste Kamala — {alerts ? `${alerts} things need your attention` : 'everyone is on track'}</h2>
           <div className="mt-4 grid sm:grid-cols-2 gap-2.5 max-w-2xl">
             <div className="rounded-2xl bg-white/8 ring-1 ring-white/10 p-3.5 flex gap-3"><HeartPulse className="size-5 text-rose-300 shrink-0" /><div className="text-[13.5px]"><b>Rajesh’s weight is up 2 kg.</b> <span className="text-white/65">Dr. Sharma adjusted his water tablet.</span></div></div>
@@ -150,7 +150,7 @@ function PlanCard() {
   return (
     <Card className="overflow-hidden animate-fade-up">
       <div className="p-5 text-white relative" style={{ background: 'linear-gradient(135deg, var(--brand), #0b5cad)' }}>
-        <div className="flex items-center justify-between"><span className="text-[12px] uppercase tracking-[0.14em] text-white/70 font-semibold">Family membership</span><Badge tone="success" dot>Active</Badge></div>
+        <div className="flex items-center justify-between"><span className="text-[12px] text-white/70 font-semibold">Family membership</span></div>
         <div className="font-display text-[26px] mt-2">{p.name}</div>
         <div className="text-[13px] text-white/75">{p.used} of {p.seats} seats used · renews {fmtDate(p.renews)}</div>
       </div>

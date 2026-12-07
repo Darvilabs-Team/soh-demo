@@ -91,7 +91,7 @@ export function ReportBuilder({ onSaved }: { onSaved: (d: ReportDef) => void }) 
         <div className="px-5 pb-5">
           <div className="overflow-x-auto scroll-thin rounded-xl border border-line">
             <table className="w-full text-[13px]">
-              <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted bg-stone-50 border-b border-line"><th className="font-medium px-4 py-2.5">{prev.dim.label}</th>{prev.measures.map((m) => <th key={m.key} className="font-medium px-4 py-2.5 text-right whitespace-nowrap">{m.label}</th>)}</tr></thead>
+              <thead><tr className="text-left text-[11.5px] text-muted bg-stone-50 border-b border-line"><th className="font-medium px-4 py-2.5">{prev.dim.label}</th>{prev.measures.map((m) => <th key={m.key} className="font-medium px-4 py-2.5 text-right whitespace-nowrap">{m.label}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">{prev.rows.map((r) => <tr key={String(r.dim)}><td className="px-4 py-2 font-medium whitespace-nowrap">{r.dim}</td>{prev.measures.map((m) => <td key={m.key} className="px-4 py-2 text-right tabular-nums whitespace-nowrap">{fmtMeasure(r[m.key], m.kind)}</td>)}</tr>)}</tbody>
               <tfoot><tr className="border-t-2 border-line bg-stone-50/70 font-semibold"><td className="px-4 py-2">Total</td>{prev.measures.map((m, i) => <td key={m.key} className="px-4 py-2 text-right tabular-nums whitespace-nowrap">{fmtMeasure(Math.round(totals[i] * 10) / 10, m.kind)}</td>)}</tr></tfoot>
             </table>

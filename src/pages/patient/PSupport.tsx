@@ -143,7 +143,7 @@ function Referrals() {
                   {r.steps.map((s, i) => (
                     <li key={s.label} className="flex gap-3 pb-4 last:pb-0 relative">
                       {i < r.steps.length - 1 && <span className={cn('absolute left-[11px] top-6 bottom-0 w-0.5', s.done ? 'bg-brand' : 'bg-stone-200')} />}
-                      <span className={cn('relative z-10 size-6 rounded-full grid place-items-center shrink-0', s.done ? 'bg-brand text-white' : i === cur ? 'bg-surface border-2 border-brand animate-pulse-ring' : 'bg-surface border-2 border-stone-200')}>{s.done ? <Check className="size-3.5" /> : i === cur ? <span className="size-2 rounded-full bg-brand" /> : null}</span>
+                      <span className={cn('relative z-10 size-6 rounded-full grid place-items-center shrink-0', s.done ? 'bg-brand text-white' : i === cur ? 'bg-surface border-2 border-brand' : 'bg-surface border-2 border-stone-200')}>{s.done ? <Check className="size-3.5" /> : i === cur ? <span className="size-2 rounded-full bg-brand" /> : null}</span>
                       <div className="pt-0.5"><div className={cn('text-[13.5px]', s.done ? 'font-medium' : i === cur ? 'font-semibold text-brand-700' : 'text-muted')}>{s.label}</div>{s.at ? <div className="text-[11.5px] text-muted">{fmtDate(s.at)}</div> : i === cur ? <div className="text-[11.5px] text-muted flex items-center gap-1"><Clock className="size-3" /> Next step</div> : null}</div>
                     </li>
                   ))}

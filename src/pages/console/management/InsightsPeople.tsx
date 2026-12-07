@@ -141,7 +141,7 @@ export function WorkforceTab({ f }: { f: Filters }) {
   const roiX = d.roi.annualValue / d.roi.annualLicence
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-5 sm:p-6 grain animate-fade-up">
+      <div className="relative overflow-hidden rounded-3xl bg-panel text-white p-5 sm:p-6 animate-fade-up">
         <div className="relative grid lg:grid-cols-[1.2fr_2fr] gap-6 items-center">
           <div>
             <div className="flex items-center gap-2"><AIBadge className="bg-white/10 text-violet-200 ring-white/15">AI Scribe return on investment</AIBadge></div>

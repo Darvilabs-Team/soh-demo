@@ -216,7 +216,7 @@ function DateBlock({ iso, dim }: { iso: string; dim?: boolean }) {
   const d = new Date(iso)
   return (
     <div className={cn('w-16 shrink-0 rounded-2xl text-center py-2.5 border', dim ? 'bg-stone-50 border-line text-muted' : isToday(iso) ? 'bg-brand text-white border-brand' : 'bg-brand-50 border-brand-100 text-brand-700')}>
-      <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">{d.toLocaleDateString('en-GB', { month: 'short' })}</div>
+      <div className="text-[11px] font-semibold opacity-80">{d.toLocaleDateString('en-GB', { month: 'short' })}</div>
       <div className="font-display text-[26px] font-semibold leading-none mt-0.5">{d.getDate()}</div>
       <div className="text-[11px] font-medium opacity-80 mt-0.5">{d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
     </div>
@@ -394,7 +394,7 @@ function DocModal({ open, a, p, kind, pid, onClose }: { open: boolean; a: Appoin
           <div className="flex items-center gap-2"><Badge tone="success" dot>Signed by clinician</Badge><span className="text-[12.5px] text-muted">{a.reason}</span></div>
           {note?.soap ? (
             [['What you told us', note.soap.S], ['What we found', note.soap.O], ['Our assessment', note.soap.A], ['Your plan', note.soap.P]].map(([h, t]) => (
-              <div key={h} className="rounded-xl border border-line p-4"><div className="text-[12px] font-semibold uppercase tracking-wider text-brand">{h}</div><p className="text-[14px] mt-1.5 leading-relaxed text-ink/85">{t}</p></div>
+              <div key={h} className="rounded-xl border border-line p-4"><div className="text-[12px] font-semibold text-brand">{h}</div><p className="text-[14px] mt-1.5 leading-relaxed text-ink/85">{t}</p></div>
             ))
           ) : <p className="text-sm text-muted">Summary is being finalised by your clinician.</p>}
         </div>

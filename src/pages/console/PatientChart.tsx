@@ -259,7 +259,7 @@ function Overview({ p, r, rxs, upcoming, onTab }: { p: Patient; r: Records; rxs:
               <Card key={k} className={cn('p-4', out && 'ring-1 ring-rose-200')}>
                 <div className="flex items-center justify-between">
                   <span className="text-[12.5px] text-muted flex items-center gap-1.5 [&>svg]:size-3.5">{VITAL_ICONS[k]}{t.label}</span>
-                  {out && <span className="size-2 rounded-full bg-rose-500 animate-pulse" title="Out of range" />}
+                  {out && <span className="size-2 rounded-full bg-rose-500" title="Out of range" />}
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-1.5">
                   <span className="text-[22px] font-semibold tabular-nums tracking-tight">{k === 'steps' ? last.toLocaleString('en-IN') : last}</span>
@@ -304,7 +304,7 @@ function Overview({ p, r, rxs, upcoming, onTab }: { p: Patient; r: Records; rxs:
           <div className="px-5 pb-5 space-y-2">
             {upcoming.slice(0, 4).map((a) => (
               <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl border border-line">
-                <div className="w-12 text-center shrink-0"><div className="text-[10.5px] uppercase font-semibold text-brand">{fmtDay(a.start).split(' ')[0]}</div><div className="text-[13px] font-semibold tabular-nums">{fmtTime(a.start)}</div></div>
+                <div className="w-12 text-center shrink-0"><div className="text-[10.5px] font-semibold text-brand">{fmtDay(a.start).split(' ')[0]}</div><div className="text-[13px] font-semibold tabular-nums">{fmtTime(a.start)}</div></div>
                 <div className="min-w-0 flex-1"><div className="text-[13px] font-medium truncate">{a.reason}</div><div className="text-[12px] text-muted truncate">{provName(a.providerId)}</div></div>
                 {a.mode === 'video' ? <Video className="size-4 text-ai" /> : <Stethoscope className="size-4 text-brand" />}
               </div>
@@ -347,7 +347,7 @@ function AISummary({ p }: { p: Patient }) {
     <Card className="ai-border overflow-hidden">
       <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="size-8 rounded-lg ai-gradient text-white grid place-items-center"><Sparkles className="size-4" /></span>
+          <span className="size-8 rounded-lg ai-fill text-white grid place-items-center"><Sparkles className="size-4" /></span>
           <div><h3 className="font-semibold text-[15px]">Patient summary</h3><p className="text-[12.5px] text-muted">{loading ? 'Reading chart, RPM data and labs…' : `Synthesised from ${s?.sources} sources · just now`}</p></div>
         </div>
         <div className="flex items-center gap-2"><AIBadge />{!loading && s && <Confidence value={s.confidence} />}</div>
@@ -414,7 +414,7 @@ function Encounters({ notes, onNew }: { notes: Note[]; onNew: () => void }) {
                   <div className="mt-3 grid md:grid-cols-2 gap-3 animate-fade-up">
                     {(['S', 'O', 'A', 'P'] as const).map((k) => (
                       <div key={k} className="rounded-xl border border-line p-3.5 bg-stone-50/40">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-brand mb-1">{{ S: 'Subjective', O: 'Objective', A: 'Assessment', P: 'Plan' }[k]}</div>
+                        <div className="text-[11px] font-semibold text-brand mb-1">{{ S: 'Subjective', O: 'Objective', A: 'Assessment', P: 'Plan' }[k]}</div>
                         <p className="text-[13px] leading-relaxed whitespace-pre-line">{soap[k]}</p>
                       </div>
                     ))}
@@ -738,7 +738,7 @@ function Documents({ docs, onAdd }: { docs: Doc[]; onAdd: (d: Doc) => void }) {
           {uploading && <div className="flex items-center gap-3 px-5 py-3.5 bg-ai-50/40"><Loader2 className="size-5 text-ai animate-spin" /><div className="flex-1"><div className="text-[13.5px] font-medium">{uploading}</div><div className="text-[12px] text-ai">Uploading & extracting with AI…</div></div></div>}
           {docs.map((d) => (
             <button key={d.id} onClick={() => setOpen(d)} className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-stone-50/70 text-left cursor-pointer">
-              <span className="size-10 rounded-xl bg-stone-100 grid place-items-center text-[10px] font-bold uppercase text-muted">{d.name.split('.').pop()}</span>
+              <span className="size-10 rounded-xl bg-stone-100 grid place-items-center text-[10px] font-bold text-muted">{d.name.split('.').pop()}</span>
               <div className="flex-1 min-w-0">
                 <div className="text-[13.5px] font-medium truncate">{d.name}</div>
                 <div className="text-[12px] text-muted">{fmtDate(d.date)} · {d.size} · {d.source}</div>
@@ -765,7 +765,7 @@ function Documents({ docs, onAdd }: { docs: Doc[]; onAdd: (d: Doc) => void }) {
               <span className="absolute bottom-2 right-3 text-[11px] text-muted">Page 1 of 2</span>
             </div>
             <div>
-              <div className="flex items-center justify-between mb-2"><span className="text-[12px] font-semibold uppercase tracking-wider text-muted">Extracted values</span><AIBadge>Document AI</AIBadge></div>
+              <div className="flex items-center justify-between mb-2"><span className="text-[12px] font-semibold text-muted">Extracted values</span><AIBadge>Document AI</AIBadge></div>
               <div className="rounded-2xl border border-line divide-y divide-line">
                 {extracts.map((x) => (
                   <div key={x.field} className="flex items-center gap-3 px-4 py-3">
@@ -797,7 +797,7 @@ function Monitoring({ p, onEnroll }: { p: Patient; onEnroll: () => Promise<void>
   return (
     <div className="grid lg:grid-cols-3 gap-5">
       <Card className="lg:col-span-2 overflow-hidden">
-        <div className="p-5 bg-panel text-white grain relative">
+        <div className="p-5 bg-panel text-white relative">
           <div className="flex flex-wrap items-center gap-2"><HeartPulse className="size-5" /><span className="font-semibold">{rpmFor(p.id).plan}</span><Badge tone="dark" className="!bg-white/10 !ring-white/15">Enrolled {fmtDate(rpmFor(p.id).enrolled)}</Badge></div>
           <div className="mt-2 text-[13px] text-white/60">Devices: {rpmFor(p.id).devices.join(' · ')}</div>
           <div className="mt-4 grid grid-cols-3 gap-3">
@@ -1110,7 +1110,7 @@ function BookModal({ open, onClose, p, onBooked }: { open: boolean; onClose: () 
           <Field label="Mode"><Segmented value={mode} onChange={setMode} options={pr.modes.map((m) => ({ id: m, label: m === 'in-person' ? 'In-person' : m === 'video' ? 'Video' : 'Text' }))} /></Field>
         </div>
         <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
-          {days.map((d, i) => <button key={i} onClick={() => { setDay(i); setSlot(null) }} className={cn('shrink-0 w-14 py-2 rounded-xl border text-center cursor-pointer', day === i ? 'bg-brand text-white border-brand' : 'border-line hover:bg-stone-50')}><div className="text-[10.5px] uppercase font-semibold opacity-75">{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div><div className="font-semibold tabular-nums">{d.getDate()}</div></button>)}
+          {days.map((d, i) => <button key={i} onClick={() => { setDay(i); setSlot(null) }} className={cn('shrink-0 w-14 py-2 rounded-xl border text-center cursor-pointer', day === i ? 'bg-brand text-white border-brand' : 'border-line hover:bg-stone-50')}><div className="text-[10.5px] font-semibold opacity-75">{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div><div className="font-semibold tabular-nums">{d.getDate()}</div></button>)}
         </div>
         <div className="grid grid-cols-4 gap-2">
           {slots.loading ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-9 rounded-xl" />) : (slots.data ?? []).map((s) => (

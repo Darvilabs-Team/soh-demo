@@ -156,7 +156,7 @@ function Prefs() {
         <CardHeader title="Notification preferences" subtitle="Pick how you hear about each kind of update" icon={<Bell />} />
         <div className="overflow-x-auto scroll-thin">
           <table className="w-full text-sm min-w-[560px]">
-            <thead><tr className="text-[12px] uppercase tracking-wide text-muted border-y border-line bg-stone-50/60"><th className="text-left font-medium px-5 py-3">Category</th>{CHANNELS.map((c) => <th key={c} className="font-medium px-3 py-3 text-center">{c}</th>)}</tr></thead>
+            <thead><tr className="text-[12px] text-muted border-y border-line bg-stone-50/60"><th className="text-left font-medium px-5 py-3">Category</th>{CHANNELS.map((c) => <th key={c} className="font-medium px-3 py-3 text-center">{c}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {CATS.map((c) => (
                 <tr key={c}>
@@ -215,7 +215,7 @@ function Privacy({ proxy }: { proxy: string | null }) {
             <Button variant="secondary" className="flex-1" loading={exporting} icon={<Download className="size-4" />} onClick={() => exp()}>Download my data</Button>
             <Button variant="ghost" className="flex-1 text-rose-600 hover:bg-rose-50 hover:text-rose-700" icon={<Trash2 className="size-4" />} onClick={() => setDel(true)}>Request account deletion</Button>
           </div>
-          <p className="text-[12px] text-muted mt-3">Exports include records, readings, messages and invoices in FHIR R4 + PDF. Clinical records are retained as required by law even after deletion.</p>
+          <p className="text-[12px] text-muted mt-3">Exports include your records, readings, messages and invoices as PDF, plus a file other hospitals can import. Clinical records are retained as required by law even after deletion.</p>
         </Card>
       </div>
       <Modal open={!!view} onClose={() => setView(null)} size="lg" title={view?.name} subtitle={view ? `${view.version} · eSigned ${fmtDate(view.signed)}` : ''} footer={<><Button variant="secondary" icon={<Download className="size-4" />} onClick={() => toast.success('Signed PDF downloaded')}>Download PDF</Button><Button onClick={() => setView(null)}>Close</Button></>}>
@@ -228,7 +228,7 @@ function Privacy({ proxy }: { proxy: string | null }) {
             </div>
             <div className="rounded-2xl border border-line p-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex-1">
-                <div className="text-[12px] text-muted uppercase tracking-wider">eSignature</div>
+                <div className="text-[12px] text-muted">eSignature</div>
                 <svg viewBox="0 0 260 60" className="h-14 w-60 mt-1 text-ink"><path d="M8 42 C 20 10, 32 10, 30 38 S 48 50, 58 26 C 64 14, 70 44, 82 34 C 92 26, 96 18, 104 36 C 110 48, 122 22, 134 30 S 152 44, 166 28 C 176 18, 186 40, 198 32 C 212 24, 228 30, 250 22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
                 <div className="text-[13px] font-medium">Rajesh Kumar Shrestha</div>
               </div>
@@ -363,7 +363,7 @@ function HealthId() {
       <Card className="p-6 animate-fade-up">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[12px] uppercase tracking-[0.14em] text-muted font-semibold">National Health ID</div>
+            <div className="text-[12px] text-muted font-semibold">National Health ID</div>
             <div className="font-display text-[30px] tabular-nums mt-1">{me.nhid}</div>
             <div className="mt-2">{linked ? <Badge tone="success" dot>Linked & verified</Badge> : <Badge tone="warning">Unlinked</Badge>}</div>
           </div>

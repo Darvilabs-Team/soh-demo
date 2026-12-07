@@ -81,7 +81,7 @@ export function Section({ title, children, action }: { title: ReactNode; childre
   return (
     <section className="mt-6 first:mt-0">
       <div className="flex items-center justify-between gap-3 mb-2.5">
-        <h3 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{title}</h3>
+        <h3 className="text-[12px] font-semibold text-muted">{title}</h3>
         {action}
       </div>
       {children}

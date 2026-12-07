@@ -151,7 +151,7 @@ function Facts({ ev }: { ev: LogEvent }) {
   }
   return (
     <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-3 rounded-xl border border-line p-4">
-      {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11px] uppercase tracking-wider text-muted font-semibold">{k}</dt><dd className="text-[13px] mt-0.5 break-words">{v}</dd></div>)}
+      {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[11px] text-muted font-semibold">{k}</dt><dd className="text-[13px] mt-0.5 break-words">{v}</dd></div>)}
     </dl>
   )
 }
@@ -175,7 +175,7 @@ function PayloadView({ p, revealed, hl7View, setHl7View }: { p: Payload; reveale
     <div className="space-y-3">
       <div className="rounded-xl border border-line overflow-hidden">
         <div className="flex items-center justify-between px-3.5 py-2 bg-stone-50/70 border-b border-line">
-          <span className="text-[11.5px] uppercase tracking-wider text-muted font-semibold">Headers</span>
+          <span className="text-[11.5px] text-muted font-semibold">Headers</span>
           <CopyBtn text={p.headers.map(([k, v]) => `${k}: ${unwrapPhi(v, revealed)}`).join('\n')} what="Headers copied" />
         </div>
         <div className="overflow-x-auto scroll-thin">
@@ -188,7 +188,7 @@ function PayloadView({ p, revealed, hl7View, setHl7View }: { p: Payload; reveale
       </div>
       <div className="rounded-xl overflow-hidden bg-panel">
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 border-b border-white/10">
-          <span className="text-[11.5px] uppercase tracking-wider text-white/50 font-semibold">{isHl7 ? 'HL7 v2 message' : p.kind === 'json' ? 'Body · JSON' : 'Body'}</span>
+          <span className="text-[11.5px] text-white/50 font-semibold">{isHl7 ? 'HL7 v2 message' : p.kind === 'json' ? 'Body · JSON' : 'Body'}</span>
           <div className="flex items-center gap-1">
             {isHl7 && <div className="inline-flex p-0.5 rounded-lg bg-white/10">{(['parsed', 'raw'] as const).map((v) => <button key={v} type="button" onClick={() => setHl7View(v)} className={cn('h-6 px-2.5 rounded-md text-[11.5px] font-medium cursor-pointer capitalize', hl7View === v ? 'bg-white text-panel' : 'text-white/60 hover:text-white')}>{v === 'parsed' ? 'Segments' : 'Raw'}</button>)}</div>}
             <CopyBtn text={copyText} what={revealed ? 'Body copied (PHI included — handle per policy)' : 'Body copied with PHI masked'} className="text-white/60 hover:text-white hover:bg-white/10" />

@@ -236,7 +236,7 @@ export default function Schedule() {
                     key: d.toISOString(),
                     header: (
                       <button onClick={() => { setDate(d); setView('day') }} className="w-full text-left cursor-pointer">
-                        <div className={cn('text-[11.5px] uppercase tracking-wider font-semibold', sameDay(d, now) ? 'text-brand' : 'text-muted')}>{d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
+                        <div className={cn('text-[11.5px] font-semibold', sameDay(d, now) ? 'text-brand' : 'text-muted')}>{d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
                         <div className="flex items-center gap-2"><span className={cn('text-lg font-semibold tabular-nums', sameDay(d, now) && 'text-brand')}>{d.getDate()}</span><span className="text-[12px] text-muted">{list.filter((a) => a.status !== 'cancelled').length} appts</span></div>
                       </button>
                     ),
@@ -315,7 +315,7 @@ function Legend() {
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3 text-[12px] text-muted">
       {(Object.keys(MODE_META) as Mode[]).map((m) => <span key={m} className="inline-flex items-center gap-1.5"><span className={cn('size-2.5 rounded-sm', MODE_META[m].dot)} /> {MODE_META[m].label}</span>)}
-      <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500 animate-pulse" /> Waiting</span>
+      <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-amber-500" /> Waiting</span>
       <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-500" /> Checked in</span>
       <span className="inline-flex items-center gap-1.5"><span className="h-0.5 w-4 bg-rose-500 rounded" /> Now</span>
       <span className="inline-flex items-center gap-1.5"><Gift className="size-3.5" /> Free</span>
@@ -390,7 +390,7 @@ function ApptBlock({ a, patient, noShow, compact, onClick }: { a: Appointment; p
           {meta.icon}<span className="tabular-nums">{fmtTime(a.start)}</span>{!compact && <span className="truncate">· {a.reason}</span>}
         </div>
       )}
-      {noShow && <span className="absolute top-1 right-1 text-[9.5px] font-bold uppercase tracking-wide bg-rose-100 text-rose-700 rounded px-1">No-show</span>}
+      {noShow && <span className="absolute top-1 right-1 text-[9.5px] font-bold bg-rose-100 text-rose-700 rounded px-1">No-show</span>}
     </button>
   )
 }
@@ -429,7 +429,7 @@ function CheckInQueue({ appts, patientMap, providerMap, onCheckIn, onVitals, onO
   const expected = list.filter((a) => a.status === 'scheduled')
   return (
     <Card className="self-start xl:sticky xl:top-4 animate-fade-up overflow-hidden">
-      <div className="px-5 pt-5 pb-4 bg-panel text-white relative grain">
+      <div className="px-5 pt-5 pb-4 bg-panel text-white relative">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-[13px] font-semibold"><UserCheck className="size-4" /> Check-in queue</div>
           <Badge tone="dark" className="!bg-white/10 !ring-white/15">Live</Badge>
@@ -577,14 +577,14 @@ function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, 
         </div>
 
         <div>
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-1.5">Reason for visit</div>
+          <div className="text-[12px] font-semibold text-muted mb-1.5">Reason for visit</div>
           <p className="text-sm leading-relaxed">{appt.reason}</p>
           {patient && patient.allergies.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{patient.allergies.map((a) => <Badge key={a} tone="danger">Allergy: {a}</Badge>)}</div>}
         </div>
 
         {!closed && (
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Actions</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Actions</div>
             <div className="grid grid-cols-2 gap-2">
               <ActionTile icon={<CalendarClock />} label="Reschedule" active={panel === 'reschedule'} onClick={() => setPanel(panel === 'reschedule' ? 'none' : 'reschedule')} />
               {/* Nurses see payment status only; payments are taken by the billing counter. */}
@@ -637,7 +637,7 @@ function ApptDrawer({ open, appt, onClose, patient, provider, noShow, onChange, 
         )}
 
         <div>
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Timeline</div>
+          <div className="text-[12px] font-semibold text-muted mb-2">Timeline</div>
           <ol className="relative border-l border-line ml-1.5 space-y-3 text-[13px]">
             <li className="pl-4"><span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-brand" /><b className="font-medium">Booked</b> <span className="text-muted">· via patient app · confirmation sent (SMS, WhatsApp)</span></li>
             <li className="pl-4"><span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-stone-300" /><b className="font-medium">Reminder</b> <span className="text-muted">· 24 h and 1 h before</span></li>
@@ -675,7 +675,7 @@ function DayStrip({ value, onChange, days = 10 }: { value: number; onChange: (d:
         const sun = d.getDay() === 0
         return (
           <button key={i} disabled={sun} onClick={() => onChange(i)} className={cn('shrink-0 w-14 py-2 rounded-xl border text-center transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed', value === i ? 'border-brand bg-brand text-white' : 'border-line hover:border-brand-200 hover:bg-brand-50/50')}>
-            <div className={cn('text-[10.5px] uppercase font-semibold tracking-wider', value === i ? 'text-white/80' : 'text-muted')}>{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
+            <div className={cn('text-[10.5px] font-semibold', value === i ? 'text-white/80' : 'text-muted')}>{i === 0 ? 'Today' : d.toLocaleDateString('en-GB', { weekday: 'short' })}</div>
             <div className="text-[15px] font-semibold tabular-nums">{d.getDate()}</div>
           </button>
         )
@@ -861,7 +861,7 @@ function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: 
           {/* Read-only allotted clinic block */}
           <div className="rounded-2xl border border-line bg-stone-50/70 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Current fixed OPD block</div>
+              <div className="text-[12px] font-semibold text-muted">Current fixed OPD block</div>
               <Badge tone="brand">{rule.slotMode === 'order' ? 'Front-desk order mode' : `${data.slot} min direct slots`}</Badge>
             </div>
             <div className="grid sm:grid-cols-3 gap-3 text-[13px]">
@@ -942,7 +942,7 @@ function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: 
 
           {/* Submitted requests list */}
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Submitted requests ({provRequests.length})</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Submitted requests ({provRequests.length})</div>
             <div className="space-y-2">
               {provRequests.map((r) => (
                 <div key={r.id} className="rounded-xl border border-line p-3 flex items-start justify-between gap-3">
@@ -1009,7 +1009,7 @@ function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: 
           </div>
 
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Weekly hours</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Weekly hours</div>
             <div className="rounded-2xl border border-line divide-y divide-line">
               {data.hours.map((h, i) => (
                 <div key={h.day} className={cn('flex flex-wrap items-center gap-2 sm:gap-3 px-3 py-2.5', !h.enabled && 'bg-stone-50/60')}>
@@ -1035,7 +1035,7 @@ function AvailabilityDrawer({ role, providerId, onClose, providers, onSwitch }: 
           </div>
 
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Leave & unavailability</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Leave & unavailability</div>
             <div className="space-y-2">
               {data.leave.map((l) => (
                 <div key={l.id} className="flex items-center gap-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200">

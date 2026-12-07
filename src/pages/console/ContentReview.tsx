@@ -222,7 +222,7 @@ function ReviewDrawer({ a, canDecide, onClose, onDecided }: {
       <div className="space-y-5">
         {a.review!.note && (
           <Card className="p-4 bg-stone-50">
-            <div className="text-[12px] font-medium text-muted uppercase tracking-wider mb-1.5">From {a.review!.requestedBy}</div>
+            <div className="text-[12px] font-medium text-muted mb-1.5">From {a.review!.requestedBy}</div>
             <p className="text-[13px] leading-relaxed">{a.review!.note}</p>
           </Card>
         )}
@@ -247,7 +247,7 @@ function ReviewDrawer({ a, canDecide, onClose, onDecided }: {
         </Card>
 
         <div className="rounded-2xl border border-line bg-surface p-5">
-          <div className="text-[12px] font-medium text-muted uppercase tracking-wider mb-3">The article, as it would publish</div>
+          <div className="text-[12px] font-medium text-muted mb-3">The article, as it would publish</div>
           <h1 className="font-display text-[22px] font-semibold leading-tight tracking-tight">{a.title}</h1>
           <p className="text-[14px] text-muted mt-2.5 leading-relaxed">{a.excerpt}</p>
           <div className="mt-5"><ArticleBody blocks={a.body} /></div>

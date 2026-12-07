@@ -174,7 +174,7 @@ function ResultRow({ r }: { r: LabResult }) {
       <Td className="font-medium whitespace-nowrap">{r.analyte}</Td>
       <Td className={cn('tabular-nums font-semibold whitespace-nowrap', r.flag === 'critical' ? 'text-rose-700' : r.flag !== 'normal' && 'text-rose-600')}>
         {r.value} <span className="font-normal text-muted text-[12px]">{r.unit}</span>
-        {r.flag !== 'normal' && <Badge tone={r.flag === 'critical' ? 'danger' : 'warning'} className="ml-2 h-5 text-[10.5px] uppercase">{r.flag}</Badge>}
+        {r.flag !== 'normal' && <Badge tone={r.flag === 'critical' ? 'danger' : 'warning'} className="ml-2 h-5 text-[10.5px]">{r.flag}</Badge>}
       </Td>
       <Td className="text-muted tabular-nums text-[12.5px] whitespace-nowrap">{r.ref}</Td>
       <Td className="tabular-nums text-[12.5px] text-muted whitespace-nowrap">

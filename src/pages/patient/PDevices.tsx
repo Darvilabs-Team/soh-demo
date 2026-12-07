@@ -322,7 +322,7 @@ export default function PDevices() {
 
       {/* Linked Ecosystem Strip — Where Device Streams Flow */}
       <section className="space-y-2.5">
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
+        <div className="text-[11.5px] font-semibold text-muted flex items-center gap-1.5">
           <Link2 className="size-3.5 text-brand" /> Connected clinical workflows
         </div>
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -389,7 +389,7 @@ export default function PDevices() {
         open={catalogOpen}
         onClose={() => setCatalogOpen(false)}
         title="Pair a wearable or home medical device"
-        subtitle="Select a device to authorise via Bluetooth BLE, Apple HealthKit, or Google Health Connect"
+        subtitle="Choose a device to connect."
       >
         <div className="space-y-2.5">
           {disconnectedDevices.length > 0 ? (
@@ -488,7 +488,7 @@ function GuidedPairModal({
 
   const stageLabels = [
     '',
-    device.protocol.includes('BLE') ? 'Scanning Bluetooth BLE 5.3 nearby…' : `Connecting to ${device.brand}…`,
+    device.protocol.includes('BLE') ? 'Looking for your device nearby…' : `Connecting to ${device.brand}…`,
     'Importing 30-day history & calibrating 3D Body Twin…',
     'Connected & streaming live',
   ]

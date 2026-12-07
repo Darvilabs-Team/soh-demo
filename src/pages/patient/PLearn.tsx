@@ -91,7 +91,7 @@ function Library({ feed, memberId, memberName, isSelf, onOpen }: {
             <section className="animate-fade-up">
               <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
                 <div>
-                  <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">For {isSelf ? 'you' : first(memberName)}</h2>
+                  <h2 className="text-[13px] font-semibold text-muted">For {isSelf ? 'you' : first(memberName)}</h2>
                   {conditions.length > 0 && (
                     <p className="text-[12.5px] text-muted mt-1">Chosen for {conditions.join(', ').toLowerCase()}</p>
                   )}
@@ -110,7 +110,7 @@ function Library({ feed, memberId, memberName, isSelf, onOpen }: {
 
           {continueReading.length > 0 && (
             <section className="animate-fade-up">
-              <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted mb-4">Continue reading</h2>
+              <h2 className="text-[13px] font-semibold text-muted mb-4">Continue reading</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {continueReading.map((i) => (
                   <Card key={i.article.id} className="p-4 cursor-pointer hover:shadow-pop transition-shadow" onClick={() => onOpen(i.article.id)}>
@@ -132,7 +132,7 @@ function Library({ feed, memberId, memberName, isSelf, onOpen }: {
 
           <section className="animate-fade-up">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">Browse</h2>
+              <h2 className="text-[13px] font-semibold text-muted">Browse</h2>
               <Input icon={<Search />} placeholder="Search the library" value={q} onChange={(e) => setQ(e.target.value)} className="w-full sm:w-64" />
             </div>
 
@@ -425,7 +425,7 @@ function Reader({ id, memberId, onBack, onOpen }: { id: string; memberId: string
 
         {(rel.data ?? []).length > 0 && (
           <section className="mt-10">
-            <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted mb-4">Read next</h2>
+            <h2 className="text-[13px] font-semibold text-muted mb-4">Read next</h2>
             <div className="grid sm:grid-cols-3 gap-4">
               {(rel.data ?? []).map((r) => (
                 <Card key={r.id} className="p-4 cursor-pointer hover:shadow-pop transition-shadow" onClick={() => onOpen(r.id)}>

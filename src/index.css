@@ -15,7 +15,7 @@
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-brand: var(--brand);
   --color-brand-600: color-mix(in oklab, var(--brand) 86%, black);
@@ -125,7 +125,7 @@ body {
   font-feature-settings: "cv11", "ss01", "ss03";
 }
 
-.font-display { font-variation-settings: "SOFT" 35, "opsz" 48; letter-spacing: -0.015em; }
+.font-display { letter-spacing: -0.02em; }
 
 .skeleton {
   background: linear-gradient(90deg, var(--skeleton-a) 0px, var(--skeleton-b) 120px, var(--skeleton-a) 240px);
@@ -163,19 +163,13 @@ body {
 .sidebar-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.1); border-radius: 6px; }
 :root { --scrollbar: #d4d8d5; }
 
-.ai-gradient {
-  background: linear-gradient(180deg, #3859be 0%, #2c479e 100%);
-}
+.ai-fill { background: #3354b8; }
 .ai-border {
   border: 1px solid var(--ai-border-c);
   background: var(--ai-border-bg);
 }
 :root { --ai-border-c: #d7e0f2; --ai-border-bg: #fafcff; }
 .wave-bar { animation: wave 1s ease-in-out infinite; transform-origin: center; }
-
-.grain {
-  background-image: radial-gradient(circle at 14% 0%, color-mix(in oklab, var(--brand) 22%, transparent) 0, transparent 55%);
-}
 
 input[type="range"] { accent-color: var(--brand); }
 :focus-visible { outline: 2px solid var(--brand-fg); outline-offset: 2px; border-radius: 6px; }
@@ -339,12 +333,7 @@ input[type="range"] { accent-color: var(--brand); }
    the label ink. */
 [data-theme="dark"] .recharts-legend-item-text { color: var(--color-ink) !important; }
 
-[data-theme="dark"] .ai-gradient {
-  background: linear-gradient(180deg, #4b6ed2 0%, #3a56ad 100%);
-}
-[data-theme="dark"] .grain {
-  background-image: radial-gradient(circle at 14% 0%, color-mix(in oklab, var(--brand) 34%, transparent) 0, transparent 55%);
-}
+[data-theme="dark"] .ai-fill { background: #4263c4; }
 
 /* --- Brand & AI foregrounds -------------------------------------------------
    `--color-brand` keeps the true brand hue so `bg-brand` + `text-white`

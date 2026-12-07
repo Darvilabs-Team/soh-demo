@@ -120,7 +120,7 @@ function VitalsScan() {
               <circle cx="170" cy="170" r={R} fill="none" stroke="url(#scanGrad)" strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C - (C * (state === 'done' || state === 'analysing' ? 100 : pct)) / 100} style={{ transition: 'stroke-dashoffset .15s linear' }} />
               <defs><linearGradient id="scanGrad" x1="0" x2="1"><stop offset="0%" stopColor="#6d5dfc" /><stop offset="100%" stopColor="var(--brand)" /></linearGradient></defs>
             </svg>
-            <div className="absolute inset-[22px] rounded-full overflow-hidden bg-panel grain">
+            <div className="absolute inset-[22px] rounded-full overflow-hidden bg-panel">
               {stream && (state === 'scanning' || state === 'analysing') && <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover -scale-x-100" />}
               {(!stream || state === 'idle' || state === 'done') && (
                 <div className="absolute inset-0 grid place-items-center">
@@ -356,7 +356,7 @@ function ImageScan() {
               {res.findings.map((f, i) => (
                 <div key={f.label}>
                   <div className="flex items-center justify-between text-[14px]"><span className={cn(i === 0 ? 'font-semibold' : 'text-ink/80')}>{f.label}</span><Confidence value={f.confidence} /></div>
-                  <div className="mt-1.5 h-2 rounded-full bg-stone-100 overflow-hidden"><div className={cn('h-full rounded-full', i === 0 ? 'ai-gradient' : 'bg-stone-300')} style={{ width: `${f.confidence * 100}%` }} /></div>
+                  <div className="mt-1.5 h-2 rounded-full bg-stone-100 overflow-hidden"><div className={cn('h-full rounded-full', i === 0 ? 'ai-fill' : 'bg-stone-300')} style={{ width: `${f.confidence * 100}%` }} /></div>
                 </div>
               ))}
             </div>

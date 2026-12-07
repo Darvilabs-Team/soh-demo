@@ -83,7 +83,7 @@ export default function SchedulingSection() {
             <Row label="Require staff booking after" help="Online booking is paused for patients with repeated no-shows in 12 months. 0 = never." error={e['c.block']}><NumberInput value={d.cancellation.blockAfterNoShows} onChange={(n) => set((x) => { x.cancellation.blockAfterNoShows = n })} suffix="no-shows" invalid={!!e['c.block']} /></Row>
             <Row label="Waive fees for follow-ups & RPM patients"><Toggle checked={d.cancellation.waiveFollowUps} onChange={(v) => set((x) => { x.cancellation.waiveFollowUps = v })} /></Row>
             <div className="mt-3 rounded-2xl bg-stone-50 border border-line p-4 text-[13px] leading-relaxed">
-              <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-1">Patient sees</div>
+              <div className="text-[12px] font-semibold text-muted mb-1">Patient sees</div>
               Free cancellation up to {Number.isFinite(d.cancellation.freeWindowHours) ? d.cancellation.freeWindowHours : '—'} hours before your appointment. Later cancellations are charged {Number.isFinite(d.cancellation.lateFeePct) ? d.cancellation.lateFeePct : '—'}% of the fee; missed appointments {Number.isFinite(d.cancellation.noShowFee) ? money(d.cancellation.noShowFee) : '—'}.{d.cancellation.waiveFollowUps && ' Follow-up visits are exempt.'}
             </div>
           </Panel>

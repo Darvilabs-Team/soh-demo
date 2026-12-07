@@ -200,7 +200,7 @@ export default function PSymptomChecker() {
       <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
         <Card className="overflow-hidden animate-fade-up">
           <div className="px-5 py-3 bg-amber-50 border-b border-amber-200 text-[12.5px] text-amber-900 flex gap-2"><ShieldAlert className="size-4 shrink-0 mt-0.5" />{t.disclaimer}</div>
-          <div className="h-1 bg-stone-100"><div className="h-full ai-gradient transition-all duration-700" style={{ width: `${pct}%` }} /></div>
+          <div className="h-1 bg-stone-100"><div className="h-full ai-fill transition-all duration-700" style={{ width: `${pct}%` }} /></div>
 
           <div className="p-5 md:p-6 space-y-4 min-h-[480px]">
             <Bubble>{t.hello.replace(/Meridian|मेरिडियन/g, brand.short)}</Bubble>
@@ -233,7 +233,7 @@ export default function PSymptomChecker() {
                       <div className="flex flex-wrap gap-2">{MAIN.map((s) => <Pill key={s} on={main === s} onClick={() => setMain(main === s ? '' : s)} danger={s === 'Chest pain'}>{chip(s)}</Pill>)}</div>
                       <div className="flex items-center gap-2">
                         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t.type} className="flex-1 h-11 px-4 rounded-xl border border-line bg-surface text-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10" />
-                        <button onClick={voice} disabled={listening} className={cn('h-11 px-4 rounded-xl inline-flex items-center gap-2 text-sm font-medium transition cursor-pointer', listening ? 'bg-rose-500 text-white' : 'ai-gradient text-white hover:brightness-110')}>
+                        <button onClick={voice} disabled={listening} className={cn('h-11 px-4 rounded-xl inline-flex items-center gap-2 text-sm font-medium transition cursor-pointer', listening ? 'bg-rose-500 text-white' : 'ai-fill text-white hover:brightness-110')}>
                           {listening ? <span className="flex items-center gap-0.5 h-4">{[0, 1, 2, 3].map((i) => <span key={i} className="wave-bar w-0.5 h-full bg-surface rounded-full" style={{ animationDelay: `${i * 0.12}s` }} />)}</span> : <Mic className="size-4" />}
                           {listening ? t.listening : t.speak}
                         </button>
@@ -274,13 +274,13 @@ export default function PSymptomChecker() {
 
         <aside className="space-y-4 lg:sticky lg:top-32">
           <Card className="p-5 animate-fade-up">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">{t.step} {Math.min(step + 1, 6)} {t.of} 6</div>
+            <div className="text-[12px] font-semibold text-muted">{t.step} {Math.min(step + 1, 6)} {t.of} 6</div>
             <ol className="mt-3 space-y-2.5">
               {STEP_KEYS.map((k, i) => {
                 const done = phase !== 'ask' || i < step
                 return (
                   <li key={k} className="flex items-center gap-2.5 text-[13px]">
-                    <span className={cn('size-6 rounded-full grid place-items-center text-[11px] font-semibold shrink-0 transition', done ? 'bg-emerald-500 text-white' : i === step ? 'ai-gradient text-white' : 'bg-stone-100 text-muted')}>{done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
+                    <span className={cn('size-6 rounded-full grid place-items-center text-[11px] font-semibold shrink-0 transition', done ? 'bg-emerald-500 text-white' : i === step ? 'ai-fill text-white' : 'bg-stone-100 text-muted')}>{done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
                     <span className={cn('leading-snug', i === step && phase === 'ask' ? 'font-medium' : done ? 'text-ink/80' : 'text-muted')}>{t[k]}</span>
                   </li>
                 )
@@ -320,11 +320,10 @@ function Pill({ on, onClick, children, danger }: { on: boolean; onClick: () => v
 function Analysing({ step }: { step: number }) {
   return (
     <div className="rounded-2xl ai-border p-6 animate-fade-up">
-      <style>{`@keyframes soh-orb{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.08)}100%{transform:rotate(360deg) scale(1)}}`}</style>
       <div className="flex flex-col sm:flex-row items-center gap-6">
         <div className="relative size-24 shrink-0">
-          <div className="absolute inset-0 rounded-[38%] ai-gradient opacity-80 blur-[2px]" style={{ animation: 'soh-orb 3s linear infinite' }} />
-          <div className="absolute inset-3 rounded-full bg-white/90 grid place-items-center"><Activity className="size-8 text-ai" /></div>
+          <div className="absolute inset-0 rounded-full border-4 border-ai-100 border-t-ai animate-spin" />
+          <div className="absolute inset-3 rounded-full grid place-items-center"><Activity className="size-8 text-ai" /></div>
         </div>
         <div className="flex-1 w-full">
           <div className="font-semibold">Analysing your symptoms…</div>
@@ -349,12 +348,12 @@ function Results({ r, lang, answers, onRestart, onBook, onMessage }: { r: Result
   const [share, sharing] = useAction(() => shareSymptomReport(answers, 'Dr. Ananya Sharma'), { success: (x) => `Report ${x.ref} shared with your doctor` })
   return (
     <div className="space-y-4 animate-fade-up">
-      <div className={cn('rounded-2xl p-5 md:p-6 text-white relative overflow-hidden', emergency ? 'bg-rose-600' : 'bg-panel grain')}>
+      <div className={cn('rounded-2xl p-5 md:p-6 text-white relative overflow-hidden', emergency ? 'bg-rose-600' : 'bg-panel')}>
         {emergency && <span className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10 animate-ping" style={{ animationDuration: '2.5s' }} />}
         <div className="relative flex flex-col md:flex-row md:items-center gap-4">
           <span className={cn('size-14 rounded-2xl grid place-items-center shrink-0', emergency ? 'bg-white text-[#e11d48]' : 'bg-brand text-white')}>{emergency ? <AlertTriangle className="size-7" /> : <Stethoscope className="size-7" />}</span>
           <div className="flex-1">
-            <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] opacity-80">{L(emergency ? 'Urgency: Emergency' : 'Urgency: See a doctor')}</div>
+            <div className="text-[11.5px] font-semibold opacity-80">{L(emergency ? 'Urgency: Emergency' : 'Urgency: See a doctor')}</div>
             <h2 className="font-display text-[26px] md:text-[30px] font-semibold leading-tight mt-1">{tx?.title ?? r.title}</h2>
             <p className="opacity-85 text-[14px] mt-1">{tx?.summary ?? r.summary}</p>
             <ListenButton text={symptomSpeech(r, lang)} lang={lang} tone="dark" className="mt-3" />
@@ -372,7 +371,7 @@ function Results({ r, lang, answers, onRestart, onBook, onMessage }: { r: Result
             {r.conditions.map((c, i) => (
               <div key={c.name}>
                 <div className="flex items-center justify-between text-[14px]"><span className="font-medium">{tx?.conditions[i] ?? c.name}</span><Confidence value={c.likelihood} /></div>
-                <div className="mt-1.5 h-2 rounded-full bg-stone-100 overflow-hidden"><div className={cn('h-full rounded-full', i === 0 ? (emergency ? 'bg-rose-500' : 'ai-gradient') : 'bg-stone-300')} style={{ width: `${c.likelihood * 100}%`, transition: 'width 1s cubic-bezier(.2,.7,.2,1)' }} /></div>
+                <div className="mt-1.5 h-2 rounded-full bg-stone-100 overflow-hidden"><div className={cn('h-full rounded-full', i === 0 ? (emergency ? 'bg-rose-500' : 'ai-fill') : 'bg-stone-300')} style={{ width: `${c.likelihood * 100}%`, transition: 'width 1s cubic-bezier(.2,.7,.2,1)' }} /></div>
               </div>
             ))}
           </div>

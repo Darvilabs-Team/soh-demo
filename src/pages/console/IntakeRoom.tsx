@@ -356,7 +356,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
       </ol>
 
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Reason for visit · in the patient's words</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Reason for visit · in the patient's words</div>
         <Textarea className={cn('min-h-[70px]', miss('Reason') && 'border-rose-400')} value={intake.complaint} onChange={(e) => update({ complaint: e.target.value })} />
         <div className="mt-2 flex flex-wrap gap-1.5">
           {intake.symptoms.map((s) => (
@@ -374,7 +374,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
 
       <section>
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Vitals</span>
+          <span className="text-[11.5px] font-semibold text-muted">Vitals</span>
           <span className="text-[11.5px] text-muted">Confirm each reading on camera</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -386,7 +386,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
               <label key={f.k} className="block">
                 <span className="flex items-center justify-between text-[12px] font-medium text-ink/80 mb-1">
                   <span>{f.label}{['bp', 'hr', 'spo2'].includes(f.k) && <span className="text-rose-600"> *</span>}</span>
-                  {flag && <span className={cn('text-[10.5px] font-semibold uppercase', flag === 'high' ? 'text-rose-600' : 'text-amber-600')}>{flag}</span>}
+                  {flag && <span className={cn('text-[10.5px] font-semibold', flag === 'high' ? 'text-rose-600' : 'text-amber-600')}>{flag}</span>}
                 </span>
                 <div className="relative">
                   <Input value={v} inputMode={f.mode} placeholder={f.placeholder} aria-invalid={bad}
@@ -401,7 +401,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
       </section>
 
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Shared by {patient.name.split(' ')[0]} on the call</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Shared by {patient.name.split(' ')[0]} on the call</div>
         {intake.shared.length ? (
           <ul className="space-y-1.5">
             {intake.shared.map((s) => (
@@ -412,7 +412,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
       </section>
 
       <section className="space-y-2.5">
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted">Checks</div>
+        <div className="text-[11.5px] font-semibold text-muted">Checks</div>
         <div className={cn('rounded-xl border p-3 space-y-2.5', (miss('Medicines') || miss('Allergies')) ? 'border-rose-300' : 'border-line')}>
           <Checkbox checked={intake.medsReviewed} onChange={(v) => update({ medsReviewed: v })} label={<span className="text-[13px]">Medicines reviewed with the patient</span>} />
           <Checkbox checked={intake.allergiesConfirmed} onChange={(v) => update({ allergiesConfirmed: v })} label={<span className="text-[13px]">Allergies confirmed · {patient.allergies.length ? patient.allergies.join(', ') : 'none known'}</span>} />
@@ -420,7 +420,7 @@ function IntakeForm({ intake, patient, update, missing }: { intake: V.NurseIntak
       </section>
 
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Notes for {DOCTOR.short}</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Notes for {DOCTOR.short}</div>
         <Textarea className="min-h-[80px]" placeholder="e.g. Pitting oedema visible on camera, using two pillows at night" value={intake.notes} onChange={(e) => update({ notes: e.target.value })} />
       </section>
     </div>
@@ -458,17 +458,17 @@ function PatientContext({ patient }: { patient: Patient }) {
         <Badge tone={patient.risk === 'high' ? 'danger' : patient.risk === 'moderate' ? 'warning' : 'success'}>{patient.risk} risk</Badge>
       </div>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Conditions</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Conditions</div>
         <div className="flex flex-wrap gap-1.5">{patient.conditions.map((c) => <span key={c} className="text-[12.5px] px-2 py-1 rounded-lg bg-stone-100">{c}</span>)}</div>
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Allergies</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Allergies</div>
         {patient.allergies.length
           ? <div className="flex flex-wrap gap-1.5">{patient.allergies.map((a) => <span key={a} className="text-[12.5px] px-2 py-1 rounded-lg bg-rose-50 text-rose-700 ring-1 ring-rose-200 inline-flex items-center gap-1"><AlertTriangle className="size-3" />{a}</span>)}</div>
           : <span className="text-[13px] text-muted">No known allergies</span>}
       </section>
       <section>
-        <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-2">Medicines to review</div>
+        <div className="text-[11.5px] font-semibold text-muted mb-2">Medicines to review</div>
         <ul className="divide-y divide-line rounded-xl border border-line">
           {ctx.data.meds.map((m) => (
             <li key={m.drug} className="flex items-center gap-2.5 px-3 py-2">

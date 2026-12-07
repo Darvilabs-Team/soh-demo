@@ -104,8 +104,8 @@ function PatientReportModal({ open, o, onClose }: { open: boolean; o: Order; onC
         <Button onClick={onClose}>Done</Button>
       </>}>
       <div className="space-y-5">
-        <div className="rounded-2xl ai-border ai-gradient p-4">
-          <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider font-semibold text-ai"><Sparkles className="size-3.5" />What this means</div>
+        <div className="rounded-2xl ai-border ai-fill p-4">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-ai"><Sparkles className="size-3.5" />What this means</div>
           <p className="text-[14px] leading-relaxed mt-2">{r.plain}</p>
           <ul className="mt-3 space-y-1.5">
             {r.advice.map((a) => <li key={a} className="text-[13px] flex gap-2"><Check className="size-4 text-ai shrink-0 mt-0.5" />{a}</li>)}
@@ -120,7 +120,7 @@ function PatientReportModal({ open, o, onClose }: { open: boolean; o: Order; onC
 
         {r.panels.map((pan) => (
           <div key={pan.name}>
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">{pan.name}</div>
+            <div className="text-[12px] text-muted font-semibold mb-2">{pan.name}</div>
             <div className="rounded-2xl border border-line divide-y divide-line">
               {pan.analytes.map((a) => (
                 <div key={a.name} className="px-4 py-3 flex items-center gap-3">
@@ -205,7 +205,7 @@ function MedsFlow({ onPlaced }: { onPlaced: (o: Order) => void }) {
     <div className="grid lg:grid-cols-[1fr_360px] gap-6">
       <div className="space-y-5 min-w-0">
         <Card className="animate-fade-up">
-          <CardHeader title="1. Choose medicines" subtitle={`From e-prescription ${rx.id.toUpperCase()} · Dr. Ananya Sharma · ${fmtDate(rx.date)}`} icon={<Pill />} action={<Badge tone="success" dot>Verified Rx</Badge>} />
+          <CardHeader title="1. Choose medicines" subtitle={`From e-prescription ${rx.id.toUpperCase()} · Dr. Ananya Sharma · ${fmtDate(rx.date)}`} icon={<Pill />} />
           <div className="divide-y divide-line">
             {rx.items.map((i) => {
               const on = sel.includes(i.drug)
@@ -399,7 +399,7 @@ function ActiveOrder({ o: raw, onCancel, onTrack }: { o: Order; onCancel: () => 
           {steps.map(([s, l], i) => (
             <div key={s} className="flex-1 flex flex-col items-center relative">
               {i > 0 && <span className={cn('absolute top-3 right-1/2 w-full h-0.5', i <= idx ? 'bg-brand' : 'bg-stone-200')} />}
-              <span className={cn('relative z-10 size-6 rounded-full grid place-items-center', i < idx ? 'bg-brand text-white' : i === idx ? 'bg-brand text-white animate-pulse-ring' : 'bg-surface border-2 border-stone-200')}>{i <= idx && <Check className="size-3.5" />}</span>
+              <span className={cn('relative z-10 size-6 rounded-full grid place-items-center', i < idx ? 'bg-brand text-white' : i === idx ? 'bg-brand text-white ring-4 ring-brand-100' : 'bg-surface border-2 border-stone-200')}>{i <= idx && <Check className="size-3.5" />}</span>
               <span className={cn('text-[11.5px] mt-2 text-center leading-tight', i <= idx ? 'text-ink font-medium' : 'text-muted')}>{l}</span>
             </div>
           ))}

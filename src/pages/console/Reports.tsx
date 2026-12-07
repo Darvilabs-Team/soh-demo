@@ -218,7 +218,7 @@ export default function Reports() {
               </div>
               {cat === 'registrations' && (
                 <div className="px-3 space-y-3">
-                  <div className="text-[12px] uppercase tracking-wider text-muted font-semibold">Entry point</div>
+                  <div className="text-[12px] text-muted font-semibold">Entry point</div>
                   {d.data?.channels.map((c) => (
                     <div key={c.name}><div className="flex justify-between text-[13px] mb-1"><span>{c.name}</span><span className="tabular-nums text-muted">{c.value}%</span></div><Progress value={c.value * 2} className="h-1.5" /></div>
                   ))}
@@ -353,13 +353,12 @@ function ScheduleModal({ open, onClose, cats, defaultCat }: { open: boolean; onC
           </div>
         </Field>
         <div>
-          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Already scheduled</div>
+          <div className="text-[12px] text-muted font-semibold mb-2">Already scheduled</div>
           <div className="rounded-xl border border-line divide-y divide-line">
             {existing.loading ? <div className="p-3"><Skeleton className="h-8" /></div> : existing.data?.map((s) => (
               <div key={s.id} className="flex items-center gap-3 px-3.5 py-2.5 text-[13px]">
                 <CalendarClock className="size-4 text-brand" />
                 <div className="flex-1 min-w-0"><div className="font-medium truncate">{s.name}</div><div className="text-[12px] text-muted">{s.frequency} · {s.recipients} recipients · next {fmtDay(s.next)}</div></div>
-                <Badge tone="success" dot>Active</Badge>
               </div>
             ))}
           </div>

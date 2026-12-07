@@ -74,11 +74,11 @@ export function LinesTable({ inv }: { inv: Invoice }) {
     <div className="rounded-xl border border-line overflow-hidden">
       <div className="overflow-x-auto scroll-thin">
         <table className="w-full text-[13px] min-w-[520px]">
-          <thead><tr className="text-left text-[11.5px] uppercase tracking-wide text-muted bg-stone-50 border-b border-line"><th className="px-3 py-2 font-medium">Description</th><th className="px-3 py-2 font-medium text-right">Qty</th><th className="px-3 py-2 font-medium text-right">Rate</th><th className="px-3 py-2 font-medium text-right">Amount</th></tr></thead>
+          <thead><tr className="text-left text-[11.5px] text-muted bg-stone-50 border-b border-line"><th className="px-3 py-2 font-medium">Description</th><th className="px-3 py-2 font-medium text-right">Qty</th><th className="px-3 py-2 font-medium text-right">Rate</th><th className="px-3 py-2 font-medium text-right">Amount</th></tr></thead>
           <tbody className="divide-y divide-line">
             {inv.lines.map((l, k) => (
               <tr key={k}>
-                <td className="px-3 py-2"><span className={cn('inline-block mr-2 text-[10.5px] uppercase tracking-wide font-semibold', l.kind === 'usage' ? 'text-violet-600' : l.kind === 'discount' || l.kind === 'credit' ? 'text-emerald-600' : l.kind === 'setup' ? 'text-sky-600' : 'text-brand')}>{l.kind.replace('-', ' ')}</span>{l.desc}</td>
+                <td className="px-3 py-2"><span className={cn('inline-block mr-2 text-[10.5px] font-semibold', l.kind === 'usage' ? 'text-violet-600' : l.kind === 'discount' || l.kind === 'credit' ? 'text-emerald-600' : l.kind === 'setup' ? 'text-sky-600' : 'text-brand')}>{l.kind.replace('-', ' ')}</span>{l.desc}</td>
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{l.unit ? `${l.qty.toLocaleString('en-IN')} ${l.unit}` : ''}</td>
                 <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{l.kind === 'discount' ? '' : fmtCur(l.rate, inv.cur, l.rate < 10)}</td>
                 <td className={cn('px-3 py-2 text-right tabular-nums whitespace-nowrap', l.amount < 0 && 'text-emerald-700')}>{fmtCur(l.amount, inv.cur)}</td>
@@ -131,8 +131,8 @@ function InvoiceDrawer({ inv: live, onClose, onChange }: { inv: Invoice | null; 
         </>}>
         <div className="space-y-5">
           <div className="grid sm:grid-cols-2 gap-3 text-[13px]">
-            <div className="rounded-xl border border-line p-3"><div className="text-[11.5px] uppercase tracking-wide text-muted">From</div><div className="font-medium mt-1">{TAX[inv.cur].entity}</div><div className="text-muted">{TAX[inv.cur].regNo}</div></div>
-            <div className="rounded-xl border border-line p-3"><div className="text-[11.5px] uppercase tracking-wide text-muted">Bill to</div><div className="font-medium mt-1">{h.name}</div><div className="text-muted">{h.city}, {h.country}{inv.poRef ? ` · ${inv.poRef}` : ''}</div></div>
+            <div className="rounded-xl border border-line p-3"><div className="text-[11.5px] text-muted">From</div><div className="font-medium mt-1">{TAX[inv.cur].entity}</div><div className="text-muted">{TAX[inv.cur].regNo}</div></div>
+            <div className="rounded-xl border border-line p-3"><div className="text-[11.5px] text-muted">Bill to</div><div className="font-medium mt-1">{h.name}</div><div className="text-muted">{h.city}, {h.country}{inv.poRef ? ` · ${inv.poRef}` : ''}</div></div>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <MiniStat label="Issued" value={fmtD(inv.issued)} hint={`Net ${TAX[inv.cur].terms}`} />
@@ -144,7 +144,7 @@ function InvoiceDrawer({ inv: live, onClose, onChange }: { inv: Invoice | null; 
 
           {inv.status !== 'paid' && (
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Dunning</div>
+              <div className="text-[12px] font-semibold text-muted mb-2">Dunning</div>
               <div className="grid sm:grid-cols-3 gap-2">
                 {DUNNING.map((d, i) => (
                   <div key={d.id} className={cn('rounded-xl border p-3', i <= step ? (d.id === 'service-restriction' ? 'border-rose-300 bg-rose-50' : 'border-amber-300 bg-amber-50') : 'border-line')}>
@@ -163,7 +163,7 @@ function InvoiceDrawer({ inv: live, onClose, onChange }: { inv: Invoice | null; 
           )}
 
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Activity</div>
+            <div className="text-[12px] font-semibold text-muted mb-2">Activity</div>
             <ol className="space-y-2.5 border-l border-line ml-1.5 pl-4">
               {[...inv.events].reverse().map((e, i) => (
                 <li key={i} className="relative text-[13px]"><span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-stone-300" />{e.text}<div className="text-[12px] text-muted">{fmtDY(e.at)} · {e.by}</div></li>

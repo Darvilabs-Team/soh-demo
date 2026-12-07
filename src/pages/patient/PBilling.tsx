@@ -42,7 +42,7 @@ export default function PBilling() {
       <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
         <PortalHero className="p-6 md:p-8 animate-fade-up">
           <div className="relative">
-            <div className="text-[12px] uppercase tracking-[0.14em] text-white/55 font-semibold">Outstanding balance</div>
+            <div className="text-[12px] text-white/55 font-semibold">Outstanding balance</div>
             {loading ? <Skeleton className="h-14 w-52 mt-3 bg-white/10" /> : <div className="font-display text-[48px] md:text-[56px] leading-none mt-3 tabular-nums">{money(outstanding)}</div>}
             <p className="text-white/65 text-[14px] mt-3">{due.length ? `${due.length} invoice${due.length > 1 ? 's' : ''} due · membership discounts already applied` : 'You’re all paid up. Thank you!'}</p>
             <div className="flex flex-wrap gap-2 mt-6">
@@ -231,7 +231,7 @@ function PayModal({ open, invoices, credits, onClose, onPaid }: { open: boolean;
             {method === 'card' && (
               <div className="space-y-3 animate-fade-up">
                 <div className="relative h-44 rounded-2xl p-5 text-white overflow-hidden" style={{ background: 'linear-gradient(135deg,#0b1d26,#1b4252 60%, var(--brand))' }}>
-                  <div className="flex justify-between"><span className="text-[12px] tracking-widest uppercase text-white/60">Demo test card</span><span className="font-bold italic">VISA</span></div>
+                  <div className="flex justify-between"><span className="text-[12px] text-white/60">Demo test card</span><span className="font-bold italic">VISA</span></div>
                   <div className="mt-8 text-[20px] tabular-nums tracking-[0.12em]">{card.num || '•••• •••• •••• ••••'}</div>
                   <div className="mt-4 flex justify-between text-[12px] text-white/75"><span>{card.name}</span><span>{card.exp}</span></div>
                 </div>

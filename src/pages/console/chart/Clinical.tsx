@@ -366,7 +366,7 @@ function ReconcileModal({ open, onClose, p }: { open: boolean; onClose: () => vo
       }}>Sign reconciliation</Button></>}>
       {!items ? (
         <div className="py-12 flex flex-col items-center gap-3 text-[13px] text-muted">
-          <span className="size-10 rounded-xl ai-gradient text-white grid place-items-center"><Sparkles className="size-5 animate-pulse" /></span>
+          <span className="size-10 rounded-xl ai-fill text-white grid place-items-center"><Sparkles className="size-5 animate-pulse" /></span>
           Comparing four sources…
         </div>
       ) : (

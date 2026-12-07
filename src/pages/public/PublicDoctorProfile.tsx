@@ -162,7 +162,7 @@ export default function PublicDoctorProfile() {
           <div className="space-y-6 min-w-0">
             {/* Hero */}
             <Card className="overflow-hidden animate-fade-up">
-              <div className="h-28 md:h-32 grain bg-panel relative flex items-start justify-between p-4">
+              <div className="h-28 md:h-32 bg-panel relative flex items-start justify-between p-4">
                 <span className="inline-flex items-center gap-2 pl-1.5 pr-3 h-8 rounded-lg bg-white/10 ring-1 ring-white/15 text-white text-[12px] font-semibold">
                   <HospitalMark id={doc.hospitalId} brandColor={doc.hospitalBrand} shortName={doc.hospitalShort} size={22} rounded="md" />
                   {doc.hospitalName} · {doc.hospitalCity}
@@ -253,7 +253,7 @@ export default function PublicDoctorProfile() {
 
               <div className="mt-6 grid md:grid-cols-2 gap-6">
                 <div>
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                  <h3 className="text-[12px] font-semibold text-muted flex items-center gap-1.5">
                     <GraduationCap className="size-4" />
                     Education & fellowships
                   </h3>
@@ -268,7 +268,7 @@ export default function PublicDoctorProfile() {
                 </div>
 
                 <div>
-                  <h3 className="text-[12px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                  <h3 className="text-[12px] font-semibold text-muted flex items-center gap-1.5">
                     <Globe className="size-4" />
                     Consultation modes & fees
                   </h3>
@@ -794,7 +794,7 @@ function GuestBookingCard({
           <>
             {locations.length > 1 ? (
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-1.5">Location</div>
+                <div className="text-[12px] font-semibold text-muted mb-1.5">Location</div>
                 <div className="space-y-1.5" role="radiogroup" aria-label="Practice location">
                   {locations.map((l) => {
                     const w = describeLocation(l, brand)

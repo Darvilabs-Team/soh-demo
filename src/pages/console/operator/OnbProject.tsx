@@ -76,7 +76,7 @@ export default function OnbProject({ project: p, onBack, onChange }: { project: 
         <div className="flex items-start gap-4 min-w-0">
           <HospitalMark id={h.id} brandColor={h.brand} shortName={h.short} size={56} rounded="2xl" />
           <div className="min-w-0">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.12em] text-brand mb-1">Onboarding project · {h.plan} · {h.city}, {h.country}</div>
+            <div className="text-[12px] font-semibold text-brand mb-1">Onboarding project · {h.plan} · {h.city}, {h.country}</div>
             <h1 className="font-display text-[26px] md:text-[32px] leading-[1.1] font-semibold">{h.name}</h1>
             <p className="text-[14px] text-muted mt-1.5 max-w-2xl">{p.summary}</p>
           </div>
@@ -147,7 +147,7 @@ export default function OnbProject({ project: p, onBack, onChange }: { project: 
           ))}
         </div>
         {crit.length > 0 && <>
-          <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Open critical items</div>
+          <div className="text-[12px] font-semibold text-muted mb-2">Open critical items</div>
           <div className="rounded-xl border border-line divide-y divide-line max-h-[260px] overflow-y-auto scroll-thin">
             {crit.map((t) => (
               <div key={t.id} className="flex items-start gap-3 p-3 text-[13px]">
@@ -214,7 +214,7 @@ function Checklist({ p, onUpdate }: { p: Project; onUpdate: (t: ProjTask, patch:
                       <button onClick={() => openEdit(t)} className="flex-1 min-w-0 text-left cursor-pointer">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={cn('text-[13.5px] font-medium', t.status === 'done' && 'text-muted line-through decoration-stone-300')}>{t.title}</span>
-                          {t.critical && <Badge tone="danger" className="h-5 text-[10.5px] uppercase tracking-wide">Critical</Badge>}
+                          {t.critical && <Badge tone="danger" className="h-5 text-[10.5px]">Critical</Badge>}
                         </div>
                         {t.blocker && <div className="text-[12.5px] text-rose-700 mt-0.5 flex gap-1.5"><AlertTriangle className="size-3.5 mt-0.5 shrink-0" />{t.blocker}</div>}
                         {t.note && !t.blocker && <div className="text-[12.5px] text-muted mt-0.5">{t.note}</div>}
@@ -245,7 +245,7 @@ function Checklist({ p, onUpdate }: { p: Project; onUpdate: (t: ProjTask, patch:
             {draft.status === 'blocked' && <Field label="Blocker" hint="Visible to the hospital sponsor in the weekly status report"><Textarea rows={3} value={draft.blocker} onChange={(e) => setDraft({ ...draft, blocker: e.target.value })} placeholder="What is blocking, who must act, by when" /></Field>}
             <Field label="Note"><Textarea rows={3} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Progress note" /></Field>
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">History</div>
+              <div className="text-[12px] font-semibold text-muted mb-2">History</div>
               <ul className="space-y-2 text-[13px]">
                 <li className="flex gap-2"><CircleDot className="size-3.5 mt-1 text-stone-400" /><span>Created from SOH implementation template v7 · <span className="text-muted">{fmtD(p.kickoff)}</span></span></li>
                 <li className="flex gap-2"><CircleDot className="size-3.5 mt-1 text-stone-400" /><span>Assigned to {edit.owner} by {p.pm}</span></li>
@@ -469,7 +469,7 @@ function Docs({ p }: { p: Project }) {
         {doc && (
           <div className="space-y-5">
             <div className="rounded-2xl border border-line bg-stone-50 p-5">
-              <div className="text-[11px] uppercase tracking-wider text-muted">{H(p.hospitalId).name} × Second Option Health</div>
+              <div className="text-[11px] text-muted">{H(p.hospitalId).name} × Second Option Health</div>
               <div className="font-display text-xl mt-1">{doc.name}</div>
               <ol className="mt-4 space-y-1.5 text-[13px] text-ink/80">{outline[doc.kind].map((l) => <li key={l}>{l}</li>)}</ol>
             </div>
@@ -479,7 +479,7 @@ function Docs({ p }: { p: Project }) {
             </div>
             {doc.status === 'signed' && (
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Signatures</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Signatures</div>
                 <div className="space-y-2">{[[p.sponsor.name, p.sponsor.role], ['Rohan Shrestha', 'Head of Hospital Onboarding, SOH']].map(([n, r]) => (
                   <div key={n} className="flex items-center gap-3 rounded-xl border border-line p-3"><Avatar name={n} size={30} /><div className="flex-1"><div className="text-sm font-medium">{n}</div><div className="text-[12px] text-muted">{r}</div></div><Badge tone="success" dot>e-signed</Badge></div>
                 ))}</div>

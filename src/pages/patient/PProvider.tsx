@@ -76,7 +76,7 @@ export default function PProvider() {
         <div className="space-y-6 min-w-0">
           {/* Hero */}
           <Card className="overflow-hidden animate-fade-up">
-            <div className="h-28 md:h-32 grain bg-panel relative" />
+            <div className="h-28 md:h-32 bg-panel relative" />
             <div className="px-5 md:px-7 pb-6 -mt-12 relative">
               <div className="flex flex-col md:flex-row md:items-end gap-4">
                 <div className="rounded-full p-1 bg-surface w-fit shadow-card"><Avatar name={p.name} size={96} online={p.online} /></div>
@@ -113,13 +113,13 @@ export default function PProvider() {
             <p className="text-[14.5px] leading-relaxed text-ink/80 mt-2">{p.bio} {p.name.split(' ').slice(0, 2).join(' ')} believes in unhurried consultations, clear explanations in your own language and close follow-up through Meridian's connected care programme.</p>
             <div className="mt-6 grid md:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-[12px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5"><GraduationCap className="size-4" />Education & training</h3>
+                <h3 className="text-[12px] font-semibold text-muted flex items-center gap-1.5"><GraduationCap className="size-4" />Education & training</h3>
                 <ol className="mt-3 relative border-l border-line ml-1.5 space-y-3">
                   {p.education.map((e) => <li key={e} className="pl-4 relative text-[14px]"><span className="absolute -left-[5px] top-1.5 size-2.5 rounded-full bg-brand ring-4 ring-brand-50" />{e}</li>)}
                 </ol>
               </div>
               <div>
-                <h3 className="text-[12px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5"><Globe className="size-4" />Languages & services</h3>
+                <h3 className="text-[12px] font-semibold text-muted flex items-center gap-1.5"><Globe className="size-4" />Languages & services</h3>
                 <div className="mt-3 flex flex-wrap gap-1.5">{p.languages.map((l) => <Badge key={l} tone="brand">{l}</Badge>)}</div>
                 <div className="mt-3 space-y-1.5 text-[13.5px]">
                   {p.modes.map((m) => <div key={m} className="flex items-center gap-2 text-ink/80 [&>svg]:size-4 [&>svg]:text-brand">{MODE_INFO[m].icon}{MODE_INFO[m].label}<span className="ml-auto tabular-nums text-muted">{money(m === 'text' ? Math.round(p.fee * 0.5) : p.fee)}</span></div>)}
@@ -424,7 +424,7 @@ function BookingCard({ p, locations, loc, onLocation }: { p: Provider; locations
             <div className="space-y-2.5">
               {locations.length > 1 ? (
                 <div className="pb-1">
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Location</div>
+                  <div className="text-[11.5px] font-semibold text-muted mb-1.5">Location</div>
                   <div className="space-y-1.5" role="radiogroup" aria-label="Practice location">
                     {locations.map((l) => {
                       const w = describeLocation(l, brand)
@@ -472,7 +472,7 @@ function BookingCard({ p, locations, loc, onLocation }: { p: Provider; locations
               <span className="mx-auto size-14 rounded-2xl bg-brand-50 text-brand grid place-items-center"><MessageSquareText className="size-6" /></span>
               <div className="font-semibold mt-4">No time slot needed</div>
               <p className="text-[13.5px] text-muted mt-1 max-w-xs mx-auto">Start the conversation now. {p.name} typically replies within <b className="text-ink">2 hours</b> (8 AM – 10 PM). You can share photos and reports.</p>
-              <div className="mt-4 inline-flex items-center gap-2 h-8 px-3 rounded-full bg-emerald-50 text-emerald-700 text-[12.5px] font-medium"><span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />{p.online ? 'Online now' : 'Back online at 9:00 AM'}</div>
+              <div className="mt-4 inline-flex items-center gap-2 h-8 px-3 rounded-full bg-emerald-50 text-emerald-700 text-[12.5px] font-medium"><span className="size-1.5 rounded-full bg-emerald-500" />{p.online ? 'Online now' : 'Back online at 9:00 AM'}</div>
             </div>
           ) : (
             <div>
@@ -516,7 +516,7 @@ function BookingCard({ p, locations, loc, onLocation }: { p: Provider; locations
                       </p>
                     </div>
                     <div>
-                      <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">Preferred session window</div>
+                      <div className="text-[11.5px] font-semibold text-muted mb-1.5">Preferred session window</div>
                       <div className="space-y-1.5">
                         {orderWindows.map((w) => (
                           <button
@@ -548,7 +548,7 @@ function BookingCard({ p, locations, loc, onLocation }: { p: Provider; locations
                       if (!s.length) return null
                       return (
                         <div key={part} className="mb-3">
-                          <div className="text-[11.5px] font-semibold uppercase tracking-wider text-muted mb-1.5">{part}</div>
+                          <div className="text-[11.5px] font-semibold text-muted mb-1.5">{part}</div>
                           <div className="grid grid-cols-3 gap-2">
                             {s.map((x) => {
                               const past = day === 0 && x.time <= nowHHMM

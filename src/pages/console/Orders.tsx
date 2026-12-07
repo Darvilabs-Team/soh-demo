@@ -93,7 +93,6 @@ export default function Orders() {
           <>
             <div className="flex flex-col sm:flex-row gap-3 justify-between px-5 py-4">
               <Input icon={<Search />} placeholder="Search order, patient, partner, item…" value={q} onChange={(e) => setQ(e.target.value)} className="sm:w-80" />
-              <div className="flex items-center gap-2 text-[12.5px] text-muted"><span className="relative flex size-2"><span className="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 animate-ping" /><span className="relative size-2 rounded-full bg-emerald-500" /></span>Live tracking · partner webhooks connected</div>
             </div>
             {all.loading ? <SkeletonRows rows={4} /> : list.length === 0 ? (
               <EmptyState icon={tab === 'lab' ? <FlaskConical /> : <Pill />} title={q ? 'No matching orders' : `No ${tab} orders yet`} body="Orders placed from e-prescriptions and lab bookings appear here with live status." action={<Button onClick={() => (tab === 'lab' ? setLabOpen(true) : setRxOpen(true))}>{tab === 'lab' ? 'Book lab test' : 'New pharmacy order'}</Button>} />
@@ -291,12 +290,12 @@ function OrderDrawer({ open, o, onClose, onUpdate, onPlaced }: { open: boolean; 
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-line p-4">
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">{o.kind === 'lab' ? 'Tests' : 'Items'}</div>
+            <div className="text-[12px] text-muted font-semibold mb-2">{o.kind === 'lab' ? 'Tests' : 'Items'}</div>
             <ul className="space-y-1.5 text-[13px]">{o.items.map((it) => <li key={it} className="flex gap-2"><span className="mt-1.5 size-1.5 rounded-full bg-brand shrink-0" />{it}</li>)}</ul>
             <div className="border-t border-line mt-3 pt-2.5 flex justify-between text-[13px]"><span className="text-muted">Total{pct ? ` · ${pct}% member discount` : ''}</span><span className="font-semibold tabular-nums">{money(o.total)}</span></div>
           </div>
           <div className="rounded-2xl border border-line p-4">
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Milestones</div>
+            <div className="text-[12px] text-muted font-semibold mb-2">Milestones</div>
             <ol className="relative space-y-3">
               {tl.map((s, i) => (
                 <li key={s.status} className="flex gap-3">
@@ -315,7 +314,7 @@ function OrderDrawer({ open, o, onClose, onUpdate, onPlaced }: { open: boolean; 
         </div>
 
         <div>
-          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Notifications sent to patient</div>
+          <div className="text-[12px] text-muted font-semibold mb-2">Notifications sent to patient</div>
           <div className="space-y-2">
             {notes.map((n, i) => (
               <div key={i} className="flex items-start gap-3 rounded-xl bg-stone-50 border border-line px-3.5 py-2.5">
@@ -344,10 +343,10 @@ function ReportTable({ r }: { r: LabReport }) {
     <div className="space-y-4">
       {r.panels.map((pan) => (
         <div key={pan.name} className="rounded-2xl border border-line overflow-hidden">
-          <div className="px-4 py-2.5 bg-stone-50 border-b border-line text-[12px] uppercase tracking-wider font-semibold text-muted">{pan.name}</div>
+          <div className="px-4 py-2.5 bg-stone-50 border-b border-line text-[12px] font-semibold text-muted">{pan.name}</div>
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-[11.5px] uppercase tracking-wider text-muted">
+              <tr className="text-[11.5px] text-muted">
                 <th className="text-left font-semibold px-4 py-2">Analyte</th>
                 <th className="text-right font-semibold px-2 py-2">Result</th>
                 <th className="text-left font-semibold px-2 py-2">Unit</th>
@@ -390,12 +389,12 @@ function LabReportModal({ open, o, onClose }: { open: boolean; o: Order; onClose
       <div className="space-y-5">
         <div className="grid sm:grid-cols-4 gap-3 text-[12.5px]">
           {[['Collected', `${fmtDay(r.collected)} · ${fmtTime(r.collected)}`], ['Reported', `${fmtDay(r.reported)} · ${fmtTime(r.reported)}`], ['Method', r.method], ['Verified by', r.verifiedBy]].map(([k, v]) => (
-            <div key={k} className="rounded-xl border border-line px-3 py-2.5 min-w-0"><div className="text-muted text-[11px] uppercase tracking-wider">{k}</div><div className="font-medium mt-0.5 break-words">{v}</div></div>
+            <div key={k} className="rounded-xl border border-line px-3 py-2.5 min-w-0"><div className="text-muted text-[11px]">{k}</div><div className="font-medium mt-0.5 break-words">{v}</div></div>
           ))}
         </div>
         <ReportTable r={r} />
         <div className="rounded-2xl border border-line p-4">
-          <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-1.5">Interpretation</div>
+          <div className="text-[12px] text-muted font-semibold mb-1.5">Interpretation</div>
           <p className="text-[13.5px] leading-relaxed">{r.interpretation}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
@@ -707,7 +706,7 @@ function PartnerDrawer({ open, p, orders: allOrders, canManage, onClose }: { ope
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             {[['Catalogue', d.data.catalogue.toLocaleString('en-IN'), 'items'], ['Fill rate', `${d.data.fillRate}%`, 'last 30 days'], ['Orders', p.orders.toLocaleString('en-IN'), 'lifetime'], ['Avg. ETA', p.avgEta, 'door to door']].map(([k, v, h]) => (
               <div key={k} className="rounded-2xl border border-line p-3">
-                <div className="text-[11px] uppercase tracking-wider text-muted">{k}</div>
+                <div className="text-[11px] text-muted">{k}</div>
                 <div className="font-display text-[20px] tabular-nums mt-0.5">{v}</div>
                 <div className="text-[11px] text-muted">{h}</div>
               </div>
@@ -715,12 +714,12 @@ function PartnerDrawer({ open, p, orders: allOrders, canManage, onClose }: { ope
           </div>
 
           <div className="rounded-2xl border border-line p-4">
-            <div className="flex items-center justify-between mb-2"><div className="text-[12px] uppercase tracking-wider text-muted font-semibold flex items-center gap-1.5"><TrendingUp className="size-3.5" />SLA attainment</div><Badge tone={parseFloat(p.sla) >= 97 ? 'success' : 'warning'}>Contracted {p.sla}</Badge></div>
+            <div className="flex items-center justify-between mb-2"><div className="text-[12px] text-muted font-semibold flex items-center gap-1.5"><TrendingUp className="size-3.5" />SLA attainment</div><Badge tone={parseFloat(p.sla) >= 97 ? 'success' : 'warning'}>Contracted {p.sla}</Badge></div>
             <Sparkbars data={d.data.slaTrend} />
           </div>
 
           <div className="rounded-2xl border border-line p-4">
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-3 flex items-center gap-1.5"><Receipt className="size-3.5" />Contract</div>
+            <div className="text-[12px] text-muted font-semibold mb-3 flex items-center gap-1.5"><Receipt className="size-3.5" />Contract</div>
             <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-[13px]">
               <div className="flex justify-between gap-3"><dt className="text-muted">Signed</dt><dd>{fmtDay(d.data.contract.signed)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-muted">Renews</dt><dd>{fmtDay(d.data.contract.renews)}</dd></div>
@@ -731,7 +730,7 @@ function PartnerDrawer({ open, p, orders: allOrders, canManage, onClose }: { ope
           </div>
 
           <div>
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2 flex items-center gap-1.5"><Activity className="size-3.5" />Recent orders</div>
+            <div className="text-[12px] text-muted font-semibold mb-2 flex items-center gap-1.5"><Activity className="size-3.5" />Recent orders</div>
             {d.data.recent.length === 0 ? <div className="text-[13px] text-muted rounded-xl border border-line px-4 py-6 text-center">No orders routed to this partner yet.</div> : (
               <div className="rounded-2xl border border-line divide-y divide-line">
                 {d.data.recent.map((r) => (
@@ -745,7 +744,7 @@ function PartnerDrawer({ open, p, orders: allOrders, canManage, onClose }: { ope
           </div>
 
           <div>
-            <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2 flex items-center gap-1.5"><Webhook className="size-3.5" />Integration log · {p.apiType}</div>
+            <div className="text-[12px] text-muted font-semibold mb-2 flex items-center gap-1.5"><Webhook className="size-3.5" />Integration log · {p.apiType}</div>
             <div className="rounded-2xl border border-line divide-y divide-line">
               {d.data.webhooks.map((w, i) => (
                 <div key={i} className="px-4 py-2 flex items-center gap-3 text-[12.5px]">
@@ -780,7 +779,7 @@ function AddPartnerModal({ open, onClose, onAdded }: { open: boolean; onClose: (
         <Field label="Phone"><Input value={f.phone} onChange={set('phone')} placeholder="+977" /></Field>
       </div>
       <div className="mt-5 rounded-2xl border border-line p-4">
-        <div className="text-[12px] uppercase tracking-wider text-muted font-semibold mb-2">Onboarding steps</div>
+        <div className="text-[12px] text-muted font-semibold mb-2">Onboarding steps</div>
         <ul className="space-y-2 text-[13px]">{steps.map(([i, t]) => <li key={t} className="flex items-center gap-2">{i}{t}</li>)}</ul>
       </div>
     </Modal>

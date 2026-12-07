@@ -231,7 +231,7 @@ function Subscriptions({ subs, onChange }: { subs: Subscription[]; onChange: (s:
                 <Button size="sm" disabled={seats === sel.seats || seats < sel.seatsUsed} loading={busy === 'seats'} onClick={() => save({ seats }, `${h.short} now licensed for ${seats} seats`, 'seats')}>Update seats</Button>
               </div>
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Add-ons</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Add-ons</div>
                 <div className="flex flex-wrap gap-1.5">{sel.addOns.length ? sel.addOns.map((a) => <Badge key={a} tone="brand">{addon(a).name}{a === 'rpm' ? ` · ${sel.rpmPatients} patients` : ''}</Badge>) : <span className="text-[13px] text-muted">None</span>}</div>
               </div>
             </div>

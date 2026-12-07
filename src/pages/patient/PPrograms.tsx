@@ -40,7 +40,7 @@ export default function PPrograms() {
         actions={<Badge tone="brand" className="h-7 px-2.5"><ShieldCheck className="size-3.5" />Reviewed by Meridian clinicians</Badge>} />
 
       <section className="space-y-4">
-        <h2 className="text-[13px] font-semibold uppercase tracking-wider text-muted">{self ? 'Your programmes' : `${first(member.name)}’s programmes`}</h2>
+        <h2 className="text-[13px] font-semibold text-muted">{self ? 'Your programmes' : `${first(member.name)}’s programmes`}</h2>
         {mine.loading ? (
           <Card className="p-6 space-y-4"><Skeleton className="h-28 rounded-2xl" /><div className="grid md:grid-cols-3 gap-4"><Skeleton className="h-40" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div></Card>
         ) : (mine.data ?? []).length === 0 ? (
@@ -96,7 +96,7 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
               {e.source === 'assigned'
                 ? <Badge className="bg-white/10 ring-white/20 text-white"><Stethoscope className="size-3.5" />Assigned by your doctor</Badge>
                 : <Badge className="bg-white/10 ring-white/20 text-white"><Sparkles className="size-3.5" />Self-subscribed</Badge>}
-              {e.status === 'onboarding' ? <Badge tone="warning" dot>Setting up</Badge> : <Badge tone="success" dot>Active</Badge>}
+              {e.status === 'onboarding' && <Badge tone="warning" dot>Setting up</Badge>}
             </div>
             <h3 className="font-display text-[26px] md:text-[30px] font-semibold leading-tight mt-2">{e.name}</h3>
             <p className="text-white/65 text-[13.5px] mt-1 flex flex-wrap items-center gap-x-2">
@@ -123,7 +123,7 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
       <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-line">
         {/* Trackers */}
         <div className="p-5">
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-3">Today’s readings</div>
+          <div className="text-[12px] font-semibold text-muted mb-3">Today’s readings</div>
           <div className="space-y-2.5">
             {e.trackers.map((t) => (
               <div key={t.name} className="flex items-start gap-2.5">
@@ -139,7 +139,7 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
         {/* Reminders */}
         <div className="p-5">
           <div className="flex items-center justify-between mb-3">
-            <div className="text-[12px] font-semibold uppercase tracking-wider text-muted">Monitoring reminders</div>
+            <div className="text-[12px] font-semibold text-muted">Monitoring reminders</div>
             <Button variant="ghost" size="sm" className="-mr-2" icon={<PencilLine className="size-3.5" />} onClick={() => setEditOpen(true)}>Edit</Button>
           </div>
           <div className="space-y-2">
@@ -155,7 +155,7 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
 
         {/* Renewal & team */}
         <div className="p-5">
-          <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-3">Subscription</div>
+          <div className="text-[12px] font-semibold text-muted mb-3">Subscription</div>
           <div className="rounded-2xl bg-stone-50 border border-line/70 p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -172,7 +172,7 @@ function EnrolmentCard({ e, member, onChange }: { e: Enrolment; member: Member; 
               <Toggle checked={auto} onChange={(v) => { if (!saving) toggleAuto(v) }} label="Auto-renew" description={`Reminder ${e.renewalNotice === 'App' ? 'in the app' : `by ${e.renewalNotice}`} 7 days before`} />
             </div>
           </div>
-          <div className="mt-4 text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Care team</div>
+          <div className="mt-4 text-[12px] font-semibold text-muted mb-2">Care team</div>
           <div className="space-y-2">
             {e.careTeam.map((c) => <div key={c.name} className="flex items-center gap-2.5"><Avatar name={c.name} size={28} /><div className="min-w-0"><div className="text-[13px] font-medium truncate">{c.name}</div><div className="text-[11.5px] text-muted truncate">{c.role}</div></div></div>)}
           </div>
@@ -242,7 +242,7 @@ function ProgrammeCard({ p, recommended, subscribed, onSubscribe, delay }: { p: 
         <li className="text-[12px] text-muted pl-6">+ {p.included.length - 3} more included</li>
       </ul>
       <div className="mt-4">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1.5">Trackers</div>
+        <div className="text-[11px] font-semibold text-muted mb-1.5">Trackers</div>
         <div className="flex flex-wrap gap-1.5">{p.trackers.map((t) => <span key={t} className="h-6 px-2 rounded-md bg-stone-100 text-[11.5px] font-medium text-ink/75 inline-flex items-center">{t}</span>)}</div>
       </div>
       <div className="mt-4 rounded-xl bg-stone-50 border border-line/70 p-3 text-[12.5px] space-y-1.5">
@@ -360,16 +360,16 @@ function SubscribeModal({ open, p, member, onClose, onDone }: { open: boolean; p
           <p className="text-[14px] text-ink/80 leading-relaxed">{p.tagline}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">What’s included</div>
+              <div className="text-[12px] font-semibold text-muted mb-2">What’s included</div>
               <ul className="space-y-1.5 text-[13px]">{p.included.map((x) => <li key={x} className="flex gap-2"><Check className="size-4 text-emerald-600 shrink-0 mt-px" />{x}</li>)}</ul>
             </div>
             <div className="space-y-4">
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Trackers</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Trackers</div>
                 <div className="flex flex-wrap gap-1.5">{p.trackers.map((t) => <span key={t} className="h-6 px-2 rounded-md bg-stone-100 text-[11.5px] font-medium inline-flex items-center">{t}</span>)}</div>
               </div>
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-muted mb-2">Your care team</div>
+                <div className="text-[12px] font-semibold text-muted mb-2">Your care team</div>
                 <div className="space-y-2">{p.careTeam.map((c) => <div key={c.name} className="flex items-center gap-2.5 text-[13px]"><Avatar name={c.name} size={26} /><span className="font-medium">{c.name}</span><span className="text-muted truncate">· {c.role}</span></div>)}</div>
               </div>
             </div>

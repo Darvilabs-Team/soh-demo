@@ -134,7 +134,7 @@ function ConsentEditor({ c, onChange, brandText }: { c: Privacy['consents'][numb
       <Toggle checked={c.reconsentOnChange} onChange={(v) => onChange({ ...c, reconsentOnChange: v, version: changed ? bump(orig.version, v) : orig.version })} label="Material change — ask existing patients to consent again" description="Major version. Patients see the new text at their next visit and cannot proceed until they respond." />
       {changed && <div className="rounded-2xl bg-brand-50/60 border border-brand-200 px-4 py-3 text-[13px]">Will publish as <b className="font-mono">{c.version}</b> when you save this section. {orig.version} stays on record for patients who signed it.</div>}
       <div>
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Patient preview</div>
+        <div className="text-[12px] font-semibold text-muted mb-2">Patient preview</div>
         <div className="rounded-3xl border border-line bg-canvas p-4">
           <div className="rounded-2xl bg-surface shadow-card p-5 max-w-sm mx-auto">
             <div className="font-semibold">{c.name}</div>
@@ -205,7 +205,7 @@ function DsrPanel({ d, set, e }: { d: Privacy; set: (fn: (x: Privacy) => void) =
                 <div key={String(k)} className="rounded-xl bg-stone-50 border border-line p-3"><div className="text-[12px] text-muted">{k}</div><div className="font-medium mt-0.5">{v}</div></div>
               ))}
             </div>
-            <div><div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-1.5">Request</div><p className="leading-relaxed">{open.detail}</p></div>
+            <div><div className="text-[12px] font-semibold text-muted mb-1.5">Request</div><p className="leading-relaxed">{open.detail}</p></div>
             {open.type === 'Erasure' && (open.status === 'new' || open.status === 'in-progress') && (
               <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-[13px] text-amber-900">Clinical records inside the retention period cannot be erased. Completing will close the portal account, remove marketing preferences and mark the record “restricted processing”.</div>
             )}

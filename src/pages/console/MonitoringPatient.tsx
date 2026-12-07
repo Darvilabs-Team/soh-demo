@@ -117,7 +117,6 @@ function AiCallout() {
   if (state === 'dismissed') return null
   return (
     <Card className="ai-border p-5 sm:p-6 relative overflow-hidden animate-fade-up">
-      <div className="absolute -right-16 -top-16 size-48 rounded-full bg-ai/10 blur-3xl pointer-events-none" />
       <div className="flex flex-wrap items-center gap-2">
         <AIBadge>AI anomaly detection</AIBadge>
         <Badge tone="danger" dot>Critical</Badge>
@@ -126,7 +125,7 @@ function AiCallout() {
       <h3 className="mt-3 text-[18px] sm:text-[19px] font-semibold tracking-tight leading-snug">Weight +2.1 kg in 5 days – predicted decompensation risk <span className="tabular-nums text-rose-600">0.91</span></h3>
       <p className="text-[13.5px] text-ink/75 mt-2 max-w-2xl">Concurrent resting heart rate rise (+10 bpm), SpO₂ drift (−3%) and a 50% drop in daily steps. Pattern matches prior acute-on-chronic HFrEF episodes in this cohort.</p>
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div><div className="text-[11.5px] text-muted uppercase tracking-wide font-medium mb-1">Confidence</div><Confidence value={0.91} /></div>
+        <div><div className="text-[11.5px] text-muted font-medium mb-1">Confidence</div><Confidence value={0.91} /></div>
         <div className="flex flex-wrap gap-1.5">
           {['Weight ▲ 2.1 kg', 'HR ▲ 10 bpm', 'SpO₂ ▼ 3%', 'Steps ▼ 50%'].map((s) => <span key={s} className="h-6 px-2 rounded-md bg-surface/80 ring-1 ring-inset ring-line text-[12px] font-medium tabular-nums inline-flex items-center">{s}</span>)}
         </div>
@@ -303,7 +302,7 @@ function ThresholdEditor({ data, thr, setThr, sel, setSel, pid }: {
                 <div className="mt-3 space-y-2.5">
                   {(['min', 'max'] as const).map((side) => (
                     <label key={side} className="flex items-center gap-3">
-                      <span className="w-8 text-[11.5px] uppercase tracking-wide text-muted font-semibold">{side}</span>
+                      <span className="w-8 text-[11.5px] text-muted font-semibold">{side}</span>
                       <input type="range" min={lo} max={hi} step={step} value={thr[k][side]} onChange={(e) => set(k, side, Number(e.target.value))} className="flex-1 accent-[var(--brand)] cursor-pointer" />
                       <span className="w-14 text-right text-[13px] font-semibold tabular-nums">{fmtV(k, thr[k][side])}</span>
                     </label>
@@ -315,7 +314,7 @@ function ThresholdEditor({ data, thr, setThr, sel, setSel, pid }: {
         })}
       </div>
       <div className="px-5 pt-4">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Alert channels</div>
+        <div className="text-[12px] font-semibold text-muted mb-2">Alert channels</div>
         <div className="grid grid-cols-3 gap-2">
           {([['sms', 'SMS'], ['whatsapp', 'WhatsApp'], ['push', 'Push']] as const).map(([k, l]) => (
             <button key={k} onClick={() => { setChannels((c) => ({ ...c, [k]: !c[k] })); setDirty(true) }} className={cn('h-9 rounded-xl border text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition cursor-pointer', channels[k] ? 'border-brand bg-brand-50 text-brand-700' : 'border-line text-muted hover:border-stone-300')}>
@@ -399,18 +398,17 @@ function Subscription({ pid }: { pid: string }) {
     <Card className="animate-fade-up">
       <CardHeader icon={<CalendarClock />} title="Reminders & subscription" subtitle="Delivered via app push and WhatsApp" />
       <div className="px-5">
-        <div className="rounded-2xl bg-panel text-white p-4 relative overflow-hidden grain">
+        <div className="rounded-2xl bg-panel text-white p-4 relative overflow-hidden">
           <div className="text-[12px] text-white/60">RPM add-on · Heart Care Plus</div>
           <div className="mt-1 flex items-baseline justify-between gap-2">
             <span className="text-[20px] font-semibold tabular-nums">{money(2500)}<span className="text-[12.5px] text-white/60 font-normal"> / month</span></span>
-            <Badge tone="success" className="bg-emerald-400/15 text-emerald-300 ring-emerald-400/30">Active</Badge>
           </div>
           <div className="mt-3 flex items-center gap-2 text-[12.5px] text-white/75"><RefreshCw className="size-3.5" /> Next renewal {fmtDate(renewal)} · Card •• 4021</div>
         </div>
         <div className="mt-4"><Toggle checked={auto} onChange={setAuto} label="Auto-renew" description={auto ? 'Patient reminded 3 days before renewal' : 'Patient will receive a payment link on renewal date'} /></div>
       </div>
       <div className="px-5 pt-5">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-muted mb-2">Reading reminders</div>
+        <div className="text-[12px] font-semibold text-muted mb-2">Reading reminders</div>
         <ul className="divide-y divide-line">
           {reminders.map((r) => (
             <li key={r.id} className="py-2.5 flex items-center justify-between gap-3">
@@ -459,7 +457,7 @@ function ReviewTimeline({ notes, loading, pid, onAdded, patientName }: { notes?:
             <li key={n.id} className="relative pl-9 pb-5 last:pb-0">
               {i < notes.length - 1 && <span className="absolute left-[15px] top-8 bottom-0 w-px bg-line" />}
               <span className="absolute left-0 top-0">
-                {n.kind === 'ai' ? <span className="size-8 rounded-full ai-gradient grid place-items-center text-white"><Sparkles className="size-3.5" /></span> : <Avatar name={n.author} size={32} />}
+                {n.kind === 'ai' ? <span className="size-8 rounded-full ai-fill grid place-items-center text-white"><Sparkles className="size-3.5" /></span> : <Avatar name={n.author} size={32} />}
               </span>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-[13.5px] font-medium">{n.author}</span>

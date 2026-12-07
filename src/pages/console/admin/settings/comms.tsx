@@ -175,7 +175,7 @@ function TemplateEditor({ t, onChange }: { t: Template; onChange: (t: Template) 
       )}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Live preview · sample data</div>
+          <div className="text-[12px] font-semibold text-muted">Live preview · sample data</div>
           <Segmented value={ch} onChange={setCh} options={t.channels.map((c) => ({ id: c, label: CH[c].label }))} />
         </div>
         <div className="rounded-3xl bg-canvas border border-line p-4 md:p-6">

@@ -121,7 +121,7 @@ export default function GuestJoin() {
           {chatOpen && (
             <aside className="hidden lg:flex w-[360px] flex-col border-l border-white/10 bg-white/[0.02]">
               <div className="p-4 border-b border-white/10">
-                <div className="text-[11px] uppercase tracking-wider text-white/60 font-semibold mb-2">Shared with you</div>
+                <div className="text-[11px] text-white/60 font-semibold mb-2">Shared with you</div>
                 {!clinician && <p className="text-[12.5px] text-white/55 py-1">Nothing is shared with family guests. Ask the doctor or nurse on the call if you have questions.</p>}
                 {(clinician ? ['Referral summary — ICD evaluation', 'Echocardiogram (EF 35%)', 'Medication list', 'RPM trend — 30 days'] : []).map((d) => (
                   <div key={d} className="flex items-center gap-2.5 py-2 text-[13px]"><FileText className="size-4 text-brand-200" />{d}<span className="flex-1" /><span className="text-[11px] text-white/60">view only</span></div>
